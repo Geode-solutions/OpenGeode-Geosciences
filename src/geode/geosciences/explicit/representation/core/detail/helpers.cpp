@@ -38,136 +38,107 @@
 
 namespace
 {
+    template < typename CollectionRange, typename ItemsOf, typename AddItem >
+    void copy_item_relations( const CollectionRange& initial_collections,
+        const geode::BijectiveMapping< geode::uuid >& collection_mapping,
+        const geode::GenericMapping< geode::uuid >& items_mapping,
+        const ItemsOf& items_of,
+        const AddItem& add_item )
+    {
+        for( const auto& initial_collection : initial_collections )
+        {
+            const auto& collection_id =
+                collection_mapping.in2out( initial_collection.id() );
+            absl::flat_hash_set< geode::uuid > added_items;
+            for( const auto& initial_item : items_of( initial_collection ) )
+            {
+                if( !items_mapping.has_mapping_input( initial_item.id() ) )
+                {
+                    continue;
+                }
+                for( const auto& item_id :
+                    items_mapping.in2out( initial_item.id() ) )
+                {
+                    if( added_items.emplace( item_id ).second )
+                    {
+                        add_item( item_id, collection_id );
+                    }
+                }
+            }
+        }
+    }
+
     void copy_horizon_item_relations( const geode::CrossSection& initial_model,
         const geode::CrossSection& modified_model,
         geode::CrossSectionBuilder& builder,
         const geode::BijectiveMapping< geode::uuid >& horizon_mapping,
-        const geode::GenericMapping< geode::uuid >& lines_mapping )
+        const geode::GenericMapping< geode::uuid >& items_mapping )
     {
-        for( const auto& initial_horizon : initial_model.horizons() )
-        {
-            const auto& horizon = modified_model.horizon(
-                horizon_mapping.in2out( initial_horizon.id() ) );
-            absl::flat_hash_set< geode::uuid > added_items;
-            for( const auto& initial_line_in_horizon :
-                initial_model.horizon_items( initial_horizon ) )
-            {
-                if( !lines_mapping.has_mapping_input(
-                        initial_line_in_horizon.id() ) )
-                {
-                    continue;
-                }
-                for( const auto& line_id :
-                    lines_mapping.in2out( initial_line_in_horizon.id() ) )
-                {
-                    if( !added_items.emplace( line_id ).second )
-                    {
-                        continue;
-                    }
-                    builder.add_line_in_horizon(
-                        modified_model.line( line_id ), horizon );
-                }
-            }
-        }
+        copy_item_relations(
+            initial_model.horizons(), horizon_mapping, items_mapping,
+            [&initial_model]( const auto& collection ) {
+                return initial_model.horizon_items( collection );
+            },
+            [&modified_model, &builder](
+                const geode::uuid& item_id, const geode::uuid& collection_id ) {
+                builder.add_line_in_horizon( modified_model.line( item_id ),
+                    modified_model.horizon( collection_id ) );
+            } );
     }
     void copy_horizon_item_relations(
         const geode::StructuralModel& initial_model,
         const geode::StructuralModel& modified_model,
         geode::StructuralModelBuilder& builder,
         const geode::BijectiveMapping< geode::uuid >& horizon_mapping,
-        const geode::GenericMapping< geode::uuid >& surfaces_mapping )
+        const geode::GenericMapping< geode::uuid >& items_mapping )
     {
-        for( const auto& initial_horizon : initial_model.horizons() )
-        {
-            const auto& horizon = modified_model.horizon(
-                horizon_mapping.in2out( initial_horizon.id() ) );
-            absl::flat_hash_set< geode::uuid > added_items;
-            for( const auto& initial_surface_in_horizon :
-                initial_model.horizon_items( initial_horizon ) )
-            {
-                if( !surfaces_mapping.has_mapping_input(
-                        initial_surface_in_horizon.id() ) )
-                {
-                    continue;
-                }
-                for( const auto& surface_id :
-                    surfaces_mapping.in2out( initial_surface_in_horizon.id() ) )
-                {
-                    if( !added_items.emplace( surface_id ).second )
-                    {
-                        continue;
-                    }
-                    builder.add_surface_in_horizon(
-                        modified_model.surface( surface_id ), horizon );
-                }
-            }
-        }
+        copy_item_relations(
+            initial_model.horizons(), horizon_mapping, items_mapping,
+            [&initial_model]( const auto& collection ) {
+                return initial_model.horizon_items( collection );
+            },
+            [&modified_model, &builder](
+                const geode::uuid& item_id, const geode::uuid& collection_id ) {
+                builder.add_surface_in_horizon(
+                    modified_model.surface( item_id ),
+                    modified_model.horizon( collection_id ) );
+            } );
     }
 
     void copy_fault_item_relations( const geode::CrossSection& initial_model,
         const geode::CrossSection& modified_model,
         geode::CrossSectionBuilder& builder,
         const geode::BijectiveMapping< geode::uuid >& fault_mapping,
-        const geode::GenericMapping< geode::uuid >& lines_mapping )
+        const geode::GenericMapping< geode::uuid >& items_mapping )
     {
-        for( const auto& initial_fault : initial_model.faults() )
-        {
-            const auto& fault = modified_model.fault(
-                fault_mapping.in2out( initial_fault.id() ) );
-            absl::flat_hash_set< geode::uuid > added_items;
-            for( const auto& initial_line_in_fault :
-                initial_model.fault_items( initial_fault ) )
-            {
-                if( !lines_mapping.has_mapping_input(
-                        initial_line_in_fault.id() ) )
-                {
-                    continue;
-                }
-                for( const auto& line_id :
-                    lines_mapping.in2out( initial_line_in_fault.id() ) )
-                {
-                    if( !added_items.emplace( line_id ).second )
-                    {
-                        continue;
-                    }
-                    builder.add_line_in_fault(
-                        modified_model.line( line_id ), fault );
-                }
-            }
-        }
+        copy_item_relations(
+            initial_model.faults(), fault_mapping, items_mapping,
+            [&initial_model]( const auto& collection ) {
+                return initial_model.fault_items( collection );
+            },
+            [&modified_model, &builder](
+                const geode::uuid& item_id, const geode::uuid& collection_id ) {
+                builder.add_line_in_fault( modified_model.line( item_id ),
+                    modified_model.fault( collection_id ) );
+            } );
     }
 
     void copy_fault_item_relations( const geode::StructuralModel& initial_model,
         const geode::StructuralModel& modified_model,
         geode::StructuralModelBuilder& builder,
         const geode::BijectiveMapping< geode::uuid >& fault_mapping,
-        const geode::GenericMapping< geode::uuid >& surfaces_mapping )
+        const geode::GenericMapping< geode::uuid >& items_mapping )
     {
-        for( const auto& initial_fault : initial_model.faults() )
-        {
-            const auto& fault = modified_model.fault(
-                fault_mapping.in2out( initial_fault.id() ) );
-            absl::flat_hash_set< geode::uuid > added_items;
-            for( const auto& initial_surface_in_fault :
-                initial_model.fault_items( initial_fault ) )
-            {
-                if( !surfaces_mapping.has_mapping_input(
-                        initial_surface_in_fault.id() ) )
-                {
-                    continue;
-                }
-                for( const auto& surface_id :
-                    surfaces_mapping.in2out( initial_surface_in_fault.id() ) )
-                {
-                    if( !added_items.emplace( surface_id ).second )
-                    {
-                        continue;
-                    }
-                    builder.add_surface_in_fault(
-                        modified_model.surface( surface_id ), fault );
-                }
-            }
-        }
+        copy_item_relations(
+            initial_model.faults(), fault_mapping, items_mapping,
+            [&initial_model]( const auto& collection ) {
+                return initial_model.fault_items( collection );
+            },
+            [&modified_model, &builder](
+                const geode::uuid& item_id, const geode::uuid& collection_id ) {
+                builder.add_surface_in_fault( modified_model.surface( item_id ),
+                    modified_model.fault( collection_id ) );
+            } );
     }
 
     void copy_stratigraphic_unit_item_relations(
@@ -176,37 +147,20 @@ namespace
         geode::CrossSectionBuilder& builder,
         const geode::BijectiveMapping< geode::uuid >&
             stratigraphic_unit_mapping,
-        const geode::GenericMapping< geode::uuid >& surfaces_mapping )
+        const geode::GenericMapping< geode::uuid >& items_mapping )
     {
-        for( const auto& initial_stratigraphic_unit :
-            initial_model.stratigraphic_units() )
-        {
-            const auto& stratigraphic_unit = modified_model.stratigraphic_unit(
-                stratigraphic_unit_mapping.in2out(
-                    initial_stratigraphic_unit.id() ) );
-            absl::flat_hash_set< geode::uuid > added_items;
-            for( const auto& initial_surface_in_stratigraphic_unit :
-                initial_model.stratigraphic_unit_items(
-                    initial_stratigraphic_unit ) )
-            {
-                if( !surfaces_mapping.has_mapping_input(
-                        initial_surface_in_stratigraphic_unit.id() ) )
-                {
-                    continue;
-                }
-                for( const auto& surface_id : surfaces_mapping.in2out(
-                         initial_surface_in_stratigraphic_unit.id() ) )
-                {
-                    if( !added_items.emplace( surface_id ).second )
-                    {
-                        continue;
-                    }
-                    builder.add_surface_in_stratigraphic_unit(
-                        modified_model.surface( surface_id ),
-                        stratigraphic_unit );
-                }
-            }
-        }
+        copy_item_relations(
+            initial_model.stratigraphic_units(), stratigraphic_unit_mapping,
+            items_mapping,
+            [&initial_model]( const auto& collection ) {
+                return initial_model.stratigraphic_unit_items( collection );
+            },
+            [&modified_model, &builder](
+                const geode::uuid& item_id, const geode::uuid& collection_id ) {
+                builder.add_surface_in_stratigraphic_unit(
+                    modified_model.surface( item_id ),
+                    modified_model.stratigraphic_unit( collection_id ) );
+            } );
     }
 
     void copy_stratigraphic_unit_item_relations(
@@ -215,36 +169,20 @@ namespace
         geode::StructuralModelBuilder& builder,
         const geode::BijectiveMapping< geode::uuid >&
             stratigraphic_unit_mapping,
-        const geode::GenericMapping< geode::uuid >& blocks_mapping )
+        const geode::GenericMapping< geode::uuid >& items_mapping )
     {
-        for( const auto& initial_stratigraphic_unit :
-            initial_model.stratigraphic_units() )
-        {
-            const auto& stratigraphic_unit = modified_model.stratigraphic_unit(
-                stratigraphic_unit_mapping.in2out(
-                    initial_stratigraphic_unit.id() ) );
-            absl::flat_hash_set< geode::uuid > added_items;
-            for( const auto& initial_block_in_stratigraphic_unit :
-                initial_model.stratigraphic_unit_items(
-                    initial_stratigraphic_unit ) )
-            {
-                if( !blocks_mapping.has_mapping_input(
-                        initial_block_in_stratigraphic_unit.id() ) )
-                {
-                    continue;
-                }
-                for( const auto& block_id : blocks_mapping.in2out(
-                         initial_block_in_stratigraphic_unit.id() ) )
-                {
-                    if( !added_items.emplace( block_id ).second )
-                    {
-                        continue;
-                    }
-                    builder.add_block_in_stratigraphic_unit(
-                        modified_model.block( block_id ), stratigraphic_unit );
-                }
-            }
-        }
+        copy_item_relations(
+            initial_model.stratigraphic_units(), stratigraphic_unit_mapping,
+            items_mapping,
+            [&initial_model]( const auto& collection ) {
+                return initial_model.stratigraphic_unit_items( collection );
+            },
+            [&modified_model, &builder](
+                const geode::uuid& item_id, const geode::uuid& collection_id ) {
+                builder.add_block_in_stratigraphic_unit(
+                    modified_model.block( item_id ),
+                    modified_model.stratigraphic_unit( collection_id ) );
+            } );
     }
 
     void copy_fault_block_item_relations(
@@ -252,33 +190,19 @@ namespace
         const geode::CrossSection& modified_model,
         geode::CrossSectionBuilder& builder,
         const geode::BijectiveMapping< geode::uuid >& fault_block_mapping,
-        const geode::GenericMapping< geode::uuid >& surfaces_mapping )
+        const geode::GenericMapping< geode::uuid >& items_mapping )
     {
-        for( const auto& initial_fault_block : initial_model.fault_blocks() )
-        {
-            const auto& fault_block = modified_model.fault_block(
-                fault_block_mapping.in2out( initial_fault_block.id() ) );
-            absl::flat_hash_set< geode::uuid > added_items;
-            for( const auto& initial_surface_in_fault_block :
-                initial_model.fault_block_items( initial_fault_block ) )
-            {
-                if( !surfaces_mapping.has_mapping_input(
-                        initial_surface_in_fault_block.id() ) )
-                {
-                    continue;
-                }
-                for( const auto& surface_id : surfaces_mapping.in2out(
-                         initial_surface_in_fault_block.id() ) )
-                {
-                    if( !added_items.emplace( surface_id ).second )
-                    {
-                        continue;
-                    }
-                    builder.add_surface_in_fault_block(
-                        modified_model.surface( surface_id ), fault_block );
-                }
-            }
-        }
+        copy_item_relations(
+            initial_model.fault_blocks(), fault_block_mapping, items_mapping,
+            [&initial_model]( const auto& collection ) {
+                return initial_model.fault_block_items( collection );
+            },
+            [&modified_model, &builder](
+                const geode::uuid& item_id, const geode::uuid& collection_id ) {
+                builder.add_surface_in_fault_block(
+                    modified_model.surface( item_id ),
+                    modified_model.fault_block( collection_id ) );
+            } );
     }
 
     void copy_fault_block_item_relations(
@@ -286,66 +210,37 @@ namespace
         const geode::StructuralModel& modified_model,
         geode::StructuralModelBuilder& builder,
         const geode::BijectiveMapping< geode::uuid >& fault_block_mapping,
-        const geode::GenericMapping< geode::uuid >& blocks_mapping )
+        const geode::GenericMapping< geode::uuid >& items_mapping )
     {
-        for( const auto& initial_fault_block : initial_model.fault_blocks() )
-        {
-            const auto& fault_block = modified_model.fault_block(
-                fault_block_mapping.in2out( initial_fault_block.id() ) );
-            absl::flat_hash_set< geode::uuid > added_items;
-            for( const auto& initial_block_in_fault_block :
-                initial_model.fault_block_items( initial_fault_block ) )
-            {
-                if( !blocks_mapping.has_mapping_input(
-                        initial_block_in_fault_block.id() ) )
-                {
-                    continue;
-                }
-                for( const auto& block_id :
-                    blocks_mapping.in2out( initial_block_in_fault_block.id() ) )
-                {
-                    if( !added_items.emplace( block_id ).second )
-                    {
-                        continue;
-                    }
-                    builder.add_block_in_fault_block(
-                        modified_model.block( block_id ), fault_block );
-                }
-            }
-        }
+        copy_item_relations(
+            initial_model.fault_blocks(), fault_block_mapping, items_mapping,
+            [&initial_model]( const auto& collection ) {
+                return initial_model.fault_block_items( collection );
+            },
+            [&modified_model, &builder](
+                const geode::uuid& item_id, const geode::uuid& collection_id ) {
+                builder.add_block_in_fault_block(
+                    modified_model.block( item_id ),
+                    modified_model.fault_block( collection_id ) );
+            } );
     }
 
     void copy_horizon_item_relations( const geode::Well& initial_model,
         const geode::Well& modified_model,
         geode::WellBuilder& builder,
         const geode::BijectiveMapping< geode::uuid >& horizon_mapping,
-        const geode::GenericMapping< geode::uuid >& corners_mapping )
+        const geode::GenericMapping< geode::uuid >& items_mapping )
     {
-        for( const auto& initial_horizon : initial_model.horizons() )
-        {
-            const auto& horizon = modified_model.horizon(
-                horizon_mapping.in2out( initial_horizon.id() ) );
-            absl::flat_hash_set< geode::uuid > added_items;
-            for( const auto& initial_corner_in_horizon :
-                initial_model.horizon_items( initial_horizon ) )
-            {
-                if( !corners_mapping.has_mapping_input(
-                        initial_corner_in_horizon.id() ) )
-                {
-                    continue;
-                }
-                for( const auto& corner_id :
-                    corners_mapping.in2out( initial_corner_in_horizon.id() ) )
-                {
-                    if( !added_items.emplace( corner_id ).second )
-                    {
-                        continue;
-                    }
-                    builder.add_corner_in_horizon(
-                        modified_model.corner( corner_id ), horizon );
-                }
-            }
-        }
+        copy_item_relations(
+            initial_model.horizons(), horizon_mapping, items_mapping,
+            [&initial_model]( const auto& collection ) {
+                return initial_model.horizon_items( collection );
+            },
+            [&modified_model, &builder](
+                const geode::uuid& item_id, const geode::uuid& collection_id ) {
+                builder.add_corner_in_horizon( modified_model.corner( item_id ),
+                    modified_model.horizon( collection_id ) );
+            } );
     }
 
     void copy_stratigraphic_unit_item_relations(
@@ -354,36 +249,20 @@ namespace
         geode::WellBuilder& builder,
         const geode::BijectiveMapping< geode::uuid >&
             stratigraphic_unit_mapping,
-        const geode::GenericMapping< geode::uuid >& lines_mapping )
+        const geode::GenericMapping< geode::uuid >& items_mapping )
     {
-        for( const auto& initial_stratigraphic_unit :
-            initial_model.stratigraphic_units() )
-        {
-            const auto& stratigraphic_unit = modified_model.stratigraphic_unit(
-                stratigraphic_unit_mapping.in2out(
-                    initial_stratigraphic_unit.id() ) );
-            absl::flat_hash_set< geode::uuid > added_items;
-            for( const auto& initial_line_in_stratigraphic_unit :
-                initial_model.stratigraphic_unit_items(
-                    initial_stratigraphic_unit ) )
-            {
-                if( !lines_mapping.has_mapping_input(
-                        initial_line_in_stratigraphic_unit.id() ) )
-                {
-                    continue;
-                }
-                for( const auto& line_id : lines_mapping.in2out(
-                         initial_line_in_stratigraphic_unit.id() ) )
-                {
-                    if( !added_items.emplace( line_id ).second )
-                    {
-                        continue;
-                    }
-                    builder.add_line_in_stratigraphic_unit(
-                        modified_model.line( line_id ), stratigraphic_unit );
-                }
-            }
-        }
+        copy_item_relations(
+            initial_model.stratigraphic_units(), stratigraphic_unit_mapping,
+            items_mapping,
+            [&initial_model]( const auto& collection ) {
+                return initial_model.stratigraphic_unit_items( collection );
+            },
+            [&modified_model, &builder](
+                const geode::uuid& item_id, const geode::uuid& collection_id ) {
+                builder.add_line_in_stratigraphic_unit(
+                    modified_model.line( item_id ),
+                    modified_model.stratigraphic_unit( collection_id ) );
+            } );
     }
 
     template < typename Model >
