@@ -31,8 +31,10 @@
 #include <geode/geosciences/explicit/mixin/core/stratigraphic_unit.hpp>
 #include <geode/geosciences/explicit/representation/builder/cross_section_builder.hpp>
 #include <geode/geosciences/explicit/representation/builder/structural_model_builder.hpp>
+#include <geode/geosciences/explicit/representation/builder/well_builder.hpp>
 #include <geode/geosciences/explicit/representation/core/cross_section.hpp>
 #include <geode/geosciences/explicit/representation/core/structural_model.hpp>
+#include <geode/geosciences/explicit/representation/core/well.hpp>
 
 namespace
 {
@@ -313,6 +315,77 @@ namespace
         }
     }
 
+    void copy_horizon_item_relations( const geode::Well& initial_model,
+        const geode::Well& modified_model,
+        geode::WellBuilder& builder,
+        const geode::BijectiveMapping< geode::uuid >& horizon_mapping,
+        const geode::GenericMapping< geode::uuid >& corners_mapping )
+    {
+        for( const auto& initial_horizon : initial_model.horizons() )
+        {
+            const auto& horizon = modified_model.horizon(
+                horizon_mapping.in2out( initial_horizon.id() ) );
+            absl::flat_hash_set< geode::uuid > added_items;
+            for( const auto& initial_corner_in_horizon :
+                initial_model.horizon_items( initial_horizon ) )
+            {
+                if( !corners_mapping.has_mapping_input(
+                        initial_corner_in_horizon.id() ) )
+                {
+                    continue;
+                }
+                for( const auto& corner_id :
+                    corners_mapping.in2out( initial_corner_in_horizon.id() ) )
+                {
+                    if( !added_items.emplace( corner_id ).second )
+                    {
+                        continue;
+                    }
+                    builder.add_corner_in_horizon(
+                        modified_model.corner( corner_id ), horizon );
+                }
+            }
+        }
+    }
+
+    void copy_stratigraphic_unit_item_relations(
+        const geode::Well& initial_model,
+        const geode::Well& modified_model,
+        geode::WellBuilder& builder,
+        const geode::BijectiveMapping< geode::uuid >&
+            stratigraphic_unit_mapping,
+        const geode::GenericMapping< geode::uuid >& lines_mapping )
+    {
+        for( const auto& initial_stratigraphic_unit :
+            initial_model.stratigraphic_units() )
+        {
+            const auto& stratigraphic_unit = modified_model.stratigraphic_unit(
+                stratigraphic_unit_mapping.in2out(
+                    initial_stratigraphic_unit.id() ) );
+            absl::flat_hash_set< geode::uuid > added_items;
+            for( const auto& initial_line_in_stratigraphic_unit :
+                initial_model.stratigraphic_unit_items(
+                    initial_stratigraphic_unit ) )
+            {
+                if( !lines_mapping.has_mapping_input(
+                        initial_line_in_stratigraphic_unit.id() ) )
+                {
+                    continue;
+                }
+                for( const auto& line_id : lines_mapping.in2out(
+                         initial_line_in_stratigraphic_unit.id() ) )
+                {
+                    if( !added_items.emplace( line_id ).second )
+                    {
+                        continue;
+                    }
+                    builder.add_line_in_stratigraphic_unit(
+                        modified_model.line( line_id ), stratigraphic_unit );
+                }
+            }
+        }
+    }
+
     template < typename Model >
     void copy_geological_relationships( const Model& initial_model,
         const Model& modified_model,
@@ -398,6 +471,33 @@ namespace
         }
     }
 
+    void copy_geological_relationships( const geode::Well& initial_model,
+        const geode::Well& modified_model,
+        geode::WellBuilder& builder,
+        const geode::ModelGenericMapping& component_mappings,
+        const geode::ModelCopyMapping& geological_mappings )
+    {
+        if( component_mappings.has_mapping_type(
+                geode::Corner1D::component_type_static() ) )
+        {
+            copy_horizon_item_relations( initial_model, modified_model, builder,
+                geological_mappings.at(
+                    geode::Horizon1D::component_type_static() ),
+                component_mappings.at(
+                    geode::Corner1D::component_type_static() ) );
+        }
+        if( component_mappings.has_mapping_type(
+                geode::Line1D::component_type_static() ) )
+        {
+            copy_stratigraphic_unit_item_relations( initial_model,
+                modified_model, builder,
+                geological_mappings.at(
+                    geode::StratigraphicUnit1D::component_type_static() ),
+                component_mappings.at(
+                    geode::Line1D::component_type_static() ) );
+        }
+    }
+
     void add_geological_component_mapping(
         const geode::ModelCopyMapping& geological_mappings,
         geode::ModelGenericMapping& component_mappings,
@@ -444,12 +544,15 @@ namespace geode
             add_geological_component_mapping( geological_mappings,
                 component_mappings,
                 Horizon< dimension >::component_type_static() );
-            add_geological_component_mapping( geological_mappings,
-                component_mappings,
-                Fault< dimension >::component_type_static() );
-            add_geological_component_mapping( geological_mappings,
-                component_mappings,
-                FaultBlock< dimension >::component_type_static() );
+            if constexpr( dimension > 1 )
+            {
+                add_geological_component_mapping( geological_mappings,
+                    component_mappings,
+                    Fault< dimension >::component_type_static() );
+                add_geological_component_mapping( geological_mappings,
+                    component_mappings,
+                    FaultBlock< dimension >::component_type_static() );
+            }
             add_geological_component_mapping( geological_mappings,
                 component_mappings,
                 StratigraphicUnit< dimension >::component_type_static() );
@@ -466,6 +569,15 @@ namespace geode
                 StructuralModelBuilder&,
                 const ModelGenericMapping& );
 
+        template ModelCopyMapping opengeode_geosciences_explicit_api
+            transfer_geological_information( const Well&,
+                const Well&,
+                WellBuilder&,
+                const ModelGenericMapping& );
+
+        template void opengeode_geosciences_explicit_api
+            add_geological_components_mappings< 1 >(
+                const ModelCopyMapping&, ModelGenericMapping& );
         template void opengeode_geosciences_explicit_api
             add_geological_components_mappings< 2 >(
                 const ModelCopyMapping&, ModelGenericMapping& );

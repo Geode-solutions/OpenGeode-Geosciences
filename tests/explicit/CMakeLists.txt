@@ -73,3 +73,11 @@ add_geode_test(
         OpenGeode::model
         ${PROJECT_NAME}::explicit
 )
+
+add_geode_test(
+    SOURCE "test-well.cpp"
+    DEPENDENCIES
+        OpenGeode::basic
+        OpenGeode::model
+        ${PROJECT_NAME}::explicit
+)
