@@ -21,12 +21,27 @@
  *
  */
 
+#include <absl/strings/str_cat.h>
+
 #include <geode/basic/assert.hpp>
 #include <geode/basic/logger.hpp>
 #include <geode/basic/range.hpp>
 
+#include <geode/geometry/point.hpp>
+
+#include <geode/mesh/builder/coordinate_reference_system_manager_builder.hpp>
+#include <geode/mesh/builder/edged_curve_builder.hpp>
+#include <geode/mesh/builder/point_set_builder.hpp>
+#include <geode/mesh/core/attribute_coordinate_reference_system.hpp>
+#include <geode/mesh/core/coordinate_reference_system_manager.hpp>
+#include <geode/mesh/core/edged_curve.hpp>
+#include <geode/mesh/core/point_set.hpp>
+
 #include <geode/model/mixin/core/corner.hpp>
+#include <geode/model/mixin/core/corner_collection.hpp>
 #include <geode/model/mixin/core/line.hpp>
+#include <geode/model/mixin/core/line_collection.hpp>
+#include <geode/model/mixin/core/model_boundary.hpp>
 #include <geode/model/representation/builder/wire_builder.hpp>
 #include <geode/model/representation/core/wire.hpp>
 
@@ -34,6 +49,8 @@
 #include <geode/geosciences/explicit/mixin/core/stratigraphic_unit.hpp>
 #include <geode/geosciences/explicit/representation/builder/well_builder.hpp>
 #include <geode/geosciences/explicit/representation/core/well.hpp>
+#include <geode/geosciences/explicit/representation/io/well_input.hpp>
+#include <geode/geosciences/explicit/representation/io/well_output.hpp>
 
 template < class ItemRange >
 geode::index_t count_items( ItemRange items )
@@ -157,6 +174,10 @@ void check_relations( const geode::Well& well, const WellUuids& ids )
             && !well.is_stratigraphic_unit_item( well.line( ids.lines[1] ),
                 well.stratigraphic_unit( ids.units[0] ) ),
         "Wrong StratigraphicUnit item membership" );
+}
+
+void check_reverse_lookups( const geode::Well& well, const WellUuids& ids )
+{
     // reverse lookups through the relationships
     geode::OpenGeodeGeosciencesExplicitException::test(
         well.nb_collections( ids.corners[1] ) == 1
@@ -178,11 +199,17 @@ void check_counts( const geode::Well& well, std::string_view what )
         "Wrong number of components in ", what );
 }
 
+void check_all_relations( const geode::Well& well, const WellUuids& ids )
+{
+    check_relations( well, ids );
+    check_reverse_lookups( well, ids );
+}
+
 void test_clone( const geode::Well& well, const WellUuids& ids )
 {
     const auto cloned = well.clone();
     check_counts( cloned, "cloned Well" );
-    check_relations( cloned, ids );
+    check_all_relations( cloned, ids );
 }
 
 void test_copy( const geode::Well& well, const WellUuids& ids )
@@ -361,6 +388,176 @@ void test_removals(
         "Geometry should be kept when removing geology" );
 }
 
+constexpr auto CRS_NAME = "trajectory";
+
+geode::Point3D trajectory_point( geode::index_t vertex )
+{
+    const auto value = static_cast< double >( vertex );
+    return geode::Point3D{ { 1. + value, 2. * value, -3. * value } };
+}
+
+struct IoUuids
+{
+    geode::uuid model_boundary;
+    geode::uuid corner_collection;
+    geode::uuid line_collection;
+};
+
+IoUuids add_wire_data(
+    geode::Well& well, geode::WellBuilder& builder, const WellUuids& ids )
+{
+    for( const auto c : geode::Range{ 4 } )
+    {
+        builder.corner_mesh_builder( well.corner( ids.corners[c] ) )
+            ->create_point(
+                geode::Point1D{ { 10. * static_cast< double >( c ) } } );
+    }
+    for( const auto l : geode::Range{ 3 } )
+    {
+        auto line_builder =
+            builder.line_mesh_builder( well.line( ids.lines[l] ) );
+        line_builder->create_point(
+            geode::Point1D{ { 10. * static_cast< double >( l ) } } );
+        line_builder->create_point(
+            geode::Point1D{ { 10. * static_cast< double >( l + 1 ) } } );
+        line_builder->create_edge( 0, 1 );
+    }
+    builder.create_unique_vertices( 4 );
+    for( const auto c : geode::Range{ 4 } )
+    {
+        builder.set_unique_vertex(
+            { well.corner( ids.corners[c] ).component_id(), 0 }, c );
+    }
+    for( const auto l : geode::Range{ 3 } )
+    {
+        builder.set_unique_vertex(
+            { well.line( ids.lines[l] ).component_id(), 0 }, l );
+        builder.set_unique_vertex(
+            { well.line( ids.lines[l] ).component_id(), 1 }, l + 1 );
+    }
+
+    IoUuids io_ids;
+    io_ids.model_boundary = builder.add_model_boundary();
+    builder.set_model_boundary_name(
+        well.model_boundary( io_ids.model_boundary ), "boundary" );
+    builder.add_line_in_model_boundary( well.line( ids.lines[1] ),
+        well.model_boundary( io_ids.model_boundary ) );
+    io_ids.corner_collection = builder.add_corner_collection();
+    builder.set_corner_collection_name(
+        well.corner_collection( io_ids.corner_collection ), "corner_set" );
+    builder.add_corner_in_corner_collection( well.corner( ids.corners[3] ),
+        well.corner_collection( io_ids.corner_collection ) );
+    io_ids.line_collection = builder.add_line_collection();
+    builder.set_line_collection_name(
+        well.line_collection( io_ids.line_collection ), "line_set" );
+    builder.add_line_in_line_collection( well.line( ids.lines[0] ),
+        well.line_collection( io_ids.line_collection ) );
+
+    const auto& line = well.line( ids.lines[0] );
+    auto line_builder = builder.line_mesh_builder( line );
+    auto crs_builder =
+        line_builder->coordinate_reference_system_manager_builder3D();
+    crs_builder.register_coordinate_reference_system( CRS_NAME,
+        std::make_shared< geode::AttributeCoordinateReferenceSystem3D >(
+            line.mesh().vertex_attribute_manager(), CRS_NAME ) );
+    auto& crs = crs_builder.coordinate_reference_system( CRS_NAME );
+    for( const auto vertex : geode::Range{ line.mesh().nb_vertices() } )
+    {
+        crs.set_point( vertex, trajectory_point( vertex ) );
+    }
+    crs_builder.set_active_coordinate_reference_system( CRS_NAME );
+    return io_ids;
+}
+
+void test_io(
+    const geode::Well& well, const WellUuids& ids, const IoUuids& io_ids )
+{
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        geode::is_well_saveable( well, "well.og_well" )
+            && !geode::is_well_saveable( well, "well.og_wire" ),
+        "Well should be saveable only in og_well" );
+    const auto filename = absl::StrCat( "test_well.", well.native_extension() );
+    geode::save_well( well, filename );
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        geode::is_well_loadable( filename ).value() == 1.,
+        "Saved Well should be loadable" );
+    auto wells = geode::load_well( filename );
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        wells.size() == 1, "Native file should give exactly one Well" );
+    const auto& loaded = wells.front();
+    check_counts( loaded, "loaded Well" );
+    check_relations( loaded, ids );
+    for( const auto& component : well.corners() )
+    {
+        geode::OpenGeodeGeosciencesExplicitException::test(
+            loaded.nb_collections( component.id() )
+                == well.nb_collections( component.id() ),
+            "Wrong number of collections of Corner in loaded Well" );
+    }
+    for( const auto& component : well.lines() )
+    {
+        geode::OpenGeodeGeosciencesExplicitException::test(
+            loaded.nb_collections( component.id() )
+                == well.nb_collections( component.id() ),
+            "Wrong number of collections of Line in loaded Well" );
+    }
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        loaded.nb_model_boundaries() == 1 && loaded.nb_corner_collections() == 1
+            && loaded.nb_line_collections() == 1,
+        "Wrong number of Wire collections in loaded Well" );
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        loaded.horizon( ids.horizons[0] ).contact_type()
+                == geode::Horizon1D::CONTACT_TYPE::conformal
+            && loaded.horizon( ids.horizons[1] ).contact_type()
+                   == geode::Horizon1D::CONTACT_TYPE::erosion
+            && loaded.horizon( ids.horizons[1] ).name() == "top_chalk"
+            && loaded.stratigraphic_unit( ids.units[1] ).name() == "cretaceous",
+        "Wrong geological names or contact types in loaded Well" );
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        loaded.model_boundary( io_ids.model_boundary ).name() == "boundary"
+            && loaded.corner_collection( io_ids.corner_collection ).name()
+                   == "corner_set"
+            && loaded.line_collection( io_ids.line_collection ).name()
+                   == "line_set",
+        "Wrong Wire collection names in loaded Well" );
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        loaded.is_model_boundary_item( loaded.line( ids.lines[1] ),
+            loaded.model_boundary( io_ids.model_boundary ) ),
+        "ModelBoundary item lost in the roundtrip" );
+    for( const auto c : geode::Range{ 4 } )
+    {
+        geode::OpenGeodeGeosciencesExplicitException::test(
+            loaded.corner( ids.corners[c] ).mesh().point( 0 )
+                == geode::Point1D{ { 10. * static_cast< double >( c ) } },
+            "Corner point lost in the roundtrip" );
+    }
+    for( const auto l : geode::Range{ 3 } )
+    {
+        const auto& mesh = loaded.line( ids.lines[l] ).mesh();
+        geode::OpenGeodeGeosciencesExplicitException::test(
+            mesh.nb_edges() == 1
+                && mesh.point( 1 )
+                       == geode::Point1D{ { 10.
+                                            * static_cast< double >(
+                                                l + 1 ) } },
+            "Line mesh lost in the roundtrip" );
+    }
+    const auto& mesh = loaded.line( ids.lines[0] ).mesh();
+    const auto& manager = mesh.coordinate_reference_system_manager3D();
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        manager.coordinate_reference_system_exists( CRS_NAME )
+            && manager.active_coordinate_reference_system_name() == CRS_NAME,
+        "Extra 3D CRS lost in the roundtrip" );
+    for( const auto vertex : geode::Range{ mesh.nb_vertices() } )
+    {
+        geode::OpenGeodeGeosciencesExplicitException::test(
+            manager.active_coordinate_reference_system()
+                .point( vertex )
+                .inexact_equal( trajectory_point( vertex ) ),
+            "Wrong 3D CRS point after the roundtrip" );
+    }
+}
+
 int main()
 {
     try
@@ -371,7 +568,7 @@ int main()
         geode::WellBuilder builder{ well };
         const auto ids = build_well( well, builder );
         check_counts( well, "Well" );
-        check_relations( well, ids );
+        check_all_relations( well, ids );
         geode::OpenGeodeGeosciencesExplicitException::test(
             well.native_extension() == "og_well", "Wrong native extension" );
 
@@ -380,6 +577,12 @@ int main()
         test_from_wire( well, ids );
         test_item_ranges_with_mistyped_items();
         test_removals( well, builder, ids );
+
+        geode::Well io_well;
+        geode::WellBuilder io_builder{ io_well };
+        const auto io_ids = build_well( io_well, io_builder );
+        const auto wire_ids = add_wire_data( io_well, io_builder, io_ids );
+        test_io( io_well, io_ids, wire_ids );
 
         geode::Logger::info( "TEST SUCCESS" );
         return 0;

@@ -32,6 +32,8 @@
 #include <geode/geosciences/explicit/representation/io/geode/geode_cross_section_output.hpp>
 #include <geode/geosciences/explicit/representation/io/geode/geode_structural_model_input.hpp>
 #include <geode/geosciences/explicit/representation/io/geode/geode_structural_model_output.hpp>
+#include <geode/geosciences/explicit/representation/io/geode/geode_well_input.hpp>
+#include <geode/geosciences/explicit/representation/io/geode/geode_well_output.hpp>
 
 namespace
 {
@@ -62,6 +64,19 @@ namespace
             geode::OpenGeodeStructuralModelOutput >(
             geode::OpenGeodeStructuralModelOutput::extension().data() );
     }
+
+    void register_well_input()
+    {
+        geode::WellInputFactory::register_creator< geode::OpenGeodeWellInput >(
+            geode::OpenGeodeWellInput::extension().data() );
+    }
+
+    void register_well_output()
+    {
+        geode::WellOutputFactory::register_creator<
+            geode::OpenGeodeWellOutput >(
+            geode::OpenGeodeWellOutput::extension().data() );
+    }
 } // namespace
 
 namespace geode
@@ -73,6 +88,8 @@ namespace geode
         register_cross_section_output();
         register_structural_model_input();
         register_structural_model_output();
+        register_well_input();
+        register_well_output();
         BitseryExtensions::register_functions(
             register_explicit_serialize_pcontext,
             register_explicit_deserialize_pcontext );

@@ -78,6 +78,7 @@ add_geode_test(
     SOURCE "test-well.cpp"
     DEPENDENCIES
         OpenGeode::basic
+        OpenGeode::mesh
         OpenGeode::model
         ${PROJECT_NAME}::explicit
 )

@@ -52,10 +52,14 @@ add_geode_library(
         "representation/io/cross_section_output.cpp"
         "representation/io/structural_model_input.cpp"
         "representation/io/structural_model_output.cpp"
+        "representation/io/well_input.cpp"
+        "representation/io/well_output.cpp"
         "representation/io/geode/geode_cross_section_input.cpp"
         "representation/io/geode/geode_cross_section_output.cpp"
         "representation/io/geode/geode_structural_model_input.cpp"
         "representation/io/geode/geode_structural_model_output.cpp"
+        "representation/io/geode/geode_well_input.cpp"
+        "representation/io/geode/geode_well_output.cpp"
     PUBLIC_HEADERS
         "common.hpp"
         "geometry/dip_and_azimuth.hpp"
@@ -87,12 +91,16 @@ add_geode_library(
         "representation/io/cross_section_output.hpp"
         "representation/io/structural_model_input.hpp"
         "representation/io/structural_model_output.hpp"
+        "representation/io/well_input.hpp"
+        "representation/io/well_output.hpp"
     ADVANCED_HEADERS
         "representation/builder/detail/copy.hpp"
         "representation/io/geode/geode_cross_section_input.hpp"
         "representation/io/geode/geode_cross_section_output.hpp"
         "representation/io/geode/geode_structural_model_input.hpp"
         "representation/io/geode/geode_structural_model_output.hpp"
+        "representation/io/geode/geode_well_input.hpp"
+        "representation/io/geode/geode_well_output.hpp"
     PUBLIC_DEPENDENCIES
         OpenGeode::basic
         OpenGeode::model
