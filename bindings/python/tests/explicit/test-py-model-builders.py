@@ -108,6 +108,9 @@ def test_builders_remember_their_model():
         section_builder._model is section,
         "CrossSectionBuilder should remember its model",
     )
+    well = geosciences.Well()
+    well_builder = geosciences.WellBuilder(well)
+    check(well_builder._model is well, "WellBuilder should remember its model")
 
 
 def vertex(component, index):
@@ -193,6 +196,27 @@ def test_copy_returns_the_mapping():
         lambda: geosciences.CrossSectionBuilder(section_copy).copy(section),
         opengeode.OpenGeodeDataError,
         "copy into a cross section which is not empty",
+    )
+
+    well = geosciences.Well()
+    well_builder = geosciences.WellBuilder(well)
+    well_horizon = well_builder.add_horizon()
+    well_copy = geosciences.Well()
+    well_mapping = geosciences.WellBuilder(well_copy).copy(well)
+    check(
+        isinstance(well_mapping, opengeode.ModelCopyMapping),
+        "WellBuilder.copy should return the ModelCopyMapping",
+    )
+    check(
+        well_copy.has_horizon(
+            well_mapping.at(opengeode.ComponentType("Horizon")).in2out(well_horizon)
+        ),
+        "The mapping should give the copied Horizon of the Well",
+    )
+    check_raises(
+        lambda: geosciences.WellBuilder(well_copy).copy(well),
+        opengeode.OpenGeodeDataError,
+        "copy into a well which is not empty",
     )
 
 

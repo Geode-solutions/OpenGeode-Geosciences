@@ -48,20 +48,24 @@
 #include "representation/builder/cross_section_builder.hpp"
 #include "representation/builder/helpers/structural_model_fault_blocks_builder.hpp"
 #include "representation/builder/structural_model_builder.hpp"
+#include "representation/builder/well_builder.hpp"
 
 #include "representation/core/cross_section.hpp"
 #include "representation/core/structural_model.hpp"
+#include "representation/core/well.hpp"
 
 #include "representation/io/cross_section.hpp"
 #include "representation/io/structural_model.hpp"
+#include "representation/io/well.hpp"
 
 PYBIND11_MODULE( opengeode_geosciences_py_explicit, module )
 {
     module.doc() =
         "Explicit geosciences models of OpenGeode-Geosciences: StructuralModel "
-        "(a BRep with Faults, Horizons, FaultBlocks and StratigraphicUnits) "
-        "and CrossSection (the 2D equivalent on a Section), their builders "
-        "(StructuralModelBuilder, CrossSectionBuilder, and "
+        "(a BRep with Faults, Horizons, FaultBlocks and StratigraphicUnits), "
+        "CrossSection (the 2D equivalent on a Section) and Well (the 1D "
+        "equivalent on a Wire), their builders "
+        "(StructuralModelBuilder, CrossSectionBuilder, WellBuilder, and "
         "build_structural_model_fault_blocks grouping the Blocks into "
         "FaultBlocks), the functions loading "
         "and saving them (load_structural_model, save_cross_section...) and "
@@ -78,9 +82,10 @@ PYBIND11_MODULE( opengeode_geosciences_py_explicit, module )
         "Initialization of the explicit geosciences module" )
         .def_static( "initialize",
             &geode::OpenGeodeGeosciencesExplicitLibrary::initialize,
-            "Register the StructuralModel and CrossSection native formats "
-            "(og_strm, og_xsctn) in the factories; also initializes "
-            "OpenGeodeModelLibrary. Calling it again has no effect" );
+            "Register the StructuralModel, CrossSection and Well native "
+            "formats (og_strm, og_xsctn, og_well) in the factories; also "
+            "initializes OpenGeodeModelLibrary. Calling it again has no "
+            "effect" );
     geode::define_fault_block( module );
     geode::define_fault( module );
     geode::define_horizon( module );
@@ -97,13 +102,16 @@ PYBIND11_MODULE( opengeode_geosciences_py_explicit, module )
 
     geode::define_structural_model( module );
     geode::define_cross_section( module );
+    geode::define_well( module );
 
     geode::define_structural_model_builder( module );
     geode::define_cross_section_builder( module );
+    geode::define_well_builder( module );
     geode::define_structural_model_fault_blocks_builder( module );
 
     geode::define_structural_model_io( module );
     geode::define_cross_section_io( module );
+    geode::define_well_io( module );
 
     geode::define_crs( module );
     geode::define_crs_helper( module );
