@@ -59,6 +59,13 @@ namespace bitsery
         {
         };
 
+        template <>
+        struct GeosciencesHierarchy< geode::Component1D >
+            : PolymorphicDerivedClasses< geode::Horizon1D,
+                  geode::StratigraphicUnit1D >
+        {
+        };
+
         BITSERY_CLASS_NAME( geode::Fault2D, "Fault2D" );
         BITSERY_CLASS_NAME( geode::Horizon2D, "Horizon2D" );
         BITSERY_CLASS_NAME( geode::FaultBlock2D, "FaultBlock2D" );
@@ -67,6 +74,8 @@ namespace bitsery
         BITSERY_CLASS_NAME( geode::Horizon3D, "Horizon3D" );
         BITSERY_CLASS_NAME( geode::FaultBlock3D, "FaultBlock3D" );
         BITSERY_CLASS_NAME( geode::StratigraphicUnit3D, "StratigraphicUnit3D" );
+        BITSERY_CLASS_NAME( geode::Horizon1D, "Horizon1D" );
+        BITSERY_CLASS_NAME( geode::StratigraphicUnit1D, "StratigraphicUnit1D" );
     } // namespace ext
 } // namespace bitsery
 
@@ -81,6 +90,9 @@ namespace
         context.registerBasesList< Serializer,
             bitsery::ext::GeosciencesHierarchy >(
             bitsery::ext::PolymorphicClassesList< geode::Component3D >{} );
+        context.registerBasesList< Serializer,
+            bitsery::ext::GeosciencesHierarchy >(
+            bitsery::ext::PolymorphicClassesList< geode::Component1D >{} );
         geode::CoordinateReferenceSystem2D::
             register_coordinate_reference_system_type<
                 geode::GeographicCoordinateSystem2D, Serializer >(

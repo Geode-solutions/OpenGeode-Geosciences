@@ -42,6 +42,13 @@ add_geode_test(
 )
 
 add_geode_test(
+    SOURCE "test-horizon-1d.cpp"
+    DEPENDENCIES
+        OpenGeode::basic
+        ${PROJECT_NAME}::explicit
+)
+
+add_geode_test(
     SOURCE "test-structural-model.cpp"
     DEPENDENCIES
         OpenGeode::basic

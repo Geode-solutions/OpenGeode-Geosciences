@@ -158,6 +158,7 @@ namespace geode
             } } } );
     }
 
+    template class opengeode_geosciences_explicit_api Horizon< 1 >;
     template class opengeode_geosciences_explicit_api Horizon< 2 >;
     template class opengeode_geosciences_explicit_api Horizon< 3 >;
 
@@ -165,4 +166,6 @@ namespace geode
         opengeode_geosciences_explicit_api, Horizon< 2 > );
     SERIALIZE_BITSERY_ARCHIVE(
         opengeode_geosciences_explicit_api, Horizon< 3 > );
+    SERIALIZE_BITSERY_ARCHIVE(
+        opengeode_geosciences_explicit_api, Horizon< 1 > );
 } // namespace geode

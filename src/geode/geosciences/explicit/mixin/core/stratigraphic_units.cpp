@@ -288,6 +288,7 @@ namespace geode
         return this->impl_->stratigraphic_unit();
     }
 
+    template class opengeode_geosciences_explicit_api StratigraphicUnits< 1 >;
     template class opengeode_geosciences_explicit_api StratigraphicUnits< 2 >;
     template class opengeode_geosciences_explicit_api StratigraphicUnits< 3 >;
 } // namespace geode

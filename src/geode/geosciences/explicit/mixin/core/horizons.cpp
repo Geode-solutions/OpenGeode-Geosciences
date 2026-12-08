@@ -290,6 +290,7 @@ namespace geode
         return this->impl_->horizon();
     }
 
+    template class opengeode_geosciences_explicit_api Horizons< 1 >;
     template class opengeode_geosciences_explicit_api Horizons< 2 >;
     template class opengeode_geosciences_explicit_api Horizons< 3 >;
 } // namespace geode
