@@ -85,18 +85,19 @@ WellUuids build_well( geode::Well& well, geode::WellBuilder& builder )
     ids.units.push_back( builder.add_stratigraphic_unit() );
     builder.set_stratigraphic_unit_name(
         well.stratigraphic_unit( ids.units[1] ), "cretaceous" );
-    for( const auto i : geode::Range{ 4 } )
+    for( const auto corner : geode::Range{ 4 } )
     {
-        geode_unused( i );
+        geode_unused( corner );
         ids.corners.push_back( builder.add_corner() );
     }
-    for( const auto i : geode::Range{ 3 } )
+    for( const auto line : geode::Range{ 3 } )
     {
         ids.lines.push_back( builder.add_line() );
         builder.add_corner_line_boundary_relationship(
-            well.corner( ids.corners[i] ), well.line( ids.lines[i] ) );
+            well.corner( ids.corners[line] ), well.line( ids.lines[line] ) );
         builder.add_corner_line_boundary_relationship(
-            well.corner( ids.corners[i + 1] ), well.line( ids.lines[i] ) );
+            well.corner( ids.corners[line + 1] ),
+            well.line( ids.lines[line] ) );
     }
 
     geode::OpenGeodeGeosciencesExplicitException::test(
@@ -406,41 +407,41 @@ struct IoUuids
 IoUuids add_wire_data(
     geode::Well& well, geode::WellBuilder& builder, const WellUuids& ids )
 {
-    for( const auto c : geode::Range{ 4 } )
+    for( const auto corner : geode::Range{ 4 } )
     {
-        builder.corner_mesh_builder( well.corner( ids.corners[c] ) )
+        builder.corner_mesh_builder( well.corner( ids.corners[corner] ) )
             ->create_point(
-                geode::Point1D{ { 10. * static_cast< double >( c ) } } );
+                geode::Point1D{ { 10. * static_cast< double >( corner ) } } );
     }
-    for( const auto l : geode::Range{ 3 } )
+    for( const auto line : geode::Range{ 3 } )
     {
         auto line_builder =
-            builder.line_mesh_builder( well.line( ids.lines[l] ) );
+            builder.line_mesh_builder( well.line( ids.lines[line] ) );
         line_builder->create_point(
-            geode::Point1D{ { 10. * static_cast< double >( l ) } } );
+            geode::Point1D{ { 10. * static_cast< double >( line ) } } );
         line_builder->create_point(
-            geode::Point1D{ { 10. * static_cast< double >( l + 1 ) } } );
+            geode::Point1D{ { 10. * static_cast< double >( line + 1 ) } } );
         line_builder->create_edge( 0, 1 );
     }
     builder.create_unique_vertices( 4 );
-    for( const auto c : geode::Range{ 4 } )
+    for( const auto corner : geode::Range{ 4 } )
     {
         builder.set_unique_vertex(
-            { well.corner( ids.corners[c] ).component_id(), 0 }, c );
+            { well.corner( ids.corners[corner] ).component_id(), 0 }, corner );
     }
-    for( const auto l : geode::Range{ 3 } )
+    for( const auto line : geode::Range{ 3 } )
     {
         builder.set_unique_vertex(
-            { well.line( ids.lines[l] ).component_id(), 0 }, l );
+            { well.line( ids.lines[line] ).component_id(), 0 }, line );
         builder.set_unique_vertex(
-            { well.line( ids.lines[l] ).component_id(), 1 }, l + 1 );
+            { well.line( ids.lines[line] ).component_id(), 1 }, line + 1 );
     }
 
     IoUuids io_ids;
     io_ids.model_boundary = builder.add_model_boundary();
     builder.set_model_boundary_name(
         well.model_boundary( io_ids.model_boundary ), "boundary" );
-    builder.add_line_in_model_boundary( well.line( ids.lines[1] ),
+    builder.add_corner_in_model_boundary( well.corner( ids.corners[0] ),
         well.model_boundary( io_ids.model_boundary ) );
     io_ids.corner_collection = builder.add_corner_collection();
     builder.set_corner_collection_name(
@@ -521,25 +522,25 @@ void test_io(
                    == "line_set",
         "Wrong Wire collection names in loaded Well" );
     geode::OpenGeodeGeosciencesExplicitException::test(
-        loaded.is_model_boundary_item( loaded.line( ids.lines[1] ),
+        loaded.is_model_boundary_item( loaded.corner( ids.corners[0] ),
             loaded.model_boundary( io_ids.model_boundary ) ),
         "ModelBoundary item lost in the roundtrip" );
-    for( const auto c : geode::Range{ 4 } )
+    for( const auto corner : geode::Range{ 4 } )
     {
         geode::OpenGeodeGeosciencesExplicitException::test(
-            loaded.corner( ids.corners[c] ).mesh().point( 0 )
-                == geode::Point1D{ { 10. * static_cast< double >( c ) } },
+            loaded.corner( ids.corners[corner] ).mesh().point( 0 )
+                == geode::Point1D{ { 10. * static_cast< double >( corner ) } },
             "Corner point lost in the roundtrip" );
     }
-    for( const auto l : geode::Range{ 3 } )
+    for( const auto line : geode::Range{ 3 } )
     {
-        const auto& mesh = loaded.line( ids.lines[l] ).mesh();
+        const auto& mesh = loaded.line( ids.lines[line] ).mesh();
         geode::OpenGeodeGeosciencesExplicitException::test(
             mesh.nb_edges() == 1
                 && mesh.point( 1 )
                        == geode::Point1D{ { 10.
                                             * static_cast< double >(
-                                                l + 1 ) } },
+                                                line + 1 ) } },
             "Line mesh lost in the roundtrip" );
     }
     const auto& mesh = loaded.line( ids.lines[0] ).mesh();
