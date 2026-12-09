@@ -142,6 +142,15 @@ namespace geode
     }
 
     template < index_t dimension >
+    std::unique_ptr< AttributeCoordinateReferenceSystem< dimension > >
+        GeographicCoordinateSystem< dimension >::clone(
+            AttributeManager& manager, const uuid& attribute_id ) const
+    {
+        return std::make_unique< GeographicCoordinateSystem >(
+            manager, attribute_id, info() );
+    }
+
+    template < index_t dimension >
     template < typename Archive >
     void GeographicCoordinateSystem< dimension >::serialize( Archive& archive )
     {
