@@ -51,6 +51,7 @@ namespace geode
 {
     void define_stratigraphic_units_builder( pybind11::module& module )
     {
+        PYTHON_STRATIGRAPHIC_UNITS_BUILDER( 1 );
         PYTHON_STRATIGRAPHIC_UNITS_BUILDER( 2 );
         PYTHON_STRATIGRAPHIC_UNITS_BUILDER( 3 );
     }

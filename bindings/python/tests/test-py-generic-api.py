@@ -77,6 +77,21 @@ def small_cross_section():
     return section
 
 
+def small_well():
+    well = explicit.Well()
+    builder = explicit.WellBuilder(well)
+    builder.set_name("small")
+    corner = well.corner(builder.add_corner())
+    line = well.line(builder.add_line())
+    builder.add_corner_in_horizon(
+        corner, well.horizon(builder.add_horizon(explicit.Horizon1D.ContactType.erosion))
+    )
+    builder.add_line_in_stratigraphic_unit(
+        line, well.stratigraphic_unit(builder.add_stratigraphic_unit())
+    )
+    return well
+
+
 def horizons_stack(dimension):
     return getattr(implicit, "horizons_stack_from_top_to_bottom_names" + dimension)(
         ["H2", "H1"], ["U3", "U2", "U1"]
@@ -185,6 +200,24 @@ def same_section(first, second):
     )
 
 
+def same_well(first, second):
+    check(
+        (
+            first.nb_corners(),
+            first.nb_lines(),
+            first.nb_horizons(),
+            first.nb_stratigraphic_units(),
+        )
+        == (
+            second.nb_corners(),
+            second.nb_lines(),
+            second.nb_horizons(),
+            second.nb_stratigraphic_units(),
+        ),
+        "the loaded Well is the saved one",
+    )
+
+
 def same_stack(first, second):
     check(
         first.nb_horizons() == second.nb_horizons()
@@ -221,6 +254,15 @@ def test_round_trips(directory):
         "og_xsctn",
         explicit.CrossSectionBuilder,
         same_section,
+    )
+    check_round_trip(
+        directory,
+        "well",
+        explicit.Well,
+        small_well(),
+        "og_well",
+        explicit.WellBuilder,
+        same_well,
     )
     implicit_model = implicit.ImplicitStructuralModel(structural_model())
     check_round_trip(
@@ -288,6 +330,7 @@ def test_derived_types_use_their_own_format(directory):
         type(opengeode.builder(small_cross_section())) is explicit.CrossSectionBuilder,
         "CrossSection builder",
     )
+    check(type(opengeode.builder(small_well())) is explicit.WellBuilder, "Well builder")
 
 
 def test_stratigraphic_types_have_no_native_format(directory):

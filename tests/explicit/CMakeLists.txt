@@ -42,6 +42,13 @@ add_geode_test(
 )
 
 add_geode_test(
+    SOURCE "test-horizon-1d.cpp"
+    DEPENDENCIES
+        OpenGeode::basic
+        ${PROJECT_NAME}::explicit
+)
+
+add_geode_test(
     SOURCE "test-structural-model.cpp"
     DEPENDENCIES
         OpenGeode::basic
@@ -60,6 +67,15 @@ add_geode_test(
 
 add_geode_test(
     SOURCE "test-geological-model-archive-input.cpp"
+    DEPENDENCIES
+        OpenGeode::basic
+        OpenGeode::mesh
+        OpenGeode::model
+        ${PROJECT_NAME}::explicit
+)
+
+add_geode_test(
+    SOURCE "test-well.cpp"
     DEPENDENCIES
         OpenGeode::basic
         OpenGeode::mesh

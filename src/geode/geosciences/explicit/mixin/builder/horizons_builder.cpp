@@ -116,6 +116,7 @@ namespace geode
                 active, typename Horizon< dimension >::HorizonsBuilderKey{} );
     }
 
+    template class opengeode_geosciences_explicit_api HorizonsBuilder< 1 >;
     template class opengeode_geosciences_explicit_api HorizonsBuilder< 2 >;
     template class opengeode_geosciences_explicit_api HorizonsBuilder< 3 >;
 } // namespace geode

@@ -18,7 +18,7 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-"""OpenGeode-Geosciences explicit models: StructuralModel and CrossSection (a BRep and a Section with Faults, Horizons, FaultBlocks and StratigraphicUnits), their builders and file formats, and the geographic coordinate systems. Importing this module initializes the library."""
+"""OpenGeode-Geosciences explicit models: StructuralModel, CrossSection and Well (a BRep, a Section and a Wire with Faults, Horizons, FaultBlocks and StratigraphicUnits), their builders and file formats, and the geographic coordinate systems. Importing this module initializes the library."""
 
 import opengeode
 
@@ -49,4 +49,15 @@ opengeode.register_type(
     output_extensions=CrossSectionOutputFactory.list_creators,
     additional_files=cross_section_additional_files,
     builder=CrossSectionBuilder,
+)
+opengeode.register_type(
+    Well,
+    load=load_well,
+    save=save_well,
+    is_loadable=is_well_loadable,
+    is_saveable=is_well_saveable,
+    input_extensions=WellInputFactory.list_creators,
+    output_extensions=WellOutputFactory.list_creators,
+    additional_files=well_additional_files,
+    builder=WellBuilder,
 )

@@ -63,6 +63,9 @@ def test_explicit_removals():
         for kind in ("fault", "horizon", "fault_block", "stratigraphic_unit"):
             if builder + ".remove_" + kind not in names:
                 raise ValueError("[Test] Missing " + builder + ".remove_" + kind)
+    for kind in ("horizon", "stratigraphic_unit"):
+        if "WellBuilder.remove_" + kind not in names:
+            raise ValueError("[Test] Missing WellBuilder.remove_" + kind)
 
 
 def test_explicit_uuid_advice():

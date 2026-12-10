@@ -29,6 +29,7 @@
 #include <geode/geosciences/explicit/mixin/core/stratigraphic_unit.hpp>
 #include <geode/geosciences/explicit/representation/core/cross_section.hpp>
 #include <geode/geosciences/explicit/representation/core/structural_model.hpp>
+#include <geode/geosciences/explicit/representation/core/well.hpp>
 
 namespace
 {
@@ -92,7 +93,10 @@ namespace geode
             ModelCopyMapping& clone_mapping, const Model& model )
         {
             add_stack_geology_clone_mapping( clone_mapping, model );
-            add_faults_geology_clone_mapping( clone_mapping, model );
+            if constexpr( Model::dim > 1 )
+            {
+                add_faults_geology_clone_mapping( clone_mapping, model );
+            }
         }
 
         template void opengeode_geosciences_explicit_api
@@ -101,5 +105,8 @@ namespace geode
         template void opengeode_geosciences_explicit_api
             add_geology_clone_mapping(
                 ModelCopyMapping&, const StructuralModel& );
+
+        template void opengeode_geosciences_explicit_api
+            add_geology_clone_mapping( ModelCopyMapping&, const Well& );
     } // namespace detail
 } // namespace geode

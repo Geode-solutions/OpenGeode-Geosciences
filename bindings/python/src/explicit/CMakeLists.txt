@@ -40,10 +40,13 @@ add_geode_python_binding(
         "representation/builder/cross_section_builder.hpp"
         "representation/builder/helpers/structural_model_fault_blocks_builder.hpp"
         "representation/builder/structural_model_builder.hpp"
+        "representation/builder/well_builder.hpp"
         "representation/core/cross_section.hpp"
         "representation/core/structural_model.hpp"
+        "representation/core/well.hpp"
         "representation/io/cross_section.hpp"
         "representation/io/structural_model.hpp"
+        "representation/io/well.hpp"
     DEPENDENCIES
         ${PROJECT_NAME}::explicit
 )

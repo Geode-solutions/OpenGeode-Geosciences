@@ -101,6 +101,8 @@ namespace geode
     }
 
     template class opengeode_geosciences_explicit_api
+        StratigraphicUnitsBuilder< 1 >;
+    template class opengeode_geosciences_explicit_api
         StratigraphicUnitsBuilder< 2 >;
     template class opengeode_geosciences_explicit_api
         StratigraphicUnitsBuilder< 3 >;

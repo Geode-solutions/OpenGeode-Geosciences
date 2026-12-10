@@ -52,6 +52,7 @@ namespace geode
 {
     void define_horizons_builder( pybind11::module& module )
     {
+        PYTHON_HORIZONS_BUILDER( 1 );
         PYTHON_HORIZONS_BUILDER( 2 );
         PYTHON_HORIZONS_BUILDER( 3 );
     }

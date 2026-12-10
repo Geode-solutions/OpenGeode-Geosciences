@@ -85,5 +85,5 @@ namespace geode
         template < typename Archive >
         void serialize( Archive& archive );
     };
-    ALIAS_2D_AND_3D( StratigraphicUnit );
+    ALIAS_1D_AND_2D_AND_3D( StratigraphicUnit );
 } // namespace geode
