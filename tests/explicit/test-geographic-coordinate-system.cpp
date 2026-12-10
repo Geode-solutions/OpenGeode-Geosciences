@@ -526,6 +526,82 @@ void test_failed_point_conversion()
         "[Test] Conversion of an invalid point should throw" };
 }
 
+void test_mesh_clone_keeps_geographic_crs()
+{
+    auto mesh = geode::PointSet3D::create();
+    auto builder = geode::PointSetBuilder3D::create( *mesh );
+    builder->create_point( geode::Point3D{ { 0, 0, 0 } } );
+    builder->create_point( geode::Point3D{ { 10, 20, 30 } } );
+    auto crs_manager_builder =
+        builder->main_coordinate_reference_system_manager_builder();
+    const geode::GeographicCoordinateSystemInfo info{ "EPSG", "27571", "I" };
+    auto crs = std::make_shared< geode::GeographicCoordinateSystem3D >(
+        mesh->vertex_attribute_manager(), info );
+    const std::array< geode::Point3D, 3 > values{ geode::Point3D{ { 1, 2, 3 } },
+        geode::Point3D{ { 5, 6, 7 } }, geode::Point3D{ { 0, 0, 0 } } };
+    crs->set_point( 0, values[0] );
+    crs->set_point( 1, values[1] );
+    crs_manager_builder.register_coordinate_reference_system( "geo", crs );
+
+    const auto check_mesh = [&]( const geode::PointSet3D& checked,
+                                std::string_view context ) {
+        const auto& manager =
+            checked.main_coordinate_reference_system_manager();
+        geode::OpenGeodeGeosciencesExplicitException::test(
+            manager.active_coordinate_reference_system_name() == "points"
+                && manager.coordinate_reference_system_exists( "geo" ),
+            context, ": wrong CRS names" );
+        const auto* geo =
+            dynamic_cast< const geode::GeographicCoordinateSystem3D* >(
+                &manager.find_coordinate_reference_system( "geo" ) );
+        geode::OpenGeodeGeosciencesExplicitException::test(
+            geo != nullptr, context, ": lost the geographic CRS type" );
+        geode::OpenGeodeGeosciencesExplicitException::test(
+            geo->info().authority == info.authority
+                && geo->info().code == info.code
+                && geo->info().name == info.name,
+            context, ": wrong CRS info" );
+        for( const auto v : geode::Range{ 2 } )
+        {
+            geode::OpenGeodeGeosciencesExplicitException::test(
+                geo->point( v ) == values[v], context, ": wrong CRS values" );
+        }
+        const auto& attributes = checked.vertex_attribute_manager();
+        geode::OpenGeodeGeosciencesExplicitException::test(
+            !attributes
+                    .find_generic_attribute( dynamic_cast<
+                        const geode::AttributeCoordinateReferenceSystem3D& >(
+                        manager.active_coordinate_reference_system() )
+                            .attribute_id() )
+                    ->properties()
+                    .interpolable
+                && attributes.find_generic_attribute( geo->attribute_id() )
+                    ->properties()
+                    .interpolable,
+            context, ": wrong interpolable flags" );
+    };
+    check_mesh( *mesh, "Original" );
+    const auto clone = mesh->clone();
+    check_mesh( *clone, "Clone" );
+
+    auto clone_builder = geode::PointSetBuilder3D::create( *clone );
+    const geode::Point3D new_point{ { 100, 200, 300 } };
+    const auto new_vertex = clone_builder->create_point( new_point );
+    clone->vertex_attribute_manager().interpolate_attribute_value(
+        { { 0, 1 }, { 0.5, 0.5 } }, new_vertex );
+    const auto& geo =
+        dynamic_cast< const geode::GeographicCoordinateSystem3D& >(
+            clone->main_coordinate_reference_system_manager()
+                .find_coordinate_reference_system( "geo" ) );
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        clone->point( new_vertex ) == new_point,
+        "Interpolation modified the active point" );
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        geo.point( new_vertex ).inexact_equal( geode::Point3D{ { 3, 4, 5 } } ),
+        "Wrong interpolated geographic CRS value: ",
+        geo.point( new_vertex ).string() );
+}
+
 void test_info_from_authority_code()
 {
     const auto wgs84 =
@@ -640,6 +716,7 @@ int main()
         test_assign_validation();
         test_brep_conversion_atomicity();
         test_brep_conversion();
+        test_mesh_clone_keeps_geographic_crs();
         test_info_from_authority_code();
         test_light_regular_grid_crs();
 

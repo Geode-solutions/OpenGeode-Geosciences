@@ -23,6 +23,7 @@
 
 #pragma once
 
+#include <memory>
 #include <vector>
 
 #include <absl/types/span.h>
@@ -111,6 +112,11 @@ namespace geode
         }
 
         [[nodiscard]] const GeographicCoordinateSystemInfo& info() const;
+
+        [[nodiscard]] std::unique_ptr<
+            AttributeCoordinateReferenceSystem< dimension > >
+            clone( AttributeManager& manager,
+                const uuid& attribute_id ) const override;
 
         [[nodiscard]] static absl::FixedArray< GeographicCoordinateSystemInfo >
             geographic_coordinate_systems();
