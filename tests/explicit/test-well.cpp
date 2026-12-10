@@ -45,6 +45,7 @@
 #include <geode/model/representation/builder/wire_builder.hpp>
 #include <geode/model/representation/core/wire.hpp>
 
+#include <geode/geosciences/explicit/geometry/geographic_coordinate_system.hpp>
 #include <geode/geosciences/explicit/mixin/core/horizon.hpp>
 #include <geode/geosciences/explicit/mixin/core/stratigraphic_unit.hpp>
 #include <geode/geosciences/explicit/representation/builder/well_builder.hpp>
@@ -559,6 +560,83 @@ void test_io(
     }
 }
 
+void test_clone_keeps_trajectory(
+    const geode::Well& well, const WellUuids& ids )
+{
+    const auto cloned = well.clone();
+    check_relations( cloned, ids );
+    const auto& mesh = cloned.line( ids.lines[0] ).mesh();
+    const auto& manager = mesh.coordinate_reference_system_manager3D();
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        manager.coordinate_reference_system_exists( CRS_NAME )
+            && manager.active_coordinate_reference_system_name() == CRS_NAME,
+        "Extra 3D CRS lost in the Well clone" );
+    for( const auto vertex : geode::Range{ mesh.nb_vertices() } )
+    {
+        geode::OpenGeodeGeosciencesExplicitException::test(
+            manager.active_coordinate_reference_system()
+                .point( vertex )
+                .inexact_equal( trajectory_point( vertex ) ),
+            "Wrong 3D CRS point in the Well clone" );
+    }
+}
+
+void test_clone_keeps_geographic_trajectory()
+{
+    geode::Well well;
+    geode::WellBuilder builder{ well };
+    const auto& line_id = builder.add_line();
+    const auto& line = well.line( line_id );
+    auto line_builder = builder.line_mesh_builder( line );
+    line_builder->create_point( geode::Point1D{ { 0. } } );
+    line_builder->create_point( geode::Point1D{ { 10. } } );
+    line_builder->create_edge( 0, 1 );
+    auto crs_builder =
+        line_builder->coordinate_reference_system_manager_builder3D();
+    crs_builder.register_coordinate_reference_system(
+        CRS_NAME, std::make_shared< geode::GeographicCoordinateSystem3D >(
+                      line.mesh().vertex_attribute_manager(),
+                      geode::GeographicCoordinateSystemInfo{
+                          "EPSG", "27571", CRS_NAME } ) );
+    auto& crs = crs_builder.coordinate_reference_system( CRS_NAME );
+    for( const auto vertex : geode::Range{ line.mesh().nb_vertices() } )
+    {
+        crs.set_point( vertex, trajectory_point( vertex ) );
+    }
+    crs_builder.set_active_coordinate_reference_system( CRS_NAME );
+
+    const auto cloned = well.clone();
+    const auto& mesh = cloned.line( line_id ).mesh();
+    const auto& manager = mesh.coordinate_reference_system_manager3D();
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        manager.active_coordinate_reference_system_name() == CRS_NAME,
+        "Geographic trajectory should stay active in the Well clone" );
+    const auto& cloned_crs = manager.active_coordinate_reference_system();
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        cloned_crs.type_name()
+            == geode::GeographicCoordinateSystem3D::type_name_static(),
+        "Geographic trajectory should keep its type in the Well clone" );
+    const auto& geographic =
+        dynamic_cast< const geode::GeographicCoordinateSystem3D& >(
+            cloned_crs );
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        geographic.info().authority == "EPSG"
+            && geographic.info().code == "27571"
+            && geographic.info().name == CRS_NAME,
+        "Geographic trajectory should keep its info in the Well clone" );
+    for( const auto vertex : geode::Range{ mesh.nb_vertices() } )
+    {
+        geode::OpenGeodeGeosciencesExplicitException::test(
+            cloned_crs.point( vertex ).inexact_equal(
+                trajectory_point( vertex ) ),
+            "Wrong geographic trajectory point in the Well clone" );
+    }
+    crs.set_point( 0, geode::Point3D{ { -1., -1., -1. } } );
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        cloned_crs.point( 0 ).inexact_equal( trajectory_point( 0 ) ),
+        "Well clone should not read the source trajectory attribute" );
+}
+
 int main()
 {
     try
@@ -584,6 +662,8 @@ int main()
         const auto io_ids = build_well( io_well, io_builder );
         const auto wire_ids = add_wire_data( io_well, io_builder, io_ids );
         test_io( io_well, io_ids, wire_ids );
+        test_clone_keeps_trajectory( io_well, io_ids );
+        test_clone_keeps_geographic_trajectory();
 
         geode::Logger::info( "TEST SUCCESS" );
         return 0;
