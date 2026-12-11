@@ -23,11 +23,14 @@
 
 #pragma once
 
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 
+#include <absl/algorithm/container.h>
 #include <absl/types/span.h>
 
 #include <geode/basic/attribute_manager.hpp>
@@ -42,6 +45,7 @@
 #include <geode/model/representation/core/brep.hpp>
 
 #include <geode/geosciences/simulation/common.hpp>
+#include <geode/geosciences/simulation/helpers/simulation_catalog.hpp>
 #include <geode/geosciences/simulation/helpers/simulation_report.hpp>
 
 namespace geode
@@ -97,10 +101,6 @@ namespace geode::internal
     [[nodiscard]] std::string count_string(
         std::size_t count, std::string_view noun );
 
-    [[nodiscard]] bool is_positive( double value );
-
-    [[nodiscard]] bool is_non_negative( double value );
-
     [[nodiscard]] bool opengeode_geosciences_simulation_api is_multiphase(
         const PhysicalProblem& problem );
 
@@ -128,6 +128,10 @@ namespace geode::internal
     [[nodiscard]] bool reads(
         PROPERTY_READER reader, const PhysicalProblem& problem );
 
+    /// Same answer as for a problem of this simulation
+    [[nodiscard]] bool reads(
+        PROPERTY_READER reader, const SimulationDescription& simulation );
+
     enum struct PROPERTY_VALUE_TYPES : std::uint8_t
     {
         scalar,
@@ -135,12 +139,68 @@ namespace geode::internal
         scalar_or_vector3
     };
 
+    /// number, vector3 or scalar_or_vector3
+    [[nodiscard]] PARAMETER_VALUE_TYPE parameter_value_type(
+        PROPERTY_VALUE_TYPES value_types );
+
+    /*!
+     * Values a checker accepts. The checkers test values with contains, the
+     * simulation catalogue gives the minimum and maximum: both come from the
+     * same named range below.
+     */
     struct ValidRange
     {
+        [[nodiscard]] bool contains_all(
+            absl::Span< const double > values ) const
+        {
+            return absl::c_all_of( values, contains );
+        }
+
         bool ( *contains )( double value );
         // Values the range does not contain, e.g. "values outside (0, 1]"
         std::string_view invalid_values;
+        // Ends of the valid values: none on an unbounded side
+        std::optional< ParameterBound > minimum;
+        std::optional< ParameterBound > maximum;
     };
+
+    inline constexpr ValidRange POSITIVE{ []( double value ) {
+                                             return std::isfinite( value )
+                                                    && value > 0;
+                                         },
+        "values outside (0, +inf)", ParameterBound{ 0, false }, std::nullopt };
+    inline constexpr ValidRange NON_NEGATIVE{ []( double value ) {
+                                                 return std::isfinite( value )
+                                                        && value >= 0;
+                                             },
+        "values outside [0, +inf)", ParameterBound{ 0, true }, std::nullopt };
+    inline constexpr ValidRange FRACTION{ []( double value ) {
+                                             return value >= 0 && value <= 1;
+                                         },
+        "values outside [0, 1]", ParameterBound{ 0, true },
+        ParameterBound{ 1, true } };
+    inline constexpr ValidRange POSITIVE_FRACTION{ []( double value ) {
+                                                      return value > 0
+                                                             && value <= 1;
+                                                  },
+        "values outside (0, 1]", ParameterBound{ 0, false },
+        ParameterBound{ 1, true } };
+    // Residual saturation of one phase; the checkers also need a sum below 1
+    inline constexpr ValidRange RESIDUAL_SATURATION{ []( double value ) {
+                                                        return value >= 0
+                                                               && value < 1;
+                                                    },
+        "values outside [0, 1)", ParameterBound{ 0, true },
+        ParameterBound{ 1, false } };
+    inline constexpr ValidRange FINITE{ []( double value ) {
+                                           return std::isfinite( value );
+                                       },
+        "non-finite values", std::nullopt, std::nullopt };
+    // NaN components are free: only infinite values are invalid
+    inline constexpr ValidRange FINITE_OR_FREE{ []( double value ) {
+                                                   return !std::isinf( value );
+                                               },
+        "infinite values", std::nullopt, std::nullopt };
 
     // What simulators know about a physical property
     struct PhysicalPropertyDescription
@@ -153,6 +213,12 @@ namespace geode::internal
         PROPERTY_VALUE_TYPES value_types;
         ValidRange valid_range;
         PROPERTY_READER reader;
+        // For the simulation catalogue: the checker reports an error when a
+        // problem reading the property lacks it
+        bool required;
+        // For the simulation catalogue: meaning, and the rules linking the
+        // property to other values
+        std::string_view description;
     };
 
     [[nodiscard]] const PhysicalPropertyDescription&

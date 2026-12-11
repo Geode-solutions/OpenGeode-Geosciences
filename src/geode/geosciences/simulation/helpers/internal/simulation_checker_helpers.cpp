@@ -24,7 +24,6 @@
 #include <geode/geosciences/simulation/helpers/internal/simulation_checker_helpers.hpp>
 
 #include <array>
-#include <cmath>
 #include <cstddef>
 
 #include <absl/strings/str_cat.h>
@@ -39,101 +38,119 @@ namespace
     using geode::PHYSICAL_PROPERTY_NAME;
     using geode::internal::PhysicalPropertyDescription;
     using geode::internal::PROPERTY_READER;
-    using geode::internal::PROPERTY_VALUE_TYPES;
-    using geode::internal::ValidRange;
 
     constexpr auto ON_BLOCKS = geode::SIMULATION_ELEMENT_TYPE::polyhedron;
     constexpr auto ON_SURFACES = geode::SIMULATION_ELEMENT_TYPE::polygon;
 
-    constexpr ValidRange POSITIVE_FRACTION{ []( double value ) {
-                                               return value > 0 && value <= 1;
-                                           },
-        "values outside (0, 1]" };
-    constexpr ValidRange FRACTION{ []( double value ) {
-                                      return value >= 0 && value <= 1;
-                                  },
-        "values outside [0, 1]" };
-    constexpr ValidRange POSITIVE{ geode::internal::is_positive,
-        "values outside (0, +inf)" };
-    constexpr ValidRange NON_NEGATIVE{ geode::internal::is_non_negative,
-        "values outside [0, +inf)" };
-    constexpr ValidRange FINITE{ []( double value ) {
-                                    return std::isfinite( value );
-                                },
-        "non-finite values" };
-    // NaN components are free: only infinite values are invalid
-    constexpr ValidRange FINITE_OR_FREE{ []( double value ) {
-                                            return !std::isinf( value );
-                                        },
-        "infinite values" };
+    using geode::internal::FINITE;
+    using geode::internal::FINITE_OR_FREE;
+    using geode::internal::FRACTION;
+    using geode::internal::NON_NEGATIVE;
+    using geode::internal::POSITIVE;
+    using geode::internal::POSITIVE_FRACTION;
+    using geode::internal::PROPERTY_VALUE_TYPES;
+
+    constexpr bool REQUIRED{ true };
+    constexpr bool NOT_REQUIRED{ false };
 
     // In the PHYSICAL_PROPERTY_NAME order
     constexpr std::array PROPERTY_DESCRIPTIONS{
         PhysicalPropertyDescription{ PHYSICAL_PROPERTY_NAME::porosity,
             "porosity", ON_BLOCKS, PROPERTY_VALUE_TYPES::scalar,
-            POSITIVE_FRACTION, PROPERTY_READER::flow },
+            POSITIVE_FRACTION, PROPERTY_READER::flow, NOT_REQUIRED,
+            "Porosity of the polyhedra. Every Block needs it, on all its "
+            "polyhedra, or else the porosity of its material "
+            "(material_porosity)" },
         PhysicalPropertyDescription{ PHYSICAL_PROPERTY_NAME::permeability,
             "permeability", ON_BLOCKS, PROPERTY_VALUE_TYPES::scalar_or_vector3,
-            NON_NEGATIVE, PROPERTY_READER::flow },
+            NON_NEGATIVE, PROPERTY_READER::flow, NOT_REQUIRED,
+            "Permeability of the polyhedra, one value or one per axis (x, y, "
+            "z). Every Block needs it, on all its polyhedra, or else the "
+            "permeability of its material (material_permeability)" },
         PhysicalPropertyDescription{ PHYSICAL_PROPERTY_NAME::bulk_modulus,
             "bulk_modulus", ON_BLOCKS, PROPERTY_VALUE_TYPES::scalar, POSITIVE,
-            PROPERTY_READER::solid_mechanics },
+            PROPERTY_READER::solid_mechanics, REQUIRED,
+            "Bulk modulus of the polyhedra" },
         PhysicalPropertyDescription{ PHYSICAL_PROPERTY_NAME::shear_modulus,
             "shear_modulus", ON_BLOCKS, PROPERTY_VALUE_TYPES::scalar, POSITIVE,
-            PROPERTY_READER::solid_mechanics },
+            PROPERTY_READER::solid_mechanics, REQUIRED,
+            "Shear modulus of the polyhedra" },
         PhysicalPropertyDescription{ PHYSICAL_PROPERTY_NAME::density, "density",
             ON_BLOCKS, PROPERTY_VALUE_TYPES::scalar, NON_NEGATIVE,
-            PROPERTY_READER::solid_mechanics_without_flow },
+            PROPERTY_READER::solid_mechanics_without_flow, NOT_REQUIRED,
+            "Bulk density of the polyhedra, only read with a non-null "
+            "gravity, which requires it" },
         PhysicalPropertyDescription{ PHYSICAL_PROPERTY_NAME::biot_coefficient,
             "biot_coefficient", ON_BLOCKS, PROPERTY_VALUE_TYPES::scalar,
-            POSITIVE_FRACTION, PROPERTY_READER::poromechanics },
+            POSITIVE_FRACTION, PROPERTY_READER::poromechanics, REQUIRED,
+            "Biot coefficient of the polyhedra, at least their porosity (the "
+            "porosity property, or else the material porosity)" },
         PhysicalPropertyDescription{ PHYSICAL_PROPERTY_NAME::grain_density,
             "grain_density", ON_BLOCKS, PROPERTY_VALUE_TYPES::scalar,
-            NON_NEGATIVE, PROPERTY_READER::poromechanics },
+            NON_NEGATIVE, PROPERTY_READER::poromechanics, NOT_REQUIRED,
+            "Density of the grains of the polyhedra, only read with a "
+            "non-null gravity, which requires it" },
         PhysicalPropertyDescription{
             PHYSICAL_PROPERTY_NAME::thermal_expansion_coefficient,
             "thermal_expansion_coefficient", ON_BLOCKS,
             PROPERTY_VALUE_TYPES::scalar, NON_NEGATIVE,
-            PROPERTY_READER::thermal_poromechanics },
+            PROPERTY_READER::thermal_poromechanics, REQUIRED,
+            "Drained linear thermal expansion coefficient of the polyhedra" },
         PhysicalPropertyDescription{ PHYSICAL_PROPERTY_NAME::initial_stress,
             "initial_stress", ON_BLOCKS, PROPERTY_VALUE_TYPES::vector3, FINITE,
-            PROPERTY_READER::solid_mechanics },
+            PROPERTY_READER::solid_mechanics, NOT_REQUIRED,
+            "Initial normal stresses (xx, yy, zz) of the polyhedra, in the "
+            "sign convention of solid_mechanics.sign_convention; the total "
+            "stress with a flow model" },
         PhysicalPropertyDescription{
             PHYSICAL_PROPERTY_NAME::initial_shear_stress,
             "initial_shear_stress", ON_BLOCKS, PROPERTY_VALUE_TYPES::vector3,
-            FINITE, PROPERTY_READER::solid_mechanics },
+            FINITE, PROPERTY_READER::solid_mechanics, NOT_REQUIRED,
+            "Initial shear stresses (yz, xz, xy) of the polyhedra, with the "
+            "sign convention of initial_stress" },
         PhysicalPropertyDescription{ PHYSICAL_PROPERTY_NAME::boundary_pressure,
             "boundary_pressure", ON_SURFACES, PROPERTY_VALUE_TYPES::scalar,
-            FINITE, PROPERTY_READER::flow },
+            FINITE, PROPERTY_READER::flow, NOT_REQUIRED,
+            "Pressure imposed on the Surface polygons" },
         PhysicalPropertyDescription{
             PHYSICAL_PROPERTY_NAME::boundary_temperature,
             "boundary_temperature", ON_SURFACES, PROPERTY_VALUE_TYPES::scalar,
-            POSITIVE, PROPERTY_READER::flow },
+            POSITIVE, PROPERTY_READER::flow, NOT_REQUIRED,
+            "Temperature imposed on the Surface polygons" },
         PhysicalPropertyDescription{
             PHYSICAL_PROPERTY_NAME::boundary_oil_fraction,
             "boundary_oil_fraction", ON_SURFACES, PROPERTY_VALUE_TYPES::scalar,
-            FRACTION, PROPERTY_READER::multiphase_flow },
+            FRACTION, PROPERTY_READER::multiphase_flow, NOT_REQUIRED,
+            "Oil fraction of the fluid imposed on the Surface polygons" },
         PhysicalPropertyDescription{
             PHYSICAL_PROPERTY_NAME::boundary_gas_fraction,
             "boundary_gas_fraction", ON_SURFACES, PROPERTY_VALUE_TYPES::scalar,
-            FRACTION, PROPERTY_READER::multiphase_flow },
+            FRACTION, PROPERTY_READER::multiphase_flow, NOT_REQUIRED,
+            "Gas fraction of the fluid imposed on the Surface polygons" },
         PhysicalPropertyDescription{
             PHYSICAL_PROPERTY_NAME::boundary_water_fraction,
             "boundary_water_fraction", ON_SURFACES,
             PROPERTY_VALUE_TYPES::scalar, FRACTION,
-            PROPERTY_READER::multiphase_flow },
+            PROPERTY_READER::multiphase_flow, NOT_REQUIRED,
+            "Water fraction of the fluid imposed on the Surface polygons" },
         PhysicalPropertyDescription{
             PHYSICAL_PROPERTY_NAME::boundary_displacement,
             "boundary_displacement", ON_SURFACES, PROPERTY_VALUE_TYPES::vector3,
-            FINITE_OR_FREE, PROPERTY_READER::solid_mechanics },
+            FINITE_OR_FREE, PROPERTY_READER::solid_mechanics, REQUIRED,
+            "Displacement imposed on the Surfaces, uniform on each one; NaN "
+            "components are free. Each axis must be fixed on at least one "
+            "Surface" },
         PhysicalPropertyDescription{ PHYSICAL_PROPERTY_NAME::boundary_traction,
             "boundary_traction", ON_SURFACES, PROPERTY_VALUE_TYPES::vector3,
-            FINITE, PROPERTY_READER::solid_mechanics },
+            FINITE, PROPERTY_READER::solid_mechanics, NOT_REQUIRED,
+            "Traction vector imposed on the Surface polygons" },
         PhysicalPropertyDescription{
             PHYSICAL_PROPERTY_NAME::boundary_normal_traction,
             "boundary_normal_traction", ON_SURFACES,
             PROPERTY_VALUE_TYPES::scalar, FINITE,
-            PROPERTY_READER::solid_mechanics },
+            PROPERTY_READER::solid_mechanics, NOT_REQUIRED,
+            "Traction along the Surface normal imposed on the polygons, with "
+            "the sign convention of initial_stress" },
     };
 
     constexpr bool are_in_enum_order()
@@ -180,14 +197,19 @@ namespace geode::internal
         return absl::StrCat( count, " ", noun, count > 1 ? "s" : "" );
     }
 
-    bool is_positive( double value )
+    PARAMETER_VALUE_TYPE parameter_value_type(
+        PROPERTY_VALUE_TYPES value_types )
     {
-        return std::isfinite( value ) && value > 0;
-    }
-
-    bool is_non_negative( double value )
-    {
-        return std::isfinite( value ) && value >= 0;
+        switch( value_types )
+        {
+            case PROPERTY_VALUE_TYPES::scalar:
+                return PARAMETER_VALUE_TYPE::number;
+            case PROPERTY_VALUE_TYPES::vector3:
+                return PARAMETER_VALUE_TYPE::vector3;
+            case PROPERTY_VALUE_TYPES::scalar_or_vector3:
+                return PARAMETER_VALUE_TYPE::scalar_or_vector3;
+        }
+        return PARAMETER_VALUE_TYPE::number;
     }
 
     bool is_multiphase( const geode::PhysicalProblem& problem )
@@ -246,6 +268,28 @@ namespace geode::internal
             case PROPERTY_READER::thermal_poromechanics:
                 return has_mechanics && problem.has_flow()
                        && problem.thermal().has_value();
+        }
+        return false;
+    }
+
+    bool reads(
+        PROPERTY_READER reader, const SimulationDescription& simulation )
+    {
+        const auto has_flow = simulation.flow != SIMULATION_FLOW::none;
+        switch( reader )
+        {
+            case PROPERTY_READER::flow:
+                return has_flow;
+            case PROPERTY_READER::multiphase_flow:
+                return simulation.flow == SIMULATION_FLOW::multiphase;
+            case PROPERTY_READER::solid_mechanics:
+                return simulation.mechanics;
+            case PROPERTY_READER::solid_mechanics_without_flow:
+                return simulation.mechanics && !has_flow;
+            case PROPERTY_READER::poromechanics:
+                return simulation.mechanics && has_flow;
+            case PROPERTY_READER::thermal_poromechanics:
+                return simulation.mechanics && has_flow && simulation.thermal;
         }
         return false;
     }

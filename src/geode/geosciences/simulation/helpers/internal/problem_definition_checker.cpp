@@ -26,7 +26,6 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <limits>
 #include <numeric>
 #include <string>
 #include <string_view>
@@ -58,29 +57,21 @@ namespace
 {
     using geode::SIMULATION_CHECK_STAGE;
     using geode::SIMULATION_ISSUE_SEVERITY;
+    using geode::internal::FINITE;
+    using geode::internal::FRACTION;
     using geode::internal::initial_condition_subject;
     using geode::internal::is_multiphase;
-    using geode::internal::is_non_negative;
-    using geode::internal::is_positive;
     using geode::internal::material_subject;
+    using geode::internal::NON_NEGATIVE;
+    using geode::internal::POSITIVE;
+    using geode::internal::POSITIVE_FRACTION;
+    using geode::internal::RESIDUAL_SATURATION;
 
     constexpr double COMPOSITION_TOLERANCE{ 1e-6 };
 
-    bool are_positive( absl::Span< const double > values )
-    {
-        return std::all_of( values.begin(), values.end(), is_positive );
-    }
-
-    bool are_finite( absl::Span< const double > values )
-    {
-        return std::all_of( values.begin(), values.end(), []( double value ) {
-            return std::isfinite( value );
-        } );
-    }
-
     bool is_strictly_increasing( absl::Span< const double > values )
     {
-        return are_finite( values )
+        return FINITE.contains_all( values )
                && std::adjacent_find( values.begin(), values.end(),
                       []( double previous, double next ) {
                           return next <= previous;
@@ -300,7 +291,7 @@ namespace
                     add_issue( "Fluid", "component ", component.name,
                         " is defined several times" );
                 }
-                if( !is_non_negative( component.molar_weight ) )
+                if( !NON_NEGATIVE.contains( component.molar_weight ) )
                 {
                     add_issue( "Fluid", "component ", component.name,
                         " molar weight must be finite and non-negative" );
@@ -314,23 +305,23 @@ namespace
             {
                 add_issue( "Fluid", "SinglePhaseFluid needs exactly 1 phase" );
             }
-            if( !is_positive( fluid.reference_density() ) )
+            if( !POSITIVE.contains( fluid.reference_density() ) )
             {
                 add_issue(
                     "Fluid", "SinglePhaseFluid density must be positive" );
             }
-            if( !is_positive( fluid.reference_viscosity() ) )
+            if( !POSITIVE.contains( fluid.reference_viscosity() ) )
             {
                 add_issue(
                     "Fluid", "SinglePhaseFluid viscosity must be positive" );
             }
-            if( !is_non_negative( fluid.compressibility() ) )
+            if( !NON_NEGATIVE.contains( fluid.compressibility() ) )
             {
                 add_issue( "Fluid",
                     "SinglePhaseFluid compressibility must not be negative" );
             }
-            if( !std::isfinite( fluid.viscosibility() )
-                || !std::isfinite( fluid.reference_pressure() ) )
+            if( !FINITE.contains( fluid.viscosibility() )
+                || !FINITE.contains( fluid.reference_pressure() ) )
             {
                 add_issue( "Fluid", "SinglePhaseFluid viscosibility and "
                                     "reference pressure must be finite" );
@@ -356,7 +347,7 @@ namespace
                                     "phase" );
             }
             if( fluid.surface_densities().size() != nb_phases
-                || !are_positive( fluid.surface_densities() ) )
+                || !POSITIVE.contains_all( fluid.surface_densities() ) )
             {
                 add_issue( "Fluid", "DeadOilFluid needs one positive surface "
                                     "density per phase" );
@@ -376,18 +367,18 @@ namespace
 
         void check_water_pvt( const geode::WaterPvt& pvt )
         {
-            if( !is_positive( pvt.formation_volume_factor )
-                || !is_positive( pvt.viscosity ) )
+            if( !POSITIVE.contains( pvt.formation_volume_factor )
+                || !POSITIVE.contains( pvt.viscosity ) )
             {
                 add_issue( "Fluid", "DeadOilFluid water PVT formation volume "
                                     "factor and viscosity must be positive" );
             }
-            if( !is_non_negative( pvt.compressibility ) )
+            if( !NON_NEGATIVE.contains( pvt.compressibility ) )
             {
                 add_issue( "Fluid", "DeadOilFluid water PVT compressibility "
                                     "must not be negative" );
             }
-            if( !std::isfinite( pvt.reference_pressure ) )
+            if( !FINITE.contains( pvt.reference_pressure ) )
             {
                 add_issue( "Fluid", "DeadOilFluid water PVT reference "
                                     "pressure must be finite" );
@@ -440,8 +431,8 @@ namespace
                 add_issue( "Fluid", "DeadOilFluid ", name,
                     " PVT pressures must be strictly increasing" );
             }
-            if( !are_positive( table.formation_volume_factors )
-                || !are_positive( table.viscosities ) )
+            if( !POSITIVE.contains_all( table.formation_volume_factors )
+                || !POSITIVE.contains_all( table.viscosities ) )
             {
                 add_issue( "Fluid", "DeadOilFluid ", name,
                     " PVT formation volume factors and viscosities must be "
@@ -459,7 +450,7 @@ namespace
                 add_issue( "Fluid", "Co2BrineFluid needs phases gas and water "
                                     "and 2 components" );
             }
-            if( !is_non_negative( fluid.salinity() ) )
+            if( !NON_NEGATIVE.contains( fluid.salinity() ) )
             {
                 add_issue(
                     "Fluid", "Co2BrineFluid salinity must not be negative" );
@@ -471,8 +462,8 @@ namespace
         void check_validity_range(
             const geode::ValidityRange& range, std::string_view name )
         {
-            if( !std::isfinite( range.min ) || !std::isfinite( range.max )
-                || range.min >= range.max || !is_positive( range.step ) )
+            if( !FINITE.contains( range.min ) || !FINITE.contains( range.max )
+                || range.min >= range.max || !POSITIVE.contains( range.step ) )
             {
                 add_issue( "Fluid", "Co2BrineFluid ", name,
                     " range needs min < max and a positive step" );
@@ -490,7 +481,7 @@ namespace
             }
             const auto sum =
                 std::accumulate( composition.begin(), composition.end(), 0. );
-            if( !are_in_range( composition, 0, 1 )
+            if( !FRACTION.contains_all( composition )
                 || std::fabs( sum - 1 ) > COMPOSITION_TOLERANCE )
             {
                 add_issue( subject,
@@ -548,23 +539,22 @@ namespace
         void check_material_values( const geode::Material& material )
         {
             const auto subject = material_subject( material.name );
-            if( !is_non_negative( material.pore_compressibility ) )
+            if( !NON_NEGATIVE.contains( material.pore_compressibility ) )
             {
                 add_issue(
                     subject, "pore compressibility must not be negative" );
             }
-            if( !std::isfinite( material.reference_pressure ) )
+            if( !FINITE.contains( material.reference_pressure ) )
             {
                 add_issue( subject, "reference pressure must be finite" );
             }
             if( material.porosity
-                && ( !is_positive( material.porosity.value() )
-                     || material.porosity.value() > 1 ) )
+                && !POSITIVE_FRACTION.contains( material.porosity.value() ) )
             {
                 add_issue( subject, "porosity must be in (0, 1]" );
             }
             if( material.permeability
-                && !are_positive( material.permeability.value() ) )
+                && !POSITIVE.contains_all( material.permeability.value() ) )
             {
                 add_issue( subject, "permeability must be positive" );
             }
@@ -631,11 +621,11 @@ namespace
             }
             check_residual_saturations(
                 relperm.residual_saturations(), subject );
-            if( !are_positive( relperm.exponents() ) )
+            if( !POSITIVE.contains_all( relperm.exponents() ) )
             {
                 add_issue( subject, "Brooks-Corey exponents must be positive" );
             }
-            if( !are_in_range( relperm.max_values(), 0, 1 ) )
+            if( !FRACTION.contains_all( relperm.max_values() ) )
             {
                 add_issue( subject, "relative permeability maximum values "
                                     "must be in [0, 1]" );
@@ -647,7 +637,7 @@ namespace
         {
             const auto sum =
                 std::accumulate( saturations.begin(), saturations.end(), 0. );
-            if( !are_in_range( saturations, 0, 1 ) || sum >= 1 )
+            if( !RESIDUAL_SATURATION.contains_all( saturations ) || sum >= 1 )
             {
                 add_issue( subject, "residual saturations must be in [0, 1) "
                                     "with a sum below 1" );
@@ -709,17 +699,17 @@ namespace
                 return;
             }
             if( !is_strictly_increasing( table.saturations )
-                || !are_in_range( table.saturations, 0, 1 ) )
+                || !FRACTION.contains_all( table.saturations ) )
             {
                 add_issue( subject, "table saturations must be strictly "
                                     "increasing in [0, 1]" );
             }
-            if( is_relperm && !are_in_range( table.values, 0, 1 ) )
+            if( is_relperm && !FRACTION.contains_all( table.values ) )
             {
                 add_issue(
                     subject, "relative permeability values must be in [0, 1]" );
             }
-            if( !is_relperm && !are_finite( table.values ) )
+            if( !is_relperm && !FINITE.contains_all( table.values ) )
             {
                 add_issue( subject, "capillary pressure values must be "
                                     "finite" );
@@ -761,13 +751,13 @@ namespace
             }
             check_residual_saturations(
                 capillary.residual_saturations(), subject );
-            if( !are_in_range( capillary.entry_pressures(), 0,
-                    std::numeric_limits< double >::max() ) )
+            if( !NON_NEGATIVE.contains_all( capillary.entry_pressures() ) )
             {
                 add_issue( subject, "capillary entry pressures must be finite "
                                     "and not negative" );
             }
-            if( !are_positive( capillary.pore_size_distribution_indices() ) )
+            if( !POSITIVE.contains_all(
+                    capillary.pore_size_distribution_indices() ) )
             {
                 add_issue( subject,
                     "pore size distribution indices must be positive" );
@@ -844,7 +834,7 @@ namespace
             const geode::UniformInitialCondition& condition,
             const std::string& subject )
         {
-            if( !std::isfinite( condition.pressure() ) )
+            if( !FINITE.contains( condition.pressure() ) )
             {
                 add_issue( subject, "pressure must be finite" );
             }
@@ -866,7 +856,7 @@ namespace
                                     "temperature" );
             }
             if( condition.temperature()
-                && !is_positive( condition.temperature().value() ) )
+                && !POSITIVE.contains( condition.temperature().value() ) )
             {
                 add_issue( subject, "temperature must be positive (K)" );
             }
@@ -893,7 +883,7 @@ namespace
                     add_issue(
                         subject, "unknown component ", source.component );
                 }
-                if( !std::isfinite( source.rate ) )
+                if( !FINITE.contains( source.rate ) )
                 {
                     add_issue( subject, "rate must be finite" );
                 }
@@ -938,7 +928,8 @@ namespace
             {
                 add_issue( subject, "needs one power, or one power per time" );
             }
-            if( !are_finite( source.times ) || !are_finite( source.powers ) )
+            if( !FINITE.contains_all( source.times )
+                || !FINITE.contains_all( source.powers ) )
             {
                 add_issue( subject, "times and powers must be finite" );
             }
@@ -991,7 +982,8 @@ namespace
             {
                 return;
             }
-            if( !is_positive( problem_.thermal()->reference_temperature ) )
+            if( !POSITIVE.contains(
+                    problem_.thermal()->reference_temperature ) )
             {
                 add_issue( "Thermal parameters",
                     "reference temperature must be positive (K)" );
@@ -1025,8 +1017,9 @@ namespace
                 add_issue(
                     subject, "needs thermal properties for a thermal problem" );
             }
-            else if( !is_positive( material.thermal->volumetric_heat_capacity )
-                     || !are_positive(
+            else if( !POSITIVE.contains(
+                         material.thermal->volumetric_heat_capacity )
+                     || !POSITIVE.contains_all(
                          material.thermal->thermal_conductivity ) )
             {
                 add_issue( subject, "heat capacity and thermal conductivity "
@@ -1036,13 +1029,14 @@ namespace
 
         void check_fluid_thermal( const geode::FluidThermalProperties& thermal )
         {
-            if( !is_positive( thermal.specific_heat_capacity ) )
+            if( !POSITIVE.contains( thermal.specific_heat_capacity ) )
             {
                 add_issue( "Fluid", "SinglePhaseFluid specific heat capacity "
                                     "must be positive" );
             }
-            if( !std::isfinite( thermal.thermal_expansion )
-                || !std::isfinite( thermal.viscosity_temperature_coefficient ) )
+            if( !FINITE.contains( thermal.thermal_expansion )
+                || !FINITE.contains(
+                    thermal.viscosity_temperature_coefficient ) )
             {
                 add_issue( "Fluid",
                     "SinglePhaseFluid thermal expansion and viscosity "
@@ -1055,7 +1049,7 @@ namespace
             const auto& gravity = problem_.gravity();
             for( const auto axis : geode::LRange{ 3 } )
             {
-                if( !std::isfinite( gravity.value( axis ) ) )
+                if( !FINITE.contains( gravity.value( axis ) ) )
                 {
                     add_issue( "Gravity", "must be finite" );
                     return;
@@ -1066,13 +1060,13 @@ namespace
         void check_schedule()
         {
             const auto& schedule = problem_.schedule();
-            if( !std::isfinite( schedule.start_time )
-                || !std::isfinite( schedule.end_time )
+            if( !FINITE.contains( schedule.start_time )
+                || !FINITE.contains( schedule.end_time )
                 || schedule.end_time <= schedule.start_time )
             {
                 add_issue( "Schedule", "end time must be after start time" );
             }
-            if( !is_positive( schedule.initial_time_step ) )
+            if( !POSITIVE.contains( schedule.initial_time_step ) )
             {
                 add_issue( "Schedule", "initial time step must be positive" );
             }
@@ -1089,12 +1083,13 @@ namespace
         {
             const auto& output = problem_.output();
             const auto& schedule = problem_.schedule();
-            if( output.frequency && !is_positive( output.frequency.value() ) )
+            if( output.frequency
+                && !POSITIVE.contains( output.frequency.value() ) )
             {
                 add_issue( "Output", "frequency must be positive" );
             }
             if( output.restart_frequency
-                && !is_positive( output.restart_frequency.value() ) )
+                && !POSITIVE.contains( output.restart_frequency.value() ) )
             {
                 add_issue( "Output", "restart frequency must be positive" );
             }
