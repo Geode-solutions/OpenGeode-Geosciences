@@ -35,3 +35,9 @@ add_geode_python_test(
     DEPENDENCIES
         ${PROJECT_NAME}::py_simulation
 )
+
+add_geode_python_test(
+    SOURCE "test-py-simulation-catalog.py"
+    DEPENDENCIES
+        ${PROJECT_NAME}::py_simulation
+)
