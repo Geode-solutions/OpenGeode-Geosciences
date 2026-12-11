@@ -59,6 +59,33 @@ def test_enums():
             "simulator",
         ],
         simulation.SimulationElementType: ["none", "vertex", "polygon", "polyhedron"],
+        simulation.SimulationFlow: ["none", "single_phase", "multiphase"],
+        simulation.ParameterGroup: [
+            "physical_properties",
+            "boundary_conditions",
+            "time_and_outputs",
+            "simulator_parameters",
+        ],
+        simulation.ParameterItem: [
+            "none",
+            "material",
+            "initial_condition",
+            "component",
+            "pvt_table",
+            "relative_permeability_table",
+            "capillary_pressure_table",
+            "source_term",
+            "heat_source",
+        ],
+        simulation.ParameterTarget: ["problem", "block_property", "surface_property"],
+        simulation.ParameterValueType: [
+            "boolean",
+            "integer",
+            "number",
+            "string",
+            "vector3",
+            "scalar_or_vector3",
+        ],
     }
     for enum_class, names in expected.items():
         check([member.name for member in enum_class] == names, enum_class.__name__)
