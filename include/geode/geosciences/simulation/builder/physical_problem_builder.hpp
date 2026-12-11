@@ -27,6 +27,7 @@
 #include <string_view>
 
 #include <geode/basic/identifier_builder.hpp>
+#include <geode/basic/uuid.hpp>
 
 #include <geode/geometry/vector.hpp>
 
@@ -44,7 +45,6 @@ namespace geode
     struct SolidMechanics;
     struct SourceTerm;
     struct ThermalParameters;
-    struct uuid;
 } // namespace geode
 
 namespace geode
@@ -53,8 +53,9 @@ namespace geode
      * Edits a PhysicalProblem. Polymorphic objects (flow, fluid, laws,
      * initial conditions) are shared, not copied: do not modify them after
      * handing them to the builder.
-     * Removing a material, an initial condition or a source term shifts the
-     * indices of the following ones down by one.
+     * Materials, initial conditions, source terms and heat sources are
+     * identified by the uuid add_* returns: removing one leaves the ids and
+     * the order of the others unchanged. Unknown ids throw a data error.
      */
     class opengeode_geosciences_simulation_api PhysicalProblemBuilder
         : public IdentifierBuilder
@@ -79,25 +80,29 @@ namespace geode
 
         void remove_solid_mechanics();
 
-        index_t add_material( Material material );
+        /// Returns the id of the new material, added last
+        uuid add_material( Material material );
 
-        void set_material( index_t material_id, Material material );
+        /// Replaces the material, keeping its id and its position
+        void set_material( const uuid& material_id, Material material );
 
-        void remove_material( index_t material_id );
+        void remove_material( const uuid& material_id );
 
-        index_t add_initial_condition(
+        /// Returns the id of the new initial condition, added last
+        uuid add_initial_condition(
             std::shared_ptr< InitialCondition > initial_condition );
 
-        void remove_initial_condition( index_t initial_condition_id );
+        void remove_initial_condition( const uuid& initial_condition_id );
 
-        index_t add_source_term( SourceTerm source_term );
+        /// Returns the id of the new source term, added last
+        uuid add_source_term( SourceTerm source_term );
 
-        void remove_source_term( index_t source_term_id );
+        void remove_source_term( const uuid& source_term_id );
 
-        index_t add_heat_source( HeatSource heat_source );
+        /// Returns the id of the new heat source, added last
+        uuid add_heat_source( HeatSource heat_source );
 
-        /// Later heat sources are shifted down by one index
-        void remove_heat_source( index_t heat_source_id );
+        void remove_heat_source( const uuid& heat_source_id );
 
         void set_schedule( const Schedule& schedule );
 

@@ -46,9 +46,10 @@ namespace geode
             "PhysicalProblemBuilder",
             "Builder of a PhysicalProblem: the only way to modify it. The "
             "flow, fluid, laws and initial conditions given to it are "
-            "shared, not copied: do not modify them afterwards. Removing a "
-            "material, an initial condition or a source term shifts down the "
-            "indices of the following ones" )
+            "shared, not copied: do not modify them afterwards. Materials, "
+            "initial conditions, source terms and heat sources are "
+            "identified by the uuid the add_* functions return: removing one "
+            "leaves the ids and the order of the others unchanged" )
             .def( pybind11::init< PhysicalProblem& >(),
                 pybind11::arg( "problem" ), pybind11::keep_alive< 1, 2 >(),
                 "Build a builder of the problem, which is kept alive by the "
@@ -77,41 +78,41 @@ namespace geode
                 "Remove the SolidMechanics" )
             .def( "add_material", &PhysicalProblemBuilder::add_material,
                 pybind11::arg( "material" ),
-                "Add the Material and return its index" )
+                "Add the Material last and return its id (a new uuid)" )
             .def( "set_material", &PhysicalProblemBuilder::set_material,
                 pybind11::arg( "material_id" ), pybind11::arg( "material" ),
-                "Replace the Material of the given index; raise an error if "
-                "there is none" )
+                "Replace the Material of the given id, keeping its id and its "
+                "position; raise OpenGeodeDataError if there is none" )
             .def( "remove_material", &PhysicalProblemBuilder::remove_material,
                 pybind11::arg( "material_id" ),
-                "Remove the Material of the given index; raise an error if "
-                "there is none" )
+                "Remove the Material of the given id; the other ids are "
+                "unchanged. Raise OpenGeodeDataError if there is none" )
             .def( "add_initial_condition",
                 &PhysicalProblemBuilder::add_initial_condition,
                 pybind11::arg( "initial_condition" ),
-                "Add the initial condition, which is shared, and return its "
-                "index" )
+                "Add the initial condition last, shared, and return its id (a "
+                "new uuid)" )
             .def( "remove_initial_condition",
                 &PhysicalProblemBuilder::remove_initial_condition,
                 pybind11::arg( "initial_condition_id" ),
-                "Remove the initial condition of the given index; raise an "
-                "error if there is none" )
+                "Remove the initial condition of the given id; the other ids "
+                "are unchanged. Raise OpenGeodeDataError if there is none" )
             .def( "add_source_term", &PhysicalProblemBuilder::add_source_term,
                 pybind11::arg( "source_term" ),
-                "Add the SourceTerm and return its index" )
+                "Add the SourceTerm last and return its id (a new uuid)" )
             .def( "remove_source_term",
                 &PhysicalProblemBuilder::remove_source_term,
                 pybind11::arg( "source_term_id" ),
-                "Remove the SourceTerm of the given index; raise an error if "
-                "there is none" )
+                "Remove the SourceTerm of the given id; the other ids are "
+                "unchanged. Raise OpenGeodeDataError if there is none" )
             .def( "add_heat_source", &PhysicalProblemBuilder::add_heat_source,
                 pybind11::arg( "heat_source" ),
-                "Add the HeatSource and return its index" )
+                "Add the HeatSource last and return its id (a new uuid)" )
             .def( "remove_heat_source",
                 &PhysicalProblemBuilder::remove_heat_source,
                 pybind11::arg( "heat_source_id" ),
-                "Remove the HeatSource of the given index, shifting the next "
-                "ones down by one index; raise an error if there is none" )
+                "Remove the HeatSource of the given id; the other ids are "
+                "unchanged. Raise OpenGeodeDataError if there is none" )
             .def( "set_schedule", &PhysicalProblemBuilder::set_schedule,
                 pybind11::arg( "schedule" ), "Set the Schedule" )
             .def( "set_output", &PhysicalProblemBuilder::set_output,

@@ -26,11 +26,13 @@
 #include <algorithm>
 #include <filesystem>
 #include <functional>
+#include <iterator>
 #include <limits>
 #include <memory>
 #include <string>
 
 #include <absl/algorithm/container.h>
+#include <absl/container/flat_hash_set.h>
 #include <absl/strings/ascii.h>
 #include <absl/strings/match.h>
 #include <absl/strings/str_cat.h>
@@ -79,6 +81,39 @@
 namespace
 {
     using Exception = geode::OpenGeodeGeosciencesSimulationException;
+
+    // Item at the given position of a problem collection (insertion order)
+    template < typename Items >
+    const typename Items::mapped_type& nth_item(
+        const Items& items, geode::index_t position )
+    {
+        Exception::test(
+            position < items.size(), "[Test] No item at position ", position );
+        return std::next( items.begin(), position )->second;
+    }
+
+    // Id of the item at the given position of a problem collection
+    template < typename Items >
+    geode::uuid nth_id( const Items& items, geode::index_t position )
+    {
+        Exception::test(
+            position < items.size(), "[Test] No item at position ", position );
+        return std::next( items.begin(), position )->first;
+    }
+
+    template < typename Action >
+    bool throws_data_error( Action action )
+    {
+        try
+        {
+            action();
+        }
+        catch( const geode::OpenGeodeException& exception )
+        {
+            return exception.type() == geode::OpenGeodeException::TYPE::data;
+        }
+        return false;
+    }
 
     // Simulator independent checks, exposed for the tests
     class GenericChecker final : public geode::SimulationChecker
@@ -291,22 +326,23 @@ namespace
     void check_materials(
         const geode::PhysicalProblem& problem, const geode::uuid& block_id )
     {
-        const auto materials = problem.materials();
+        const auto& materials = problem.materials();
         Exception::test( materials.size() == 2, "[Test] Wrong nb materials" );
-        Exception::test( materials[0].name == "top"
-                             && materials[0].regions.size() == 1
-                             && materials[0].regions[0] == block_id
-                             && materials[0].porosity == 0.2
-                             && materials[0].permeability->at( 2 ) == 1e-14
-                             && !materials[0].capillary_pressure
-                             && materials[1].regions.empty(),
+        Exception::test(
+            nth_item( materials, 0 ).name == "top"
+                && nth_item( materials, 0 ).regions.size() == 1
+                && nth_item( materials, 0 ).regions[0] == block_id
+                && nth_item( materials, 0 ).porosity == 0.2
+                && nth_item( materials, 0 ).permeability->at( 2 ) == 1e-14
+                && !nth_item( materials, 0 ).capillary_pressure
+                && nth_item( materials, 1 ).regions.empty(),
             "[Test] Wrong materials" );
-        Exception::test( materials[0].relative_permeability
-                             == materials[1].relative_permeability,
+        Exception::test( nth_item( materials, 0 ).relative_permeability
+                             == nth_item( materials, 1 ).relative_permeability,
             "[Test] Relative permeability should be shared" );
         const auto* relperm =
             dynamic_cast< const geode::BrooksCoreyRelativePermeability* >(
-                materials[0].relative_permeability.get() );
+                nth_item( materials, 0 ).relative_permeability.get() );
         Exception::test(
             relperm != nullptr && relperm->residual_saturations()[2] == 0.2,
             "[Test] Wrong relative permeability" );
@@ -321,11 +357,11 @@ namespace
         Exception::test( problem.model_id() == model_id, "[Test] Wrong model" );
         check_dead_oil_fluid( problem );
         check_materials( problem, block_id );
-        Exception::test( problem.nb_initial_conditions() == 1,
+        Exception::test( problem.initial_conditions().size() == 1,
             "[Test] Wrong nb initial conditions" );
         const auto* condition =
             dynamic_cast< const geode::UniformInitialCondition* >(
-                &problem.initial_condition( 0 ) );
+                nth_item( problem.initial_conditions(), 0 ).get() );
         Exception::test( condition != nullptr
                              && condition->pressure() == 4.1369e7
                              && condition->temperature() == 300.
@@ -345,10 +381,11 @@ namespace
                 == "1e-4",
             "[Test] Wrong solver option" );
         Exception::test( !problem.thermal(), "[Test] Should be isothermal" );
-        Exception::test( problem.source_terms().size() == 1
-                             && problem.source_terms()[0].well == "injector"
-                             && problem.source_terms()[0].component == "water"
-                             && problem.source_terms()[0].rate == 10.,
+        Exception::test(
+            problem.source_terms().size() == 1
+                && nth_item( problem.source_terms(), 0 ).well == "injector"
+                && nth_item( problem.source_terms(), 0 ).component == "water"
+                && nth_item( problem.source_terms(), 0 ).rate == 10.,
             "[Test] Wrong source term" );
     }
 
@@ -408,21 +445,23 @@ namespace
                 std::vector< geode::uuid >{}, 1.5e7, 320. ) );
         const auto flow = problem.shared_flow();
         const auto fluid = problem.shared_fluid();
-        const auto condition = problem.shared_initial_condition( 0 );
+        const auto condition = nth_item( problem.initial_conditions(), 0 );
         Exception::test(
             flow.get() == &problem.flow() && fluid.get() == &problem.fluid()
-                && condition.get() == &problem.initial_condition( 0 ),
+                && condition.get()
+                       == nth_item( problem.initial_conditions(), 0 ).get(),
             "[Test] Shared accessors should return the parts of the problem" );
         Exception::test( flow->shared_fluid() == fluid,
             "[Test] The flow should share its fluid" );
         const auto clone = problem.clone();
         Exception::test(
             clone.shared_fluid() == fluid
-                && clone.shared_initial_condition( 0 ) == condition,
+                && nth_item( clone.initial_conditions(), 0 ) == condition,
             "[Test] The clone should share the parts" );
 
         builder.set_flow( water_flow( 900. ) );
-        builder.remove_initial_condition( 0 );
+        builder.remove_initial_condition(
+            nth_id( problem.initial_conditions(), 0 ) );
         Exception::test( fluid_density( *fluid ) == 1000.
                              && fluid_density( flow->fluid() ) == 1000.,
             "[Test] The shared flow and fluid should outlive set_flow" );
@@ -433,7 +472,7 @@ namespace
                 condition.get() );
         Exception::test( uniform != nullptr && uniform->pressure() == 1.5e7,
             "[Test] The shared initial condition should outlive its removal" );
-        Exception::test( problem.nb_initial_conditions() == 0,
+        Exception::test( problem.initial_conditions().size() == 0,
             "[Test] The initial condition should be removed" );
 
         auto own_flow = water_flow( 800. );
@@ -459,14 +498,15 @@ namespace
         has_thrown = false;
         try
         {
-            const auto none = empty.shared_initial_condition( 0 );
+            const auto& none = empty.initial_condition( geode::uuid{} );
+            geode_unused( none );
         }
         catch( const geode::OpenGeodeException& )
         {
             has_thrown = true;
         }
         Exception::test( has_thrown,
-            "[Test] shared_initial_condition out of range should throw" );
+            "[Test] initial_condition of an unknown id should throw" );
         has_thrown = false;
         try
         {
@@ -529,10 +569,11 @@ namespace
                 && reloaded.thermal()->reference_temperature == 300.,
             "[Test] Wrong thermal parameters" );
         Exception::test(
-            reloaded.materials()[0].thermal
-                && reloaded.materials()[0].thermal->thermal_conductivity[1]
+            nth_item( reloaded.materials(), 0 ).thermal
+                && nth_item( reloaded.materials(), 0 )
+                           .thermal->thermal_conductivity[1]
                        == 2.5
-                && !reloaded.materials()[0].relative_permeability,
+                && !nth_item( reloaded.materials(), 0 ).relative_permeability,
             "[Test] Wrong rock thermal properties" );
         Exception::test( reloaded.gravity().value( 2 ) == 0.
                              && !reloaded.schedule().max_time_step,
@@ -598,7 +639,7 @@ namespace
                 && fluid->temperature_range().max == 395.
                 && fluid->ezrokhi_density_coefficients().size() == 3,
             "[Test] Wrong CO2-brine fluid" );
-        const auto& material = reloaded.materials()[0];
+        const auto& material = nth_item( reloaded.materials(), 0 );
         const auto* relperm =
             dynamic_cast< const geode::TableRelativePermeability* >(
                 material.relative_permeability.get() );
@@ -698,38 +739,43 @@ namespace
     {
         check_broken_problem(
             []( const auto& problem, auto& builder ) {
-                auto material = problem.materials()[0];
+                auto material = nth_item( problem.materials(), 0 );
                 material.porosity = 1.5;
-                builder.set_material( 0, material );
+                builder.set_material(
+                    nth_id( problem.materials(), 0 ), material );
             },
             "porosity", "porosity range" );
         check_broken_problem(
             []( const auto& problem, auto& builder ) {
-                auto material = problem.materials()[1];
+                auto material = nth_item( problem.materials(), 1 );
                 material.name = "top";
-                builder.set_material( 1, material );
+                builder.set_material(
+                    nth_id( problem.materials(), 1 ), material );
             },
             "unique", "duplicated material name" );
         check_broken_problem(
             []( const auto& problem, auto& builder ) {
-                auto material = problem.materials()[0];
+                auto material = nth_item( problem.materials(), 0 );
                 material.regions.clear();
-                builder.set_material( 0, material );
+                builder.set_material(
+                    nth_id( problem.materials(), 0 ), material );
             },
             "no region", "two default materials" );
         check_broken_problem(
             []( const auto& problem, auto& builder ) {
-                auto material = problem.materials()[0];
+                auto material = nth_item( problem.materials(), 0 );
                 material.relative_permeability.reset();
-                builder.set_material( 0, material );
+                builder.set_material(
+                    nth_id( problem.materials(), 0 ), material );
             },
             "needs a relative permeability", "missing relperm" );
         check_broken_problem(
             []( const auto& problem, auto& builder ) {
-                auto material = problem.materials()[0];
+                auto material = nth_item( problem.materials(), 0 );
                 material.relative_permeability =
                     brooks_corey( { 0.5, 0.2, 0.4 } );
-                builder.set_material( 0, material );
+                builder.set_material(
+                    nth_id( problem.materials(), 0 ), material );
             },
             "residual saturations", "residual saturation sum" );
     }
@@ -737,8 +783,9 @@ namespace
     void test_condition_and_schedule_validation()
     {
         check_broken_problem(
-            []( auto&, auto& builder ) {
-                builder.remove_initial_condition( 0 );
+            []( const auto& problem, auto& builder ) {
+                builder.remove_initial_condition(
+                    nth_id( problem.initial_conditions(), 0 ) );
                 builder.add_initial_condition(
                     std::make_shared< geode::UniformInitialCondition >(
                         std::vector< geode::uuid >{}, 1e7, std::nullopt,
@@ -746,8 +793,9 @@ namespace
             },
             "sum to 1", "composition sum" );
         check_broken_problem(
-            []( auto&, auto& builder ) {
-                builder.remove_initial_condition( 0 );
+            []( const auto& problem, auto& builder ) {
+                builder.remove_initial_condition(
+                    nth_id( problem.initial_conditions(), 0 ) );
             },
             "No initial condition", "no initial condition" );
         check_broken_problem(
@@ -780,8 +828,9 @@ namespace
             },
             "Several source terms", "duplicated source term" );
         check_broken_problem(
-            []( auto&, auto& builder ) {
-                builder.remove_source_term( 0 );
+            []( const auto& problem, auto& builder ) {
+                builder.remove_source_term(
+                    nth_id( problem.source_terms(), 0 ) );
                 builder.add_source_term( { "", "water", 1. } );
             },
             "no well", "source well" );
@@ -876,12 +925,12 @@ namespace
         auto problem = dead_oil_problem( geode::uuid{}, geode::uuid{} );
         geode::PhysicalProblemBuilder builder{ problem };
         builder.set_solid_mechanics( geode::SolidMechanics{} );
-        for( const auto material_id : geode::Indices{ problem.materials() } )
+        const auto materials = problem.materials();
+        for( auto [material_id, material] : materials )
         {
-            auto material = problem.materials()[material_id];
             material.pore_compressibility = 0;
             material.reference_pressure = 0;
-            builder.set_material( material_id, material );
+            builder.set_material( material_id, std::move( material ) );
         }
         return problem;
     }
@@ -1320,6 +1369,26 @@ namespace
         return problem;
     }
 
+    void check_heat_sources( const geode::PhysicalProblem& problem,
+        const geode::uuid& block_id,
+        std::string_view context )
+    {
+        const auto& sources = problem.heat_sources();
+        Exception::test(
+            sources.size() == 2, "[Test] Wrong nb heat sources ", context );
+        const auto& probe = nth_item( sources, 0 );
+        Exception::test( probe.name == "probe" && !probe.block
+                             && probe.times.empty()
+                             && probe.powers == std::vector< double >{ 150. },
+            "[Test] Wrong point heat source ", context );
+        const auto& canister = nth_item( sources, 1 );
+        Exception::test(
+            canister.name == "canister" && canister.block == block_id
+                && canister.times == std::vector< double >{ 0., 3.15e7 }
+                && canister.powers == std::vector< double >{ 1837., 1545. },
+            "[Test] Wrong Block heat source ", context );
+    }
+
     void test_heat_source_serialization()
     {
         const auto old_file =
@@ -1340,37 +1409,182 @@ namespace
         geode::save_physical_problem( problem, filename );
         const auto reloaded = geode::load_one(
             geode::load_physical_problem( filename ), filename );
-        const auto sources = reloaded.heat_sources();
-        Exception::test( sources.size() == 2, "[Test] Wrong nb heat sources" );
-        Exception::test(
-            sources[0].name == "probe" && !sources[0].block
-                && sources[0].times.empty()
-                && sources[0].powers == std::vector< double >{ 150. },
-            "[Test] Wrong point heat source" );
-        Exception::test(
-            sources[1].name == "canister" && sources[1].block == block_id
-                && sources[1].times == std::vector< double >{ 0., 3.15e7 }
-                && sources[1].powers == std::vector< double >{ 1837., 1545. },
-            "[Test] Wrong Block heat source" );
-        Exception::test( reloaded.clone().heat_sources().size() == 2,
-            "[Test] Clone should copy the heat sources" );
+        check_heat_sources( reloaded, block_id, "after reload" );
+        check_heat_sources( reloaded.clone(), block_id, "in a clone" );
+        Exception::test( nth_id( reloaded.heat_sources(), 0 )
+                                 == nth_id( problem.heat_sources(), 0 )
+                             && nth_id( reloaded.heat_sources(), 1 )
+                                    == nth_id( problem.heat_sources(), 1 ),
+            "[Test] Heat source ids should be saved" );
+    }
 
-        auto removed = problem.clone();
-        geode::PhysicalProblemBuilder{ removed }.remove_heat_source( 0 );
-        Exception::test( removed.heat_sources().size() == 1
-                             && removed.heat_sources()[0].name == "canister",
-            "[Test] Removing a heat source should shift the next ones" );
-        bool has_thrown{ false };
-        try
+    // Items of each kind keep their id and their order when another one is
+    // removed
+    void test_item_ids()
+    {
+        auto problem = dead_oil_problem( geode::uuid{}, geode::uuid{} );
+        geode::PhysicalProblemBuilder builder{ problem };
+        const auto first_material = nth_id( problem.materials(), 0 );
+        const auto second_material = nth_id( problem.materials(), 1 );
+        auto third = nth_item( problem.materials(), 1 );
+        third.name = "third";
+        const auto third_material = builder.add_material( third );
+        Exception::test(
+            problem.material( third_material ).name == "third"
+                && nth_id( problem.materials(), 2 ) == third_material,
+            "[Test] add_material should return the id of the new material" );
+        builder.remove_material( second_material );
+        Exception::test(
+            problem.materials().size() == 2
+                && problem.material( first_material ).name == "top"
+                && problem.material( third_material ).name == "third"
+                && nth_id( problem.materials(), 1 ) == third_material,
+            "[Test] Removing a material should keep the other ids" );
+        auto renamed = problem.material( first_material );
+        renamed.name = "renamed";
+        builder.set_material( first_material, renamed );
+        Exception::test(
+            nth_id( problem.materials(), 0 ) == first_material
+                && problem.material( first_material ).name == "renamed",
+            "[Test] set_material should keep the position of the material" );
+        Exception::test( throws_data_error( [&problem, &second_material] {
+            geode_unused( problem.material( second_material ) );
+        } ),
+            "[Test] A removed material should not be found" );
+        Exception::test( throws_data_error( [&builder, &second_material] {
+            builder.set_material( second_material, geode::Material{} );
+        } ),
+            "[Test] set_material of an unknown id should throw" );
+        Exception::test( throws_data_error( [&builder, &second_material] {
+            builder.remove_material( second_material );
+        } ),
+            "[Test] remove_material of an unknown id should throw" );
+
+        const auto first_condition = nth_id( problem.initial_conditions(), 0 );
+        const auto second_condition = builder.add_initial_condition(
+            std::make_shared< geode::UniformInitialCondition >(
+                std::vector< geode::uuid >{ geode::uuid{} }, 2e7, 310.,
+                std::vector< double >{ 1., 0., 0. } ) );
+        const auto third_condition = builder.add_initial_condition(
+            std::make_shared< geode::UniformInitialCondition >(
+                std::vector< geode::uuid >{ geode::uuid{} }, 3e7, 320.,
+                std::vector< double >{ 1., 0., 0. } ) );
+        builder.remove_initial_condition( second_condition );
+        const auto* third_uniform =
+            dynamic_cast< const geode::UniformInitialCondition* >(
+                &problem.initial_condition( third_condition ) );
+        Exception::test(
+            problem.initial_conditions().size() == 2
+                && nth_id( problem.initial_conditions(), 0 ) == first_condition
+                && nth_id( problem.initial_conditions(), 1 ) == third_condition
+                && third_uniform != nullptr && third_uniform->pressure() == 3e7,
+            "[Test] Removing an initial condition should keep the other ids" );
+        Exception::test(
+            problem.initial_conditions().at( third_condition ).get()
+                == &problem.initial_condition( third_condition ),
+            "[Test] initial_conditions should share the conditions" );
+        Exception::test( throws_data_error( [&problem, &second_condition] {
+            geode_unused( problem.initial_condition( second_condition ) );
+        } ) && throws_data_error( [&builder, &second_condition] {
+            builder.remove_initial_condition( second_condition );
+        } ),
+            "[Test] A removed initial condition should not be found" );
+
+        const auto first_source = nth_id( problem.source_terms(), 0 );
+        const auto second_source =
+            builder.add_source_term( { "producer", "oil", -5. } );
+        const auto third_source =
+            builder.add_source_term( { "producer", "gas", -1. } );
+        builder.remove_source_term( second_source );
+        Exception::test(
+            problem.source_terms().size() == 2
+                && problem.source_term( first_source ).well == "injector"
+                && problem.source_term( third_source ).component == "gas"
+                && nth_id( problem.source_terms(), 1 ) == third_source,
+            "[Test] Removing a source term should keep the other ids" );
+        Exception::test( throws_data_error( [&problem, &second_source] {
+            geode_unused( problem.source_term( second_source ) );
+        } ) && throws_data_error( [&builder, &second_source] {
+            builder.remove_source_term( second_source );
+        } ),
+            "[Test] A removed source term should not be found" );
+
+        const auto first_heat =
+            builder.add_heat_source( { "first", std::nullopt, {}, { 1. } } );
+        const auto second_heat =
+            builder.add_heat_source( { "second", std::nullopt, {}, { 2. } } );
+        const auto third_heat =
+            builder.add_heat_source( { "third", std::nullopt, {}, { 3. } } );
+        builder.remove_heat_source( second_heat );
+        Exception::test(
+            problem.heat_sources().size() == 2
+                && problem.heat_source( first_heat ).name == "first"
+                && problem.heat_source( third_heat ).name == "third"
+                && nth_id( problem.heat_sources(), 1 ) == third_heat,
+            "[Test] Removing a heat source should keep the other ids" );
+        Exception::test( throws_data_error( [&problem, &second_heat] {
+            geode_unused( problem.heat_source( second_heat ) );
+        } ) && throws_data_error( [&builder, &second_heat] {
+            builder.remove_heat_source( second_heat );
+        } ),
+            "[Test] A removed heat source should not be found" );
+
+        const auto filename = absl::StrCat(
+            "item_ids.", geode::PhysicalProblem::native_extension_static() );
+        geode::save_physical_problem( problem, filename );
+        const auto reloaded = geode::load_one(
+            geode::load_physical_problem( filename ), filename );
+        const auto check_copy = [&first_material, &third_material,
+                                    &third_condition, &third_source,
+                                    &third_heat](
+                                    const geode::PhysicalProblem& copy,
+                                    std::string_view context ) {
+            Exception::test(
+                nth_id( copy.materials(), 0 ) == first_material
+                    && nth_id( copy.materials(), 1 ) == third_material
+                    && nth_id( copy.initial_conditions(), 1 ) == third_condition
+                    && nth_id( copy.source_terms(), 1 ) == third_source
+                    && nth_id( copy.heat_sources(), 1 ) == third_heat,
+                "[Test] The ids and the order should be kept ", context );
+        };
+        check_copy( reloaded, "after reload" );
+        check_copy( problem.clone(), "in a clone" );
+    }
+
+    // Files written before the items had ids: each item gets a new id, in
+    // the file order
+    void test_legacy_item_ids()
+    {
+        const auto v3_file =
+            absl::StrCat( geode::DATA_PATH, "physical_problem_v3.og_phpb" );
+        const auto problem =
+            geode::load_one( geode::load_physical_problem( v3_file ), v3_file );
+        Exception::test( problem.name() == "heat_v3",
+            "[Test] Wrong version 3 problem name" );
+        Exception::test(
+            problem.materials().size() == 2
+                && nth_item( problem.materials(), 0 ).name == "rock"
+                && nth_item( problem.materials(), 1 ).name == "clay",
+            "[Test] Wrong version 3 materials" );
+        Exception::test(
+            problem.initial_conditions().size() == 1
+                && problem.source_terms().size() == 1
+                && nth_item( problem.source_terms(), 0 ).well == "injector",
+            "[Test] Wrong version 3 initial condition or source term" );
+        check_heat_sources( problem,
+            geode::uuid{ "00000000-0000-4000-8000-000000000001" },
+            "in a version 3 file" );
+        absl::flat_hash_set< geode::uuid > ids;
+        for( const auto& [material_id, material] : problem.materials() )
         {
-            geode::PhysicalProblemBuilder{ removed }.remove_heat_source( 1 );
+            ids.insert( material_id );
         }
-        catch( const geode::OpenGeodeException& )
+        for( const auto& [heat_id, heat_source] : problem.heat_sources() )
         {
-            has_thrown = true;
+            ids.insert( heat_id );
         }
         Exception::test(
-            has_thrown, "[Test] Removing an unknown heat source should throw" );
+            ids.size() == 4, "[Test] Legacy items should get distinct ids" );
     }
 
     template < typename Modifier >
@@ -1451,9 +1665,9 @@ namespace
         Exception::test( region_report( problem, model ).is_simulable(),
             "[Test] Heat source in a Block should be valid: ",
             region_report( problem, model ).string() );
-        auto source = problem.heat_sources()[1];
+        auto source = nth_item( problem.heat_sources(), 1 );
         geode::PhysicalProblemBuilder builder{ problem };
-        builder.remove_heat_source( 1 );
+        builder.remove_heat_source( nth_id( problem.heat_sources(), 1 ) );
         source.block = surface_id;
         builder.add_heat_source( source );
         const auto report = region_report( problem, model );
@@ -1480,14 +1694,14 @@ namespace
         Exception::test( region_report( problem, model ).is_simulable(),
             "[Test] Block region should be valid" );
         geode::PhysicalProblemBuilder builder{ problem };
-        auto material = problem.materials()[0];
+        auto material = nth_item( problem.materials(), 0 );
         material.regions = { collection_id };
-        builder.set_material( 0, material );
+        builder.set_material( nth_id( problem.materials(), 0 ), material );
         Exception::test( region_report( problem, model ).is_simulable(),
             "[Test] Collection region should be valid" );
-        auto overlapping = problem.materials()[1];
+        auto overlapping = nth_item( problem.materials(), 1 );
         overlapping.regions = { block_id };
-        builder.set_material( 1, overlapping );
+        builder.set_material( nth_id( problem.materials(), 1 ), overlapping );
         const auto overlap_report = region_report( problem, model );
         const auto* overlap = find_issue( overlap_report,
             geode::SIMULATION_ISSUE_SEVERITY::error, "cover the same 1 block" );
@@ -1503,7 +1717,7 @@ namespace
         // Without default material, the second Block has none
         const auto& other_block = model_builder.add_block();
         overlapping.regions = { collection_id };
-        builder.set_material( 1, overlapping );
+        builder.set_material( nth_id( problem.materials(), 1 ), overlapping );
         const auto uncovered_report = region_report( problem, model );
         const auto* uncovered = find_issue( uncovered_report,
             geode::SIMULATION_ISSUE_SEVERITY::error,
@@ -1517,13 +1731,13 @@ namespace
         geode::BRepBuilder{ model }.remove_block( model.block( other_block ) );
 
         overlapping.regions.clear();
-        builder.set_material( 1, overlapping );
+        builder.set_material( nth_id( problem.materials(), 1 ), overlapping );
         material.regions = { model_builder.add_surface() };
-        builder.set_material( 0, material );
+        builder.set_material( nth_id( problem.materials(), 0 ), material );
         Exception::test( region_report( problem, model ).nb_errors() == 1,
             "[Test] Surface region should be reported" );
         material.regions = { geode::uuid{} };
-        builder.set_material( 0, material );
+        builder.set_material( nth_id( problem.materials(), 0 ), material );
         Exception::test( region_report( problem, model ).nb_errors() == 1,
             "[Test] Unknown region should be reported" );
         builder.set_model_id( geode::uuid{} );
@@ -1588,6 +1802,8 @@ int main()
         test_ignored_coupling_properties_warning();
         test_unregistered_type();
         test_heat_source_serialization();
+        test_item_ids();
+        test_legacy_item_ids();
         test_heat_source_checks();
         test_heat_source_block_region();
 

@@ -25,7 +25,7 @@
 
 #include <absl/types/span.h>
 
-#include <geode/basic/range.hpp>
+#include <memory>
 
 #include <geode/model/mixin/core/block.hpp>
 #include <geode/model/representation/core/brep.hpp>
@@ -39,8 +39,8 @@ namespace
     // Blocks already assigned keep their item: the first item wins
     void assign_region_blocks( const geode::BRep& model,
         absl::Span< const geode::uuid > regions,
-        geode::index_t item,
-        absl::flat_hash_map< geode::uuid, geode::index_t >& block_items )
+        const geode::uuid& item,
+        absl::flat_hash_map< geode::uuid, geode::uuid >& block_items )
     {
         for( const auto& region : regions )
         {
@@ -57,26 +57,27 @@ namespace
         }
     }
 
-    template < typename ItemRegions >
-    absl::flat_hash_map< geode::uuid, geode::index_t > assign_blocks(
+    template < typename Items, typename ItemRegions >
+    absl::flat_hash_map< geode::uuid, geode::uuid > assign_blocks(
         const geode::BRep& model,
-        geode::index_t nb_items,
+        const Items& items,
         const ItemRegions& item_regions )
     {
-        absl::flat_hash_map< geode::uuid, geode::index_t > block_items;
-        std::optional< geode::index_t > default_item;
-        for( const auto item : geode::Range{ nb_items } )
+        absl::flat_hash_map< geode::uuid, geode::uuid > block_items;
+        std::optional< geode::uuid > default_item;
+        for( const auto& [item_id, item] : items )
         {
-            const auto regions = item_regions( item );
+            const absl::Span< const geode::uuid > regions =
+                item_regions( item );
             if( regions.empty() )
             {
                 if( !default_item )
                 {
-                    default_item = item;
+                    default_item = item_id;
                 }
                 continue;
             }
-            assign_region_blocks( model, regions, item, block_items );
+            assign_region_blocks( model, regions, item_id, block_items );
         }
         if( default_item )
         {
@@ -114,23 +115,21 @@ namespace geode::internal
         return blocks;
     }
 
-    absl::flat_hash_map< uuid, index_t > physical_problem_block_materials(
+    absl::flat_hash_map< uuid, uuid > physical_problem_block_materials(
         const PhysicalProblem& problem, const BRep& model )
     {
-        const auto materials = problem.materials();
         return assign_blocks(
-            model, materials.size(), [&materials]( index_t material ) {
-                return absl::Span< const uuid >{ materials[material].regions };
+            model, problem.materials(), []( const Material& material ) {
+                return absl::Span< const uuid >{ material.regions };
             } );
     }
 
-    absl::flat_hash_map< uuid, index_t >
-        physical_problem_block_initial_conditions(
-            const PhysicalProblem& problem, const BRep& model )
+    absl::flat_hash_map< uuid, uuid > physical_problem_block_initial_conditions(
+        const PhysicalProblem& problem, const BRep& model )
     {
-        return assign_blocks( model, problem.nb_initial_conditions(),
-            [&problem]( index_t condition ) {
-                return problem.initial_condition( condition ).regions();
+        return assign_blocks( model, problem.initial_conditions(),
+            []( const std::shared_ptr< const InitialCondition >& condition ) {
+                return condition->regions();
             } );
     }
 } // namespace geode::internal

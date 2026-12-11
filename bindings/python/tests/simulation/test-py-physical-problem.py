@@ -167,7 +167,7 @@ def check_top_material(material, block_id):
 
 
 def check_materials(problem, block_id):
-    materials = problem.materials()
+    materials = list(problem.materials().values())
     if [material.name for material in materials] != ["top", "default"]:
         raise ValueError("[Test] Wrong material names")
     check_top_material(materials[0], block_id)
@@ -176,9 +176,12 @@ def check_materials(problem, block_id):
 
 
 def check_dead_oil_initial_condition(problem):
-    if problem.nb_initial_conditions() != 1:
+    conditions = problem.initial_conditions()
+    if len(conditions) != 1:
         raise ValueError("[Test] Wrong number of initial conditions")
-    condition = problem.initial_condition(0)
+    condition_id, condition = next(iter(conditions.items()))
+    if problem.initial_condition(initial_condition_id=condition_id) is not condition:
+        raise ValueError("[Test] initial_condition should return the shared condition")
     if not isinstance(condition, simulation.UniformInitialCondition):
         raise ValueError("[Test] Wrong initial condition type")
     if condition.pressure() != 4.1369e7 or condition.temperature() != 300.0:
@@ -197,7 +200,7 @@ def check_schedule_and_output(problem):
 
 
 def check_source_terms(problem):
-    source_terms = problem.source_terms()
+    source_terms = list(problem.source_terms().values())
     if len(source_terms) != 1 or source_terms[0].well != "injector":
         raise ValueError("[Test] Wrong source terms")
 
@@ -296,7 +299,8 @@ def check_thermal_properties(problem):
         raise ValueError("[Test] Wrong fluid thermal properties")
     if problem.thermal().reference_temperature != 300.0:
         raise ValueError("[Test] Wrong thermal parameters")
-    if problem.materials()[0].thermal.thermal_conductivity != [2.0, 2.0, 2.0]:
+    rock = next(iter(problem.materials().values()))
+    if rock.thermal.thermal_conductivity != [2.0, 2.0, 2.0]:
         raise ValueError("[Test] Wrong rock thermal properties")
 
 
@@ -453,10 +457,10 @@ def check_shared_parts_outlive_changes(problem):
     flow = problem.flow()
     fluid = problem.fluid()
     flow_fluid = flow.fluid()
-    condition = problem.initial_condition(0)
+    condition_id, condition = next(iter(problem.initial_conditions().items()))
     for density in range(50):
         builder.set_flow(water_flow(float(density)))
-    builder.remove_initial_condition(0)
+    builder.remove_initial_condition(condition_id)
     junk = churn_memory()
     if not flow.has_fluid() or flow.type_name() != "SinglePhaseFlow":
         raise ValueError("[Test] The flow should outlive set_flow")
@@ -469,7 +473,7 @@ def check_shared_parts_outlive_changes(problem):
         raise ValueError("[Test] The initial condition should outlive its removal")
     if problem.fluid().reference_density() != 49.0:
         raise ValueError("[Test] The problem should return its new fluid")
-    if problem.nb_initial_conditions() != 0:
+    if problem.initial_conditions():
         raise ValueError("[Test] The initial condition should be removed")
     del junk
 
@@ -499,6 +503,7 @@ def test_shared_parts_lifetime():
         simulation.PhysicalProblem.flow,
         simulation.PhysicalProblem.fluid,
         simulation.PhysicalProblem.initial_condition,
+        simulation.PhysicalProblem.initial_conditions,
         simulation.FlowModel.fluid,
     ):
         if "shared" not in method.__doc__:
@@ -529,38 +534,91 @@ def test_heat_sources():
     problem = simulation.PhysicalProblem()
     builder = simulation.PhysicalProblemBuilder(problem)
     point = simulation.HeatSource("probe", None, [], [150.0])
-    if builder.add_heat_source(heat_source=point) != 0:
-        raise ValueError("[Test] Wrong heat source index")
-    if builder.add_heat_source(heat_source=source) != 1:
-        raise ValueError("[Test] Wrong heat source index")
+    probe_id = builder.add_heat_source(heat_source=point)
+    canister_id = builder.add_heat_source(heat_source=source)
+    if not isinstance(probe_id, opengeode.uuid) or probe_id == canister_id:
+        raise ValueError("[Test] add_heat_source should return a new uuid")
     copies = problem.heat_sources()
-    copies[0].name = "changed"
-    if [s.name for s in problem.heat_sources()] != ["probe", "canister"]:
-        raise ValueError("[Test] heat_sources should return copies")
+    if list(copies) != [probe_id, canister_id]:
+        raise ValueError("[Test] heat_sources should be in insertion order")
+    copies[probe_id].name = "changed"
+    problem.heat_source(heat_source_id=probe_id).name = "changed"
+    if [s.name for s in problem.heat_sources().values()] != ["probe", "canister"]:
+        raise ValueError("[Test] heat_sources and heat_source should return copies")
     if "nb_heat_sources=2" not in repr(problem):
         raise ValueError("[Test] PhysicalProblem repr should count heat sources")
-    reloaded = save_and_reload(problem, "heat_sources.og_phpb")
+    reloaded = save_and_reload(problem, output_path("heat_sources.og_phpb"))
     sources = reloaded.heat_sources()
     if (
-        len(sources) != 2
-        or sources[1].block != block_id
-        or sources[1].powers != [1000.0, 900.0]
-        or sources[0].block is not None
+        list(sources) != [probe_id, canister_id]
+        or sources[canister_id].block != block_id
+        or sources[canister_id].powers != [1000.0, 900.0]
+        or sources[probe_id].block is not None
     ):
-        raise ValueError("[Test] Heat sources should round-trip")
-    builder.remove_heat_source(heat_source_id=0)
-    if [s.name for s in problem.heat_sources()] != ["canister"]:
-        raise ValueError("[Test] remove_heat_source should shift the next ones")
-    try:
-        builder.remove_heat_source(heat_source_id=1)
-        raise ValueError("[Test] remove_heat_source out of range should raise")
-    except opengeode.OpenGeodeDataError:
-        pass
+        raise ValueError("[Test] Heat sources and their ids should round-trip")
+    builder.remove_heat_source(heat_source_id=probe_id)
+    if problem.heat_source(canister_id).name != "canister" or list(
+        problem.heat_sources()
+    ) != [canister_id]:
+        raise ValueError("[Test] remove_heat_source should keep the other ids")
+    for call in (
+        lambda: builder.remove_heat_source(heat_source_id=probe_id),
+        lambda: problem.heat_source(heat_source_id=probe_id),
+    ):
+        try:
+            call()
+            raise ValueError("[Test] A removed heat source should not be found")
+        except opengeode.OpenGeodeDataError:
+            pass
+
+
+def test_item_ids():
+    """Ids stay valid when another item is removed, in every collection"""
+    problem = simulation.PhysicalProblem()
+    builder = simulation.PhysicalProblemBuilder(problem)
+    materials = []
+    for name in ("first", "second", "third"):
+        material = simulation.Material()
+        material.name = name
+        materials.append(builder.add_material(material))
+    conditions = [
+        builder.add_initial_condition(
+            simulation.UniformInitialCondition([], pressure)
+        )
+        for pressure in (1e5, 2e5, 3e5)
+    ]
+    sources = [
+        builder.add_source_term(simulation.SourceTerm(well, "water", 1.0))
+        for well in ("a", "b", "c")
+    ]
+    builder.remove_material(material_id=materials[1])
+    builder.remove_initial_condition(initial_condition_id=conditions[1])
+    builder.remove_source_term(source_term_id=sources[1])
+    if list(problem.materials()) != [materials[0], materials[2]] or (
+        problem.material(material_id=materials[2]).name != "third"
+    ):
+        raise ValueError("[Test] Removing a material should keep the other ids")
+    if list(problem.initial_conditions()) != [conditions[0], conditions[2]] or (
+        problem.initial_condition(conditions[2]).pressure() != 3e5
+    ):
+        raise ValueError("[Test] Removing a condition should keep the other ids")
+    if list(problem.source_terms()) != [sources[0], sources[2]] or (
+        problem.source_term(source_term_id=sources[2]).well != "c"
+    ):
+        raise ValueError("[Test] Removing a source term should keep the other ids")
+    renamed = simulation.Material()
+    renamed.name = "renamed"
+    builder.set_material(material_id=materials[0], material=renamed)
+    if list(problem.materials()) != [materials[0], materials[2]] or (
+        problem.material(materials[0]).name != "renamed"
+    ):
+        raise ValueError("[Test] set_material should keep the material position")
 
 
 if __name__ == "__main__":
     simulation.OpenGeodeGeosciencesSimulationLibrary.initialize()
     test_heat_sources()
+    test_item_ids()
     test_dead_oil_roundtrip()
     test_single_phase_problem()
     test_co2_brine_fluid()

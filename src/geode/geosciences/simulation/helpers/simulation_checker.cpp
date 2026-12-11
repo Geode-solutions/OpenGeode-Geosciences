@@ -131,18 +131,19 @@ namespace
         return material.permeability.has_value();
     }
 
-    // Meshed Blocks of each material lacking the coverage property, in the
-    // model and in the material
-    std::vector< std::vector< const geode::Block3D* > >
+    // Locations of the meshed Blocks of each material lacking the coverage
+    // property, in the model and in the material
+    absl::flat_hash_map< geode::uuid,
+        std::vector< geode::SimulationIssueLocation > >
         blocks_without_rock_property( const geode::PhysicalProblem& problem,
             const geode::BRep& model,
-            const absl::flat_hash_map< geode::uuid, geode::index_t >&
+            const absl::flat_hash_map< geode::uuid, geode::uuid >&
                 block_materials,
             const geode::PhysicalPropertyCoverage& coverage )
     {
-        const auto materials = problem.materials();
-        std::vector< std::vector< const geode::Block3D* > > uncovered_blocks(
-            materials.size() );
+        absl::flat_hash_map< geode::uuid,
+            std::vector< geode::SimulationIssueLocation > >
+            uncovered_blocks;
         for( const auto& block : model.blocks() )
         {
             if( block.mesh().nb_polyhedra() == 0
@@ -153,9 +154,10 @@ namespace
             const auto material = block_materials.find( block.id() );
             if( material != block_materials.end()
                 && !material_has_value(
-                    materials[material->second], coverage.property ) )
+                    problem.material( material->second ), coverage.property ) )
             {
-                uncovered_blocks[material->second].push_back( &block );
+                uncovered_blocks[material->second].push_back(
+                    component_location( block ) );
             }
         }
         return uncovered_blocks;
@@ -163,8 +165,7 @@ namespace
 
     void check_material_rock_property( const geode::PhysicalProblem& problem,
         const geode::BRep& model,
-        const absl::flat_hash_map< geode::uuid, geode::index_t >&
-            block_materials,
+        const absl::flat_hash_map< geode::uuid, geode::uuid >& block_materials,
         const geode::PhysicalPropertyCoverage& coverage,
         geode::SimulationReport& report )
     {
@@ -175,21 +176,21 @@ namespace
             "[SimulationChecker::check_rock_property_availability] Materials "
             "only give porosity and permeability, not ",
             geode::physical_property_string( coverage.property ) );
-        const auto materials = problem.materials();
-        const auto uncovered_blocks = blocks_without_rock_property(
+        auto uncovered_blocks = blocks_without_rock_property(
             problem, model, block_materials, coverage );
         const auto name = geode::physical_property_string( coverage.property );
-        for( const auto material : geode::Indices{ materials } )
+        for( const auto& [material_id, material] : problem.materials() )
         {
-            const auto& blocks = uncovered_blocks[material];
-            if( blocks.empty() )
+            const auto material_blocks = uncovered_blocks.find( material_id );
+            if( material_blocks == uncovered_blocks.end() )
             {
                 continue;
             }
+            auto& blocks = material_blocks->second;
             geode::SimulationIssue issue{
                 geode::SIMULATION_ISSUE_SEVERITY::error,
                 geode::SIMULATION_CHECK_STAGE::properties,
-                material_subject( materials[material].name ),
+                material_subject( material.name ),
                 absl::StrCat( "no ", name, " on ",
                     count_string( blocks.size(),
                         geode::Block3D::component_type_static().get() ),
@@ -201,10 +202,7 @@ namespace
             };
             issue.fix = absl::StrCat( "give the material a ", name,
                 " or a value to every polyhedron of the model ", name );
-            for( const auto* block : blocks )
-            {
-                issue.add_location( *block );
-            }
+            issue.locations = std::move( blocks );
             report.add_issue( std::move( issue ) );
         }
     }

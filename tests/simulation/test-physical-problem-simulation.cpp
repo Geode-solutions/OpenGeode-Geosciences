@@ -636,9 +636,11 @@ namespace
             missing_values.string() );
 
         auto problem = water_problem();
-        auto material = problem.materials()[0];
+        const auto material_id = problem.materials().begin()->first;
+        auto material = problem.material( material_id );
         material.porosity.reset();
-        geode::PhysicalProblemBuilder{ problem }.set_material( 0, material );
+        geode::PhysicalProblemBuilder{ problem }.set_material(
+            material_id, material );
         DummyChecker availability{ problem, tet.model };
         availability.check_rock_property_availability( { &coverage, 1 } );
         check_error( availability.report(), "does not cover every polyhedron",
@@ -741,41 +743,45 @@ namespace
         TetModel tet;
         auto problem = water_problem();
         geode::PhysicalProblemBuilder builder{ problem };
-        auto top = problem.materials()[0];
+        const auto default_condition =
+            problem.initial_conditions().begin()->first;
+        auto top = problem.materials().begin()->second;
         top.name = "top";
         top.regions = { tet.block_id };
-        static_cast< void >( builder.add_material( top ) );
+        const auto top_id = builder.add_material( top );
         const auto materials =
             geode::internal::physical_problem_block_materials(
                 problem, tet.model );
         Exception::test(
-            materials.size() == 1 && materials.at( tet.block_id ) == 1,
+            materials.size() == 1 && materials.at( tet.block_id ) == top_id,
             "[Test] Explicit region should win over the default material" );
         Exception::test(
             geode::internal::physical_problem_block_initial_conditions(
                 problem, tet.model )
                     .at( tet.block_id )
-                == 0,
+                == default_condition,
             "[Test] Default initial condition should cover the Block" );
         const auto report = DummyChecker{ problem, tet.model }.check();
         check_no_error( report, "explicit and default materials" );
         check_warning( report, "Material \"rock\" covers no Block",
             "unused default material" );
 
-        static_cast< void >( builder.add_initial_condition(
+        const auto explicit_condition = builder.add_initial_condition(
             std::make_shared< geode::UniformInitialCondition >(
-                std::vector< geode::uuid >{ tet.block_id }, 2e7 ) ) );
+                std::vector< geode::uuid >{ tet.block_id }, 2e7 ) );
         Exception::test(
             geode::internal::physical_problem_block_initial_conditions(
                 problem, tet.model )
                     .at( tet.block_id )
-                == 1,
+                == explicit_condition,
             "[Test] Explicit region should win over the default initial "
             "condition" );
         const auto condition_report =
             DummyChecker{ problem, tet.model }.check();
         check_no_error( condition_report, "explicit and default conditions" );
-        check_warning( condition_report, "Initial condition #0 covers no Block",
+        check_warning( condition_report,
+            absl::StrCat( "Initial condition ", default_condition.string(),
+                " covers no Block" ),
             "unused default initial condition" );
     }
 
@@ -784,7 +790,7 @@ namespace
         std::string name,
         std::vector< geode::uuid > regions )
     {
-        auto material = problem.materials()[0];
+        auto material = problem.materials().begin()->second;
         material.name = std::move( name );
         material.regions = std::move( regions );
         return material;
@@ -796,8 +802,9 @@ namespace
         const auto other_block = geode::BRepBuilder{ tet.model }.add_block();
         auto problem = water_problem();
         geode::PhysicalProblemBuilder builder{ problem };
-        static_cast< void >( builder.add_material(
-            named_material( problem, "top", { tet.block_id } ) ) );
+        const auto default_material = problem.materials().begin()->first;
+        const auto top_id = builder.add_material(
+            named_material( problem, "top", { tet.block_id } ) );
         static_cast< void >( builder.add_material(
             named_material( problem, "bottom", { tet.block_id } ) ) );
         static_cast< void >( builder.add_material(
@@ -812,36 +819,42 @@ namespace
         Exception::test( materials.size() == 2,
             "[Test] Every Block should get a material, invalid regions should "
             "be skipped" );
-        Exception::test( materials.at( tet.block_id ) == 1,
+        Exception::test( materials.at( tet.block_id ) == top_id,
             "[Test] First explicit material should win, got ",
-            materials.at( tet.block_id ) );
-        Exception::test( materials.at( other_block ) == 0,
+            materials.at( tet.block_id ).string() );
+        Exception::test( materials.at( other_block ) == default_material,
             "[Test] First default material should cover the other Block, got ",
-            materials.at( other_block ) );
+            materials.at( other_block ).string() );
 
-        static_cast< void >( builder.add_initial_condition(
+        const auto default_condition =
+            problem.initial_conditions().begin()->first;
+        const auto first_explicit = builder.add_initial_condition(
             std::make_shared< geode::UniformInitialCondition >(
                 std::vector< geode::uuid >{ geode::uuid{}, tet.block_id },
-                2e7 ) ) );
-        static_cast< void >( builder.add_initial_condition(
+                2e7 ) );
+        const auto second_explicit = builder.add_initial_condition(
             std::make_shared< geode::UniformInitialCondition >(
-                std::vector< geode::uuid >{ tet.block_id }, 3e7 ) ) );
-        static_cast< void >( builder.add_initial_condition(
+                std::vector< geode::uuid >{ tet.block_id }, 3e7 ) );
+        const auto second_default = builder.add_initial_condition(
             std::make_shared< geode::UniformInitialCondition >(
-                std::vector< geode::uuid >{}, 4e7 ) ) );
+                std::vector< geode::uuid >{}, 4e7 ) );
         const auto conditions =
             geode::internal::physical_problem_block_initial_conditions(
                 problem, tet.model );
-        Exception::test( conditions.size() == 2
-                             && conditions.at( tet.block_id ) == 1
-                             && conditions.at( other_block ) == 0,
+        Exception::test(
+            conditions.size() == 2
+                && conditions.at( tet.block_id ) == first_explicit
+                && conditions.at( other_block ) == default_condition,
             "[Test] Wrong Block initial conditions" );
 
         const auto report = DummyChecker{ problem, tet.model }.check();
-        for( const auto* keyword : { "Material \"bottom\" covers no Block",
-                 "Material \"other\" covers no Block",
-                 "Initial condition #2 covers no Block",
-                 "Initial condition #3 covers no Block" } )
+        for( const auto& keyword :
+            { std::string{ "Material \"bottom\" covers no Block" },
+                std::string{ "Material \"other\" covers no Block" },
+                absl::StrCat( "Initial condition ", second_explicit.string(),
+                    " covers no Block" ),
+                absl::StrCat( "Initial condition ", second_default.string(),
+                    " covers no Block" ) } )
         {
             check_warning( report, keyword, "shadowed item" );
         }

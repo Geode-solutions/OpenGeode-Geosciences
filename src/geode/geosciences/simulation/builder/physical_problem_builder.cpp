@@ -85,24 +85,24 @@ namespace geode
         problem_.remove_solid_mechanics( BuilderKey{} );
     }
 
-    index_t PhysicalProblemBuilder::add_material( Material material )
+    uuid PhysicalProblemBuilder::add_material( Material material )
     {
         return problem_.add_material( std::move( material ), BuilderKey{} );
     }
 
     void PhysicalProblemBuilder::set_material(
-        index_t material_id, Material material )
+        const uuid& material_id, Material material )
     {
         problem_.set_material(
             material_id, std::move( material ), BuilderKey{} );
     }
 
-    void PhysicalProblemBuilder::remove_material( index_t material_id )
+    void PhysicalProblemBuilder::remove_material( const uuid& material_id )
     {
         problem_.remove_material( material_id, BuilderKey{} );
     }
 
-    index_t PhysicalProblemBuilder::add_initial_condition(
+    uuid PhysicalProblemBuilder::add_initial_condition(
         std::shared_ptr< InitialCondition > initial_condition )
     {
         OpenGeodeGeosciencesSimulationException::check_exception(
@@ -115,29 +115,31 @@ namespace geode
     }
 
     void PhysicalProblemBuilder::remove_initial_condition(
-        index_t initial_condition_id )
+        const uuid& initial_condition_id )
     {
         problem_.remove_initial_condition( initial_condition_id, BuilderKey{} );
     }
 
-    index_t PhysicalProblemBuilder::add_source_term( SourceTerm source_term )
+    uuid PhysicalProblemBuilder::add_source_term( SourceTerm source_term )
     {
         return problem_.add_source_term(
             std::move( source_term ), BuilderKey{} );
     }
 
-    void PhysicalProblemBuilder::remove_source_term( index_t source_term_id )
+    void PhysicalProblemBuilder::remove_source_term(
+        const uuid& source_term_id )
     {
         problem_.remove_source_term( source_term_id, BuilderKey{} );
     }
 
-    index_t PhysicalProblemBuilder::add_heat_source( HeatSource heat_source )
+    uuid PhysicalProblemBuilder::add_heat_source( HeatSource heat_source )
     {
         return problem_.add_heat_source(
             std::move( heat_source ), BuilderKey{} );
     }
 
-    void PhysicalProblemBuilder::remove_heat_source( index_t heat_source_id )
+    void PhysicalProblemBuilder::remove_heat_source(
+        const uuid& heat_source_id )
     {
         problem_.remove_heat_source( heat_source_id, BuilderKey{} );
     }

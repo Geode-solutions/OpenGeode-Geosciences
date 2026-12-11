@@ -27,11 +27,12 @@
 #include <optional>
 #include <string_view>
 
-#include <absl/types/span.h>
+#include <absl/container/linked_hash_map.h>
 
 #include <geode/basic/identifier.hpp>
 #include <geode/basic/passkey.hpp>
 #include <geode/basic/pimpl.hpp>
+#include <geode/basic/uuid.hpp>
 
 #include <geode/geometry/vector.hpp>
 
@@ -51,7 +52,6 @@ namespace geode
     struct OutputSettings;
     struct Schedule;
     struct SourceTerm;
-    struct uuid;
 } // namespace geode
 
 namespace geode
@@ -65,6 +65,10 @@ namespace geode
      * (porosity, permeability, elastic moduli, density, Biot coefficient,
      * initial stress, boundary conditions) stay in the model
      * PhysicalProperties.
+     * Materials, initial conditions, source terms and heat sources are
+     * identified by the uuid their builder add_* function returns: it stays
+     * valid when other items are removed, and is kept by saving, copy() and
+     * clone(). Each collection is iterated in insertion order.
      */
     class opengeode_geosciences_simulation_api PhysicalProblem
         : public Identifier
@@ -118,21 +122,35 @@ namespace geode
         [[nodiscard]] const std::optional< SolidMechanics >&
             solid_mechanics() const;
 
-        [[nodiscard]] absl::Span< const Material > materials() const;
+        [[nodiscard]] const absl::linked_hash_map< uuid, Material >&
+            materials() const;
 
-        [[nodiscard]] index_t nb_initial_conditions() const;
+        /// Throws a data error if no material has this id
+        [[nodiscard]] const Material& material( const uuid& material_id ) const;
 
+        /// Initial conditions are shared: they stay valid after the problem
+        /// changes or is destroyed
+        [[nodiscard]] const absl::linked_hash_map< uuid,
+            std::shared_ptr< const InitialCondition > >&
+            initial_conditions() const;
+
+        /// Throws a data error if no initial condition has this id
         [[nodiscard]] const InitialCondition& initial_condition(
-            index_t initial_condition_id ) const;
+            const uuid& initial_condition_id ) const;
 
-        /// Same initial condition as initial_condition(), shared: it stays
-        /// valid after the problem changes or is destroyed
-        [[nodiscard]] std::shared_ptr< const InitialCondition >
-            shared_initial_condition( index_t initial_condition_id ) const;
+        [[nodiscard]] const absl::linked_hash_map< uuid, SourceTerm >&
+            source_terms() const;
 
-        [[nodiscard]] absl::Span< const SourceTerm > source_terms() const;
+        /// Throws a data error if no source term has this id
+        [[nodiscard]] const SourceTerm& source_term(
+            const uuid& source_term_id ) const;
 
-        [[nodiscard]] absl::Span< const HeatSource > heat_sources() const;
+        [[nodiscard]] const absl::linked_hash_map< uuid, HeatSource >&
+            heat_sources() const;
+
+        /// Throws a data error if no heat source has this id
+        [[nodiscard]] const HeatSource& heat_source(
+            const uuid& heat_source_id ) const;
 
         [[nodiscard]] const Schedule& schedule() const;
 
@@ -157,32 +175,34 @@ namespace geode
 
         void remove_solid_mechanics( PhysicalProblemBuilderKey );
 
-        [[nodiscard]] index_t add_material(
+        [[nodiscard]] uuid add_material(
             Material material, PhysicalProblemBuilderKey );
 
-        void set_material(
-            index_t material_id, Material material, PhysicalProblemBuilderKey );
+        void set_material( const uuid& material_id,
+            Material material,
+            PhysicalProblemBuilderKey );
 
-        void remove_material( index_t material_id, PhysicalProblemBuilderKey );
+        void remove_material(
+            const uuid& material_id, PhysicalProblemBuilderKey );
 
-        [[nodiscard]] index_t add_initial_condition(
-            std::shared_ptr< InitialCondition > initial_condition,
+        [[nodiscard]] uuid add_initial_condition(
+            std::shared_ptr< const InitialCondition > initial_condition,
             PhysicalProblemBuilderKey );
 
         void remove_initial_condition(
-            index_t initial_condition_id, PhysicalProblemBuilderKey );
+            const uuid& initial_condition_id, PhysicalProblemBuilderKey );
 
-        [[nodiscard]] index_t add_source_term(
+        [[nodiscard]] uuid add_source_term(
             SourceTerm source_term, PhysicalProblemBuilderKey );
 
         void remove_source_term(
-            index_t source_term_id, PhysicalProblemBuilderKey );
+            const uuid& source_term_id, PhysicalProblemBuilderKey );
 
-        [[nodiscard]] index_t add_heat_source(
+        [[nodiscard]] uuid add_heat_source(
             HeatSource heat_source, PhysicalProblemBuilderKey );
 
         void remove_heat_source(
-            index_t heat_source_id, PhysicalProblemBuilderKey );
+            const uuid& heat_source_id, PhysicalProblemBuilderKey );
 
         void set_schedule(
             const Schedule& schedule, PhysicalProblemBuilderKey );

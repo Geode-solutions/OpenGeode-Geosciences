@@ -71,6 +71,19 @@ namespace
         return std::all_of( values.begin(), values.end(), is_positive );
     }
 
+    bool has_component( absl::Span< const geode::FluidComponent > components,
+        std::string_view name )
+    {
+        for( const auto& component : components )
+        {
+            if( component.name == name )
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
     bool are_finite( absl::Span< const double > values )
     {
         return std::all_of( values.begin(), values.end(), []( double value ) {
@@ -507,7 +520,7 @@ namespace
             }
             absl::flat_hash_set< std::string > names;
             geode::index_t nb_defaults{ 0 };
-            for( const auto& material : problem_.materials() )
+            for( const auto& [material_id, material] : problem_.materials() )
             {
                 if( material.name.empty()
                     || !names.insert( material.name ).second )
@@ -811,18 +824,17 @@ namespace
 
         void check_initial_conditions()
         {
-            if( problem_.nb_initial_conditions() == 0 )
+            if( problem_.initial_conditions().empty() )
             {
                 add_issue(
                     "Initial conditions", "no initial condition is defined" );
                 return;
             }
             geode::index_t nb_defaults{ 0 };
-            for( const auto condition_id :
-                geode::Range{ problem_.nb_initial_conditions() } )
+            for( const auto& [condition_id, condition_pointer] :
+                problem_.initial_conditions() )
             {
-                const auto& condition =
-                    problem_.initial_condition( condition_id );
+                const auto& condition = *condition_pointer;
                 const auto subject = initial_condition_subject( condition_id );
                 nb_defaults += condition.regions().empty() ? 1 : 0;
                 check_unique_regions( condition.regions(), subject );
@@ -876,7 +888,7 @@ namespace
         {
             absl::flat_hash_set< std::pair< std::string, std::string > >
                 sources;
-            for( const auto& source : problem_.source_terms() )
+            for( const auto& [source_id, source] : problem_.source_terms() )
             {
                 const auto subject =
                     absl::StrCat( "Source term on well \"", source.well, "\"" );
@@ -885,10 +897,8 @@ namespace
                     add_issue( "Source terms", "a source term has no well" );
                 }
                 if( has_fluid()
-                    && absl::c_none_of( fluid().components(),
-                        [&source]( const geode::FluidComponent& component ) {
-                            return component.name == source.component;
-                        } ) )
+                    && !has_component(
+                        fluid().components(), source.component ) )
                 {
                     add_issue(
                         subject, "unknown component ", source.component );
@@ -907,13 +917,13 @@ namespace
 
         void check_heat_sources()
         {
-            const auto sources = problem_.heat_sources();
+            const auto& sources = problem_.heat_sources();
             if( !sources.empty() && !problem_.thermal() )
             {
                 add_issue( "Heat sources", "require thermal parameters" );
             }
             absl::flat_hash_set< std::string > names;
-            for( const auto& source : sources )
+            for( const auto& [source_id, source] : sources )
             {
                 if( source.name.empty() )
                 {
@@ -954,7 +964,7 @@ namespace
             {
                 add_issue( "Thermal parameters", "require a flow model" );
             }
-            if( problem_.nb_initial_conditions() != 0 )
+            if( !problem_.initial_conditions().empty() )
             {
                 add_issue( "Initial conditions", "require a flow model" );
             }
@@ -971,7 +981,7 @@ namespace
             {
                 return;
             }
-            for( const auto& material : problem_.materials() )
+            for( const auto& [material_id, material] : problem_.materials() )
             {
                 if( material.pore_compressibility != 0
                     || material.reference_pressure != 0 )
@@ -996,7 +1006,7 @@ namespace
                 add_issue( "Thermal parameters",
                     "reference temperature must be positive (K)" );
             }
-            for( const auto& material : problem_.materials() )
+            for( const auto& [material_id, material] : problem_.materials() )
             {
                 check_material_thermal( material );
             }
