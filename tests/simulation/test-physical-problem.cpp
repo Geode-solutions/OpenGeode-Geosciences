@@ -32,7 +32,6 @@
 #include <string>
 
 #include <absl/algorithm/container.h>
-#include <absl/container/flat_hash_set.h>
 #include <absl/strings/ascii.h>
 #include <absl/strings/match.h>
 #include <absl/strings/str_cat.h>
@@ -1391,16 +1390,6 @@ namespace
 
     void test_heat_source_serialization()
     {
-        const auto old_file =
-            absl::StrCat( geode::DATA_PATH, "physical_problem_v2.og_phpb" );
-        const auto old_problem = geode::load_one(
-            geode::load_physical_problem( old_file ), old_file );
-        Exception::test( old_problem.name() == "heat_v2"
-                             && old_problem.heat_sources().empty()
-                             && old_problem.source_terms().size() == 1
-                             && old_problem.thermal(),
-            "[Test] Version 2 problem should load without heat source" );
-
         const geode::uuid block_id;
         const auto problem = heat_source_problem( block_id );
         check_no_issue( problem );
@@ -1549,42 +1538,6 @@ namespace
         };
         check_copy( reloaded, "after reload" );
         check_copy( problem.clone(), "in a clone" );
-    }
-
-    // Files written before the items had ids: each item gets a new id, in
-    // the file order
-    void test_legacy_item_ids()
-    {
-        const auto v3_file =
-            absl::StrCat( geode::DATA_PATH, "physical_problem_v3.og_phpb" );
-        const auto problem =
-            geode::load_one( geode::load_physical_problem( v3_file ), v3_file );
-        Exception::test( problem.name() == "heat_v3",
-            "[Test] Wrong version 3 problem name" );
-        Exception::test(
-            problem.materials().size() == 2
-                && nth_item( problem.materials(), 0 ).name == "rock"
-                && nth_item( problem.materials(), 1 ).name == "clay",
-            "[Test] Wrong version 3 materials" );
-        Exception::test(
-            problem.initial_conditions().size() == 1
-                && problem.source_terms().size() == 1
-                && nth_item( problem.source_terms(), 0 ).well == "injector",
-            "[Test] Wrong version 3 initial condition or source term" );
-        check_heat_sources( problem,
-            geode::uuid{ "00000000-0000-4000-8000-000000000001" },
-            "in a version 3 file" );
-        absl::flat_hash_set< geode::uuid > ids;
-        for( const auto& [material_id, material] : problem.materials() )
-        {
-            ids.insert( material_id );
-        }
-        for( const auto& [heat_id, heat_source] : problem.heat_sources() )
-        {
-            ids.insert( heat_id );
-        }
-        Exception::test(
-            ids.size() == 4, "[Test] Legacy items should get distinct ids" );
     }
 
     template < typename Modifier >
@@ -1803,7 +1756,6 @@ int main()
         test_unregistered_type();
         test_heat_source_serialization();
         test_item_ids();
-        test_legacy_item_ids();
         test_heat_source_checks();
         test_heat_source_block_region();
 

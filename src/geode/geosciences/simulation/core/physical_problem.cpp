@@ -81,16 +81,6 @@ namespace
             geode::OpenGeodeException::TYPE::data, "[PhysicalProblem] No ",
             kind, " with id ", item_id.string() );
     }
-
-    // Items of the files written before the items had ids
-    struct LegacyItems
-    {
-        std::vector< geode::Material > materials;
-        std::vector< std::shared_ptr< geode::InitialCondition > >
-            initial_conditions;
-        std::vector< geode::SourceTerm > source_terms;
-        std::vector< geode::HeatSource > heat_sources;
-    };
 } // namespace
 
 namespace geode
@@ -321,39 +311,14 @@ namespace geode
         template < typename Archive >
         void serialize( Archive& archive )
         {
-            archive.ext( *this,
-                Growable< Archive, Impl >{
-                    { []( Archive& local_archive, Impl& impl ) {
-                         LegacyItems legacy;
-                         impl.serialize_legacy_members( local_archive, legacy );
-                         impl.set_legacy_items( std::move( legacy ) );
-                     },
-                        []( Archive& local_archive, Impl& impl ) {
-                            LegacyItems legacy;
-                            impl.serialize_legacy_members(
-                                local_archive, legacy );
-                            impl.serialize_solid_mechanics( local_archive );
-                            impl.set_legacy_items( std::move( legacy ) );
-                        },
-                        []( Archive& local_archive, Impl& impl ) {
-                            LegacyItems legacy;
-                            impl.serialize_legacy_members(
-                                local_archive, legacy );
-                            impl.serialize_solid_mechanics( local_archive );
-                            local_archive.container( legacy.heat_sources,
-                                legacy.heat_sources.max_size(),
-                                []( Archive& source_archive,
-                                    HeatSource& heat_source ) {
-                                    source_archive.object( heat_source );
-                                } );
-                            impl.set_legacy_items( std::move( legacy ) );
-                        },
-                        []( Archive& local_archive, Impl& impl ) {
-                            impl.serialize_definition( local_archive );
-                            impl.serialize_settings( local_archive );
-                            impl.serialize_solid_mechanics( local_archive );
-                            impl.serialize_items( local_archive );
-                        } } } );
+            archive.ext(
+                *this, Growable< Archive, Impl >{
+                           { []( Archive& local_archive, Impl& impl ) {
+                               impl.serialize_definition( local_archive );
+                               impl.serialize_settings( local_archive );
+                               impl.serialize_solid_mechanics( local_archive );
+                               impl.serialize_items( local_archive );
+                           } } } );
         }
 
         template < typename Archive >
@@ -430,56 +395,6 @@ namespace geode
                     item_archive.object( heat_source_id );
                     item_archive.object( heat_source );
                 } );
-        }
-
-        // Layout of the versions 1 to 3, only read
-        template < typename Archive >
-        void serialize_legacy_members(
-            Archive& local_archive, LegacyItems& legacy )
-        {
-            serialize_definition( local_archive );
-            local_archive.container( legacy.materials,
-                legacy.materials.max_size(),
-                []( Archive& material_archive, Material& material ) {
-                    material_archive.object( material );
-                } );
-            local_archive.container( legacy.initial_conditions,
-                legacy.initial_conditions.max_size(),
-                []( Archive& condition_archive,
-                    std::shared_ptr< InitialCondition >& condition ) {
-                    condition_archive.ext(
-                        condition, bitsery::ext::StdSmartPtr{} );
-                } );
-            serialize_settings( local_archive );
-            local_archive.container( legacy.source_terms,
-                legacy.source_terms.max_size(),
-                []( Archive& source_archive, SourceTerm& source_term ) {
-                    source_archive.object( source_term );
-                } );
-        }
-
-        void set_legacy_items( LegacyItems legacy )
-        {
-            materials_.clear();
-            for( auto& material : legacy.materials )
-            {
-                add_item( materials_, std::move( material ) );
-            }
-            initial_conditions_.clear();
-            for( auto& condition : legacy.initial_conditions )
-            {
-                add_item( initial_conditions_, std::move( condition ) );
-            }
-            source_terms_.clear();
-            for( auto& source_term : legacy.source_terms )
-            {
-                add_item( source_terms_, std::move( source_term ) );
-            }
-            heat_sources_.clear();
-            for( auto& heat_source : legacy.heat_sources )
-            {
-                add_item( heat_sources_, std::move( heat_source ) );
-            }
         }
 
     private:
