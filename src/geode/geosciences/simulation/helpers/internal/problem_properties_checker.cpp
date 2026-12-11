@@ -340,7 +340,6 @@ namespace
         // Block Material.
         void check_biot_coefficients_above_porosity()
         {
-            const auto materials = problem_.materials();
             const auto materials_of_blocks =
                 geode::internal::physical_problem_block_materials(
                     problem_, model_ );
@@ -352,7 +351,8 @@ namespace
                         materials_of_blocks.find( block.id() );
                     material != materials_of_blocks.end() )
                 {
-                    material_porosity = materials[material->second].porosity;
+                    material_porosity =
+                        problem_.material( material->second ).porosity;
                 }
                 auto invalid = polyhedra_with_biot_below_porosity(
                     block, material_porosity );

@@ -225,21 +225,32 @@ def test_builder_arguments_and_indices():
     condition_id = builder.add_initial_condition(
         initial_condition=simulation.UniformInitialCondition([], 1e5)
     )
-    check((material_id, source_id, condition_id) == (0, 0, 0), "indices")
     check(
-        problem.initial_condition(initial_condition_id=0).pressure() == 1e5,
+        all(
+            isinstance(item_id, opengeode.uuid)
+            for item_id in (material_id, source_id, condition_id)
+        ),
+        "ids",
+    )
+    check(
+        problem.initial_condition(initial_condition_id=condition_id).pressure()
+        == 1e5,
         "initial_condition",
     )
-    # Out of range indices raise a data error
+    # Unknown ids raise a data error
+    unknown = opengeode.uuid()
     for call in [
-        lambda: problem.initial_condition(5),
-        lambda: builder.set_material(5, simulation.Material()),
-        lambda: builder.remove_material(5),
-        lambda: builder.remove_initial_condition(5),
-        lambda: builder.remove_source_term(5),
-        lambda: builder.remove_heat_source(5),
+        lambda: problem.material(unknown),
+        lambda: problem.initial_condition(unknown),
+        lambda: problem.source_term(unknown),
+        lambda: problem.heat_source(unknown),
+        lambda: builder.set_material(unknown, simulation.Material()),
+        lambda: builder.remove_material(unknown),
+        lambda: builder.remove_initial_condition(unknown),
+        lambda: builder.remove_source_term(unknown),
+        lambda: builder.remove_heat_source(unknown),
     ]:
-        check_raises(call, opengeode.OpenGeodeDataError, "an index out of range")
+        check_raises(call, opengeode.OpenGeodeDataError, "an unknown id")
     check_raises(
         lambda: simulation.PhysicalProblem().flow(),
         opengeode.OpenGeodeDataError,
@@ -260,9 +271,9 @@ def test_builder_arguments_and_indices():
         opengeode.OpenGeodeDataError,
         "set_fluid with None",
     )
-    builder.remove_material(material_id=0)
-    builder.remove_source_term(source_term_id=0)
-    builder.remove_initial_condition(initial_condition_id=0)
+    builder.remove_material(material_id=material_id)
+    builder.remove_source_term(source_term_id=source_id)
+    builder.remove_initial_condition(initial_condition_id=condition_id)
     builder.remove_solid_mechanics()
     check(problem.solid_mechanics() is None, "remove_solid_mechanics")
     check(problem.thermal().reference_temperature == 300.0, "thermal")

@@ -39,6 +39,39 @@
 
 namespace geode
 {
+    namespace detail
+    {
+        /// Copies of the items of a problem collection, in insertion order
+        template < typename Value, typename Items >
+        pybind11::typing::Dict< uuid, Value > problem_items_dict(
+            const Items& items )
+        {
+            pybind11::typing::Dict< uuid, Value > result;
+            for( const auto& [item_id, item] : items )
+            {
+                result[pybind11::cast(
+                    item_id, pybind11::return_value_policy::copy )] =
+                    pybind11::cast( item, pybind11::return_value_policy::copy );
+            }
+            return result;
+        }
+
+        inline std::shared_ptr< const InitialCondition >
+            shared_initial_condition( const PhysicalProblem& problem,
+                const uuid& initial_condition_id )
+        {
+            const auto& conditions = problem.initial_conditions();
+            const auto condition = conditions.find( initial_condition_id );
+            if( condition != conditions.end() )
+            {
+                return condition->second;
+            }
+            // Raises the data error of an unknown id
+            geode_unused( problem.initial_condition( initial_condition_id ) );
+            return nullptr;
+        }
+    } // namespace detail
+
     void define_physical_problem( pybind11::module& module )
     {
         pybind11::class_< PhysicalProblem, Identifier, pybind11::smart_holder >(
@@ -46,10 +79,14 @@ namespace geode
             "Simulator independent description of a flow, solid mechanics or "
             "coupled (poromechanics: both are set) simulation on a model: "
             "fluid, flow process, rock materials, initial state, well source "
-            "terms, time schedule, outputs and simulator options. The model "
-            "regions are referenced by component uuid. The data varying in "
-            "space stay in the PhysicalProperties of the model. It is "
-            "modified through PhysicalProblemBuilder" )
+            "terms, heat sources, time schedule, outputs and simulator "
+            "options. The model regions are referenced by component uuid. The "
+            "data varying in space stay in the PhysicalProperties of the "
+            "model. It is modified through PhysicalProblemBuilder. Materials, "
+            "initial conditions, source terms and heat sources are identified "
+            "by the uuid returned by the builder add_* functions: it stays "
+            "valid when other items are removed and is kept by saving and "
+            "cloning" )
             .def( pybind11::init<>(), "Build an empty problem" )
             .def(
                 "__repr__",
@@ -60,7 +97,7 @@ namespace geode
                                 python_repr( problem.materials().size() ) },
                             { "nb_initial_conditions",
                                 python_repr(
-                                    problem.nb_initial_conditions() ) },
+                                    problem.initial_conditions().size() ) },
                             { "nb_source_terms",
                                 python_repr( problem.source_terms().size() ) },
                             { "nb_heat_sources",
@@ -107,37 +144,69 @@ namespace geode
             .def(
                 "materials",
                 []( const PhysicalProblem& problem ) {
-                    const auto materials = problem.materials();
-                    return std::vector< Material >{ materials.begin(),
-                        materials.end() };
+                    return detail::problem_items_dict< Material >(
+                        problem.materials() );
                 },
-                "Return a list of copies of the Materials; the laws they "
-                "refer to are shared with the problem" )
-            .def( "nb_initial_conditions",
-                &PhysicalProblem::nb_initial_conditions,
-                "Return the number of initial conditions" )
-            .def( "initial_condition",
-                &PhysicalProblem::shared_initial_condition,
+                "Return a dict of copies of the Materials by id, in insertion "
+                "order; the laws they refer to are shared with the problem" )
+            .def(
+                "material",
+                []( const PhysicalProblem& problem, const uuid& material_id ) {
+                    return problem.material( material_id );
+                },
+                pybind11::arg( "material_id" ),
+                "Return a copy of the Material of the given id; the laws it "
+                "refers to are shared with the problem. Raise "
+                "OpenGeodeDataError if no material has this id" )
+            .def(
+                "initial_conditions",
+                []( const PhysicalProblem& problem ) {
+                    return detail::problem_items_dict< InitialCondition >(
+                        problem.initial_conditions() );
+                },
+                "Return a dict of the initial conditions by id, in insertion "
+                "order, shared with the problem: they stay valid after their "
+                "removal or the destruction of the problem" )
+            .def( "initial_condition", &detail::shared_initial_condition,
                 pybind11::arg( "initial_condition_id" ),
-                "Return the initial condition of the given index, shared with "
+                "Return the initial condition of the given id, shared with "
                 "the problem: it stays valid after its removal or the "
-                "destruction of the problem. Raise an error if there is none" )
+                "destruction of the problem. Raise OpenGeodeDataError if no "
+                "initial condition has this id" )
             .def(
                 "source_terms",
                 []( const PhysicalProblem& problem ) {
-                    const auto source_terms = problem.source_terms();
-                    return std::vector< SourceTerm >{ source_terms.begin(),
-                        source_terms.end() };
+                    return detail::problem_items_dict< SourceTerm >(
+                        problem.source_terms() );
                 },
-                "Return a list of copies of the SourceTerms" )
+                "Return a dict of copies of the SourceTerms by id, in "
+                "insertion order" )
+            .def(
+                "source_term",
+                []( const PhysicalProblem& problem,
+                    const uuid& source_term_id ) {
+                    return problem.source_term( source_term_id );
+                },
+                pybind11::arg( "source_term_id" ),
+                "Return a copy of the SourceTerm of the given id. Raise "
+                "OpenGeodeDataError if no source term has this id" )
             .def(
                 "heat_sources",
                 []( const PhysicalProblem& problem ) {
-                    const auto heat_sources = problem.heat_sources();
-                    return std::vector< HeatSource >{ heat_sources.begin(),
-                        heat_sources.end() };
+                    return detail::problem_items_dict< HeatSource >(
+                        problem.heat_sources() );
                 },
-                "Return a list of copies of the HeatSources" )
+                "Return a dict of copies of the HeatSources by id, in "
+                "insertion order" )
+            .def(
+                "heat_source",
+                []( const PhysicalProblem& problem,
+                    const uuid& heat_source_id ) {
+                    return problem.heat_source( heat_source_id );
+                },
+                pybind11::arg( "heat_source_id" ),
+                "Return a copy of the HeatSource of the given id. Raise "
+                "OpenGeodeDataError if no heat source has this id" )
             .def( "schedule", &PhysicalProblem::schedule,
                 "Return a copy of the Schedule" )
             .def( "output", &PhysicalProblem::output,

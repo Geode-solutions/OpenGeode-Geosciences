@@ -225,9 +225,9 @@ namespace geode::internal
         return absl::StrCat( "Material \"", name, "\"" );
     }
 
-    std::string initial_condition_subject( geode::index_t condition )
+    std::string initial_condition_subject( const geode::uuid& condition_id )
     {
-        return absl::StrCat( "Initial condition #", condition );
+        return absl::StrCat( "Initial condition ", condition_id.string() );
     }
 
     std::string_view property_reader_string( PROPERTY_READER reader )

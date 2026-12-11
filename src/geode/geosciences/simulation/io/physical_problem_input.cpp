@@ -42,7 +42,7 @@ namespace geode
             for( const auto& problem : problems )
             {
                 Logger::info( TYPE, " has: ", problem.materials().size(),
-                    " Materials, ", problem.nb_initial_conditions(),
+                    " Materials, ", problem.initial_conditions().size(),
                     " InitialConditions" );
             }
             return problems;

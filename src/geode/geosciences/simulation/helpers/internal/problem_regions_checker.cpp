@@ -60,7 +60,9 @@ namespace
     using geode::internal::material_subject;
 
     // Checks that the regions of items of one kind (materials or initial
-    // conditions) are model regions, and that every Block gets one item
+    // conditions) are model regions, and that every Block gets one item.
+    // Items are numbered in the order of the check calls, which orders the
+    // overlap issues.
     class RegionCoverageChecker
     {
     public:
@@ -71,10 +73,10 @@ namespace
         {
         }
 
-        void check( geode::index_t item,
-            std::string subject,
-            absl::Span< const geode::uuid > regions )
+        void check(
+            std::string subject, absl::Span< const geode::uuid > regions )
         {
+            const auto item = static_cast< geode::index_t >( subjects_.size() );
             for( const auto& region : regions )
             {
                 const auto blocks =
@@ -128,8 +130,7 @@ namespace
         }
 
         void check_coverage(
-            const absl::flat_hash_map< geode::uuid, geode::index_t >&
-                block_items )
+            const absl::flat_hash_map< geode::uuid, geode::uuid >& block_items )
         {
             std::vector< geode::SimulationIssueLocation > uncovered;
             for( const auto& block : model_.blocks() )
@@ -179,10 +180,10 @@ namespace
             } );
     }
 
-    absl::flat_hash_set< geode::index_t > used_items(
-        const absl::flat_hash_map< geode::uuid, geode::index_t >& block_items )
+    absl::flat_hash_set< geode::uuid > used_items(
+        const absl::flat_hash_map< geode::uuid, geode::uuid >& block_items )
     {
-        absl::flat_hash_set< geode::index_t > items;
+        absl::flat_hash_set< geode::uuid > items;
         for( const auto& [block, item] : block_items )
         {
             items.insert( item );
@@ -194,34 +195,30 @@ namespace
     // already errors)
     void warn_unused_items( const geode::PhysicalProblem& problem,
         const geode::BRep& model,
-        const absl::flat_hash_map< geode::uuid, geode::index_t >&
-            block_materials,
-        const absl::flat_hash_map< geode::uuid, geode::index_t >&
-            block_conditions,
+        const absl::flat_hash_map< geode::uuid, geode::uuid >& block_materials,
+        const absl::flat_hash_map< geode::uuid, geode::uuid >& block_conditions,
         geode::SimulationReport& report )
     {
-        const auto materials = problem.materials();
         const auto used_materials = used_items( block_materials );
-        for( const auto material : geode::Indices{ materials } )
+        for( const auto& [material_id, material] : problem.materials() )
         {
-            if( !used_materials.contains( material )
-                && are_valid_regions( model, materials[material].regions ) )
+            if( !used_materials.contains( material_id )
+                && are_valid_regions( model, material.regions ) )
             {
                 report.add_warning( SIMULATION_CHECK_STAGE::regions,
-                    material_subject( materials[material].name ),
-                    "covers no Block" );
+                    material_subject( material.name ), "covers no Block" );
             }
         }
         const auto used_conditions = used_items( block_conditions );
-        for( const auto condition :
-            geode::Range{ problem.nb_initial_conditions() } )
+        for( const auto& [condition_id, condition] :
+            problem.initial_conditions() )
         {
-            if( !used_conditions.contains( condition )
-                && are_valid_regions(
-                    model, problem.initial_condition( condition ).regions() ) )
+            if( !used_conditions.contains( condition_id )
+                && are_valid_regions( model, condition->regions() ) )
             {
                 report.add_warning( SIMULATION_CHECK_STAGE::regions,
-                    initial_condition_subject( condition ), "covers no Block" );
+                    initial_condition_subject( condition_id ),
+                    "covers no Block" );
             }
         }
     }
@@ -230,7 +227,7 @@ namespace
         const geode::BRep& model,
         geode::SimulationReport& report )
     {
-        for( const auto& source : problem.heat_sources() )
+        for( const auto& [source_id, source] : problem.heat_sources() )
         {
             if( source.block && !model.has_block( source.block.value() ) )
             {
@@ -267,11 +264,10 @@ namespace geode
             internal::physical_problem_block_initial_conditions(
                 problem, model );
         RegionCoverageChecker material_checker{ model, "material", report };
-        const auto materials = problem.materials();
-        for( const auto material_id : Indices{ materials } )
+        const auto& materials = problem.materials();
+        for( const auto& [material_id, material] : materials )
         {
-            const auto& material = materials[material_id];
-            material_checker.check( material_id,
+            material_checker.check(
                 material_subject( material.name ), material.regions );
         }
         material_checker.report_overlaps();
@@ -281,15 +277,14 @@ namespace geode
         }
         RegionCoverageChecker condition_checker{ model, "initial condition",
             report };
-        for( const auto condition_id :
-            Range{ problem.nb_initial_conditions() } )
+        for( const auto& [condition_id, condition] :
+            problem.initial_conditions() )
         {
-            condition_checker.check( condition_id,
-                initial_condition_subject( condition_id ),
-                problem.initial_condition( condition_id ).regions() );
+            condition_checker.check( initial_condition_subject( condition_id ),
+                condition->regions() );
         }
         condition_checker.report_overlaps();
-        if( problem.nb_initial_conditions() != 0 )
+        if( !problem.initial_conditions().empty() )
         {
             condition_checker.check_coverage( block_conditions );
         }

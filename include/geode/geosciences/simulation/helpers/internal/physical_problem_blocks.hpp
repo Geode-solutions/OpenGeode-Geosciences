@@ -50,18 +50,18 @@ namespace geode::internal
             const BRep& model, const uuid& region );
 
     /*!
-     * Material index of each Block. Materials with regions are assigned
+     * Material id of each Block. Materials with regions are assigned
      * first (the first one wins); the first material without region then
      * covers every remaining Block. Invalid regions are skipped (they are
      * reported by SimulationChecker::check_physical_problem_regions).
      * Blocks covered by no material are not in the result.
      */
-    [[nodiscard]] absl::flat_hash_map< uuid, index_t >
+    [[nodiscard]] absl::flat_hash_map< uuid, uuid >
         opengeode_geosciences_simulation_api physical_problem_block_materials(
             const PhysicalProblem& problem, const BRep& model );
 
-    /// Initial condition index of each Block, assigned as materials are
-    [[nodiscard]] absl::flat_hash_map< uuid, index_t >
+    /// Initial condition id of each Block, assigned as materials are
+    [[nodiscard]] absl::flat_hash_map< uuid, uuid >
         opengeode_geosciences_simulation_api
         physical_problem_block_initial_conditions(
             const PhysicalProblem& problem, const BRep& model );

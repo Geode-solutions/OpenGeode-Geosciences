@@ -34,6 +34,7 @@
 #include <absl/types/span.h>
 
 #include <geode/basic/attribute_manager.hpp>
+#include <geode/basic/uuid.hpp>
 
 #include <geode/mesh/core/solid_mesh.hpp>
 #include <geode/mesh/core/surface_mesh.hpp>
@@ -108,7 +109,7 @@ namespace geode::internal
         material_subject( std::string_view name );
 
     [[nodiscard]] std::string opengeode_geosciences_simulation_api
-        initial_condition_subject( index_t condition );
+        initial_condition_subject( const uuid& condition_id );
 
     // Problems reading a physical property
     enum struct PROPERTY_READER : std::uint8_t

@@ -30,6 +30,7 @@
 #include <utility>
 #include <vector>
 
+#include <bitsery/ext/std_map.h>
 #include <bitsery/ext/std_optional.h>
 #include <bitsery/ext/std_smart_ptr.h>
 
@@ -49,6 +50,38 @@
 #include <geode/geosciences/simulation/core/solver_options.hpp>
 #include <geode/geosciences/simulation/core/source_term.hpp>
 #include <geode/geosciences/simulation/core/thermal_parameters.hpp>
+
+namespace
+{
+    template < typename Items >
+    const typename Items::mapped_type& find_item(
+        const Items& items, const geode::uuid& item_id, std::string_view kind )
+    {
+        const auto item = items.find( item_id );
+        geode::OpenGeodeGeosciencesSimulationException::check_exception(
+            item != items.end(), nullptr, geode::OpenGeodeException::TYPE::data,
+            "[PhysicalProblem] No ", kind, " with id ", item_id.string() );
+        return item->second;
+    }
+
+    template < typename Items >
+    geode::uuid add_item( Items& items, typename Items::mapped_type item )
+    {
+        geode::uuid item_id;
+        items.emplace( item_id, std::move( item ) );
+        return item_id;
+    }
+
+    template < typename Items >
+    void remove_item(
+        Items& items, const geode::uuid& item_id, std::string_view kind )
+    {
+        geode::OpenGeodeGeosciencesSimulationException::check_exception(
+            items.erase( item_id ) == 1, nullptr,
+            geode::OpenGeodeException::TYPE::data, "[PhysicalProblem] No ",
+            kind, " with id ", item_id.string() );
+    }
+} // namespace
 
 namespace geode
 {
@@ -129,102 +162,107 @@ namespace geode
             solid_mechanics_.reset();
         }
 
-        [[nodiscard]] absl::Span< const Material > materials() const
+        [[nodiscard]] const absl::linked_hash_map< uuid, Material >&
+            materials() const
         {
             return materials_;
         }
 
-        [[nodiscard]] index_t add_material( Material material )
+        [[nodiscard]] const Material& material( const uuid& material_id ) const
         {
-            materials_.emplace_back( std::move( material ) );
-            return static_cast< index_t >( materials_.size() - 1 );
+            return find_item( materials_, material_id, "material" );
         }
 
-        void set_material( index_t material_id, Material material )
+        [[nodiscard]] uuid add_material( Material material )
         {
-            check_material_id( material_id );
-            materials_[material_id] = std::move( material );
+            return add_item( materials_, std::move( material ) );
         }
 
-        void remove_material( index_t material_id )
+        void set_material( const uuid& material_id, Material material )
         {
-            check_material_id( material_id );
-            materials_.erase( materials_.begin() + material_id );
+            const auto item = materials_.find( material_id );
+            OpenGeodeGeosciencesSimulationException::check_exception(
+                item != materials_.end(), nullptr,
+                OpenGeodeException::TYPE::data,
+                "[PhysicalProblem] No material with id ",
+                material_id.string() );
+            item->second = std::move( material );
         }
 
-        [[nodiscard]] index_t nb_initial_conditions() const
+        void remove_material( const uuid& material_id )
         {
-            return static_cast< index_t >( initial_conditions_.size() );
+            remove_item( materials_, material_id, "material" );
+        }
+
+        [[nodiscard]] const absl::linked_hash_map< uuid,
+            std::shared_ptr< const InitialCondition > >&
+            initial_conditions() const
+        {
+            return initial_conditions_;
         }
 
         [[nodiscard]] const InitialCondition& initial_condition(
-            index_t initial_condition_id ) const
+            const uuid& initial_condition_id ) const
         {
-            check_initial_condition_id( initial_condition_id );
-            return *initial_conditions_[initial_condition_id];
+            return *find_item( initial_conditions_, initial_condition_id,
+                "initial condition" );
         }
 
-        [[nodiscard]] std::shared_ptr< const InitialCondition >
-            shared_initial_condition( index_t initial_condition_id ) const
+        [[nodiscard]] uuid add_initial_condition(
+            std::shared_ptr< const InitialCondition > initial_condition )
         {
-            check_initial_condition_id( initial_condition_id );
-            return initial_conditions_[initial_condition_id];
+            return add_item(
+                initial_conditions_, std::move( initial_condition ) );
         }
 
-        [[nodiscard]] index_t add_initial_condition(
-            std::shared_ptr< InitialCondition > initial_condition )
+        void remove_initial_condition( const uuid& initial_condition_id )
         {
-            initial_conditions_.emplace_back( std::move( initial_condition ) );
-            return nb_initial_conditions() - 1;
+            remove_item( initial_conditions_, initial_condition_id,
+                "initial condition" );
         }
 
-        void remove_initial_condition( index_t initial_condition_id )
-        {
-            check_initial_condition_id( initial_condition_id );
-            initial_conditions_.erase(
-                initial_conditions_.begin() + initial_condition_id );
-        }
-
-        [[nodiscard]] absl::Span< const SourceTerm > source_terms() const
+        [[nodiscard]] const absl::linked_hash_map< uuid, SourceTerm >&
+            source_terms() const
         {
             return source_terms_;
         }
 
-        [[nodiscard]] index_t add_source_term( SourceTerm source_term )
+        [[nodiscard]] const SourceTerm& source_term(
+            const uuid& source_term_id ) const
         {
-            source_terms_.emplace_back( std::move( source_term ) );
-            return static_cast< index_t >( source_terms_.size() - 1 );
+            return find_item( source_terms_, source_term_id, "source term" );
         }
 
-        void remove_source_term( index_t source_term_id )
+        [[nodiscard]] uuid add_source_term( SourceTerm source_term )
         {
-            OpenGeodeGeosciencesSimulationException::check_exception(
-                source_term_id < source_terms_.size(), nullptr,
-                OpenGeodeException::TYPE::data,
-                "[PhysicalProblem] Source term index ", source_term_id,
-                " is out of range" );
-            source_terms_.erase( source_terms_.begin() + source_term_id );
+            return add_item( source_terms_, std::move( source_term ) );
         }
 
-        [[nodiscard]] absl::Span< const HeatSource > heat_sources() const
+        void remove_source_term( const uuid& source_term_id )
+        {
+            remove_item( source_terms_, source_term_id, "source term" );
+        }
+
+        [[nodiscard]] const absl::linked_hash_map< uuid, HeatSource >&
+            heat_sources() const
         {
             return heat_sources_;
         }
 
-        [[nodiscard]] index_t add_heat_source( HeatSource heat_source )
+        [[nodiscard]] const HeatSource& heat_source(
+            const uuid& heat_source_id ) const
         {
-            heat_sources_.emplace_back( std::move( heat_source ) );
-            return static_cast< index_t >( heat_sources_.size() - 1 );
+            return find_item( heat_sources_, heat_source_id, "heat source" );
         }
 
-        void remove_heat_source( index_t heat_source_id )
+        [[nodiscard]] uuid add_heat_source( HeatSource heat_source )
         {
-            OpenGeodeGeosciencesSimulationException::check_exception(
-                heat_source_id < heat_sources_.size(), nullptr,
-                OpenGeodeException::TYPE::data,
-                "[PhysicalProblem] Heat source index ", heat_source_id,
-                " is out of range" );
-            heat_sources_.erase( heat_sources_.begin() + heat_source_id );
+            return add_item( heat_sources_, std::move( heat_source ) );
+        }
+
+        void remove_heat_source( const uuid& heat_source_id )
+        {
+            remove_item( heat_sources_, heat_source_id, "heat source" );
         }
 
         [[nodiscard]] const Schedule& schedule() const
@@ -270,46 +308,17 @@ namespace geode
         }
 
     private:
-        void check_material_id( index_t material_id ) const
-        {
-            OpenGeodeGeosciencesSimulationException::check_exception(
-                material_id < materials_.size(), nullptr,
-                OpenGeodeException::TYPE::data,
-                "[PhysicalProblem] Material index ", material_id,
-                " is out of range" );
-        }
-
-        void check_initial_condition_id( index_t initial_condition_id ) const
-        {
-            OpenGeodeGeosciencesSimulationException::check_exception(
-                initial_condition_id < initial_conditions_.size(), nullptr,
-                OpenGeodeException::TYPE::data,
-                "[PhysicalProblem] Initial condition index ",
-                initial_condition_id, " is out of range" );
-        }
-
         template < typename Archive >
         void serialize( Archive& archive )
         {
-            archive.ext( *this,
-                Growable< Archive, Impl >{
-                    { []( Archive& local_archive, Impl& impl ) {
-                         impl.serialize_members( local_archive );
-                     },
-                        []( Archive& local_archive, Impl& impl ) {
-                            impl.serialize_members( local_archive );
-                            impl.serialize_solid_mechanics( local_archive );
-                        },
-                        []( Archive& local_archive, Impl& impl ) {
-                            impl.serialize_members( local_archive );
-                            impl.serialize_solid_mechanics( local_archive );
-                            local_archive.container( impl.heat_sources_,
-                                impl.heat_sources_.max_size(),
-                                []( Archive& source_archive,
-                                    HeatSource& heat_source ) {
-                                    source_archive.object( heat_source );
-                                } );
-                        } } } );
+            archive.ext(
+                *this, Growable< Archive, Impl >{
+                           { []( Archive& local_archive, Impl& impl ) {
+                               impl.serialize_definition( local_archive );
+                               impl.serialize_settings( local_archive );
+                               impl.serialize_solid_mechanics( local_archive );
+                               impl.serialize_items( local_archive );
+                           } } } );
         }
 
         template < typename Archive >
@@ -322,7 +331,7 @@ namespace geode
         }
 
         template < typename Archive >
-        void serialize_members( Archive& local_archive )
+        void serialize_definition( Archive& local_archive )
         {
             local_archive.ext( model_id_, bitsery::ext::StdOptional{},
                 []( Archive& id_archive, uuid& recorded_model_id ) {
@@ -334,17 +343,11 @@ namespace geode
                     ThermalParameters& thermal_parameters ) {
                     thermal_archive.object( thermal_parameters );
                 } );
-            local_archive.container( materials_, materials_.max_size(),
-                []( Archive& material_archive, Material& material ) {
-                    material_archive.object( material );
-                } );
-            local_archive.container( initial_conditions_,
-                initial_conditions_.max_size(),
-                []( Archive& condition_archive,
-                    std::shared_ptr< InitialCondition >& condition ) {
-                    condition_archive.ext(
-                        condition, bitsery::ext::StdSmartPtr{} );
-                } );
+        }
+
+        template < typename Archive >
+        void serialize_settings( Archive& local_archive )
+        {
             local_archive.object( schedule_ );
             local_archive.object( output_ );
             std::array< double, 3 > gravity{ gravity_.value( 0 ),
@@ -352,9 +355,45 @@ namespace geode
             local_archive.container8b( gravity );
             gravity_ = Vector3D{ gravity };
             local_archive.object( solver_options_ );
-            local_archive.container( source_terms_, source_terms_.max_size(),
-                []( Archive& source_archive, SourceTerm& source_term ) {
-                    source_archive.object( source_term );
+        }
+
+        template < typename Archive >
+        void serialize_items( Archive& local_archive )
+        {
+            local_archive.ext( materials_,
+                bitsery::ext::StdMap{ materials_.max_size() },
+                []( Archive& item_archive, uuid& material_id,
+                    Material& material ) {
+                    item_archive.object( material_id );
+                    item_archive.object( material );
+                } );
+            local_archive.ext( initial_conditions_,
+                bitsery::ext::StdMap{ initial_conditions_.max_size() },
+                []( Archive& item_archive, uuid& condition_id,
+                    std::shared_ptr< const InitialCondition >& condition ) {
+                    item_archive.object( condition_id );
+                    // bitsery creates the polymorphic object through a
+                    // pointer to non-const
+                    auto mutable_condition =
+                        std::const_pointer_cast< InitialCondition >(
+                            condition );
+                    item_archive.ext(
+                        mutable_condition, bitsery::ext::StdSmartPtr{} );
+                    condition = std::move( mutable_condition );
+                } );
+            local_archive.ext( source_terms_,
+                bitsery::ext::StdMap{ source_terms_.max_size() },
+                []( Archive& item_archive, uuid& source_term_id,
+                    SourceTerm& source_term ) {
+                    item_archive.object( source_term_id );
+                    item_archive.object( source_term );
+                } );
+            local_archive.ext( heat_sources_,
+                bitsery::ext::StdMap{ heat_sources_.max_size() },
+                []( Archive& item_archive, uuid& heat_source_id,
+                    HeatSource& heat_source ) {
+                    item_archive.object( heat_source_id );
+                    item_archive.object( heat_source );
                 } );
         }
 
@@ -363,10 +402,11 @@ namespace geode
         std::shared_ptr< FlowModel > flow_;
         std::optional< ThermalParameters > thermal_;
         std::optional< SolidMechanics > solid_mechanics_;
-        std::vector< Material > materials_;
-        std::vector< std::shared_ptr< InitialCondition > > initial_conditions_;
-        std::vector< SourceTerm > source_terms_;
-        std::vector< HeatSource > heat_sources_;
+        absl::linked_hash_map< uuid, Material > materials_;
+        absl::linked_hash_map< uuid, std::shared_ptr< const InitialCondition > >
+            initial_conditions_;
+        absl::linked_hash_map< uuid, SourceTerm > source_terms_;
+        absl::linked_hash_map< uuid, HeatSource > heat_sources_;
         Schedule schedule_;
         OutputSettings output_;
         Vector3D gravity_{ { 0., 0., -9.81 } };
@@ -427,37 +467,52 @@ namespace geode
         return impl_->solid_mechanics();
     }
 
-    absl::Span< const Material > PhysicalProblem::materials() const
+    const absl::linked_hash_map< uuid, Material >&
+        PhysicalProblem::materials() const
     {
         return impl_->materials();
     }
 
-    index_t PhysicalProblem::nb_initial_conditions() const
+    const Material& PhysicalProblem::material( const uuid& material_id ) const
     {
-        return impl_->nb_initial_conditions();
+        return impl_->material( material_id );
+    }
+
+    const absl::linked_hash_map< uuid,
+        std::shared_ptr< const InitialCondition > >&
+        PhysicalProblem::initial_conditions() const
+    {
+        return impl_->initial_conditions();
     }
 
     const InitialCondition& PhysicalProblem::initial_condition(
-        index_t initial_condition_id ) const
+        const uuid& initial_condition_id ) const
     {
         return impl_->initial_condition( initial_condition_id );
     }
 
-    std::shared_ptr< const InitialCondition >
-        PhysicalProblem::shared_initial_condition(
-            index_t initial_condition_id ) const
-    {
-        return impl_->shared_initial_condition( initial_condition_id );
-    }
-
-    absl::Span< const SourceTerm > PhysicalProblem::source_terms() const
+    const absl::linked_hash_map< uuid, SourceTerm >&
+        PhysicalProblem::source_terms() const
     {
         return impl_->source_terms();
     }
 
-    absl::Span< const HeatSource > PhysicalProblem::heat_sources() const
+    const SourceTerm& PhysicalProblem::source_term(
+        const uuid& source_term_id ) const
+    {
+        return impl_->source_term( source_term_id );
+    }
+
+    const absl::linked_hash_map< uuid, HeatSource >&
+        PhysicalProblem::heat_sources() const
     {
         return impl_->heat_sources();
+    }
+
+    const HeatSource& PhysicalProblem::heat_source(
+        const uuid& heat_source_id ) const
+    {
+        return impl_->heat_source( heat_source_id );
     }
 
     const Schedule& PhysicalProblem::schedule() const
@@ -510,13 +565,13 @@ namespace geode
         impl_->remove_solid_mechanics();
     }
 
-    index_t PhysicalProblem::add_material(
+    uuid PhysicalProblem::add_material(
         Material material, PhysicalProblemBuilderKey /*unused*/ )
     {
         return impl_->add_material( std::move( material ) );
     }
 
-    void PhysicalProblem::set_material( index_t material_id,
+    void PhysicalProblem::set_material( const uuid& material_id,
         Material material,
         PhysicalProblemBuilderKey /*unused*/ )
     {
@@ -524,44 +579,44 @@ namespace geode
     }
 
     void PhysicalProblem::remove_material(
-        index_t material_id, PhysicalProblemBuilderKey /*unused*/ )
+        const uuid& material_id, PhysicalProblemBuilderKey /*unused*/ )
     {
         impl_->remove_material( material_id );
     }
 
-    index_t PhysicalProblem::add_initial_condition(
-        std::shared_ptr< InitialCondition > initial_condition,
+    uuid PhysicalProblem::add_initial_condition(
+        std::shared_ptr< const InitialCondition > initial_condition,
         PhysicalProblemBuilderKey /*unused*/ )
     {
         return impl_->add_initial_condition( std::move( initial_condition ) );
     }
 
     void PhysicalProblem::remove_initial_condition(
-        index_t initial_condition_id, PhysicalProblemBuilderKey /*unused*/ )
+        const uuid& initial_condition_id, PhysicalProblemBuilderKey /*unused*/ )
     {
         impl_->remove_initial_condition( initial_condition_id );
     }
 
-    index_t PhysicalProblem::add_source_term(
+    uuid PhysicalProblem::add_source_term(
         SourceTerm source_term, PhysicalProblemBuilderKey /*unused*/ )
     {
         return impl_->add_source_term( std::move( source_term ) );
     }
 
     void PhysicalProblem::remove_source_term(
-        index_t source_term_id, PhysicalProblemBuilderKey /*unused*/ )
+        const uuid& source_term_id, PhysicalProblemBuilderKey /*unused*/ )
     {
         impl_->remove_source_term( source_term_id );
     }
 
-    index_t PhysicalProblem::add_heat_source(
+    uuid PhysicalProblem::add_heat_source(
         HeatSource heat_source, PhysicalProblemBuilderKey /*unused*/ )
     {
         return impl_->add_heat_source( std::move( heat_source ) );
     }
 
     void PhysicalProblem::remove_heat_source(
-        index_t heat_source_id, PhysicalProblemBuilderKey /*unused*/ )
+        const uuid& heat_source_id, PhysicalProblemBuilderKey /*unused*/ )
     {
         impl_->remove_heat_source( heat_source_id );
     }
