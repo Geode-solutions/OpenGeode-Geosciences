@@ -875,8 +875,9 @@ namespace
                 }
                 if( has_fluid()
                     && absl::c_none_of( fluid().components(),
-                        [&source]( const geode::FluidComponent& component ) {
-                            return component.name == source.component;
+                        [&name = source.component](
+                            const geode::FluidComponent& component ) {
+                            return component.name == name;
                         } ) )
                 {
                     add_issue(
