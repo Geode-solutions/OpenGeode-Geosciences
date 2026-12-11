@@ -38,3 +38,10 @@ add_geode_test(
         OpenGeode::model
         ${PROJECT_NAME}::simulation
 )
+
+add_geode_test(
+    SOURCE "test-simulation-catalog.cpp"
+    DEPENDENCIES
+        OpenGeode::basic
+        ${PROJECT_NAME}::simulation
+)
