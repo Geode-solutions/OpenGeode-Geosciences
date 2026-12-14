@@ -35,6 +35,7 @@
 #include <geode/basic/logger.hpp>
 #include <geode/basic/pimpl_impl.hpp>
 #include <geode/basic/uuid.hpp>
+#include <geode/basic/variable_attribute.hpp>
 
 #include <geode/geometry/aabb.hpp>
 #include <geode/geometry/distance.hpp>
@@ -50,6 +51,26 @@
 #include <geode/geosciences/explicit/representation/core/detail/clone.hpp>
 #include <geode/geosciences/implicit/representation/builder/implicit_cross_section_builder.hpp>
 #include <geode/geosciences/implicit/representation/core/horizons_stack.hpp>
+
+namespace
+{
+    geode::AttributeValues< double > surface_implicit_attribute_values()
+    {
+        geode::AttributeValues< double > values;
+        values.default_value = geode::ImplicitCrossSection::NO_IMPLICIT_VALUE;
+        values.no_value = geode::ImplicitCrossSection::NO_IMPLICIT_VALUE;
+        return values;
+    }
+
+    geode::AttributeProperties surface_implicit_attribute_properties()
+    {
+        geode::AttributeProperties properties;
+        properties.assignable = false;
+        properties.interpolable = true;
+        properties.transferable = true;
+        return properties;
+    }
+} // namespace
 
 namespace geode
 {
@@ -163,6 +184,11 @@ namespace geode
                 "[implicit_value_is_above_horizon] Could not find if "
                 "implicit values were increasing or decreasing in the horizon "
                 "stack." );
+            OpenGeodeGeosciencesImplicitException::check_exception(
+                has_implicit_value( implicit_function_value ), nullptr,
+                OpenGeodeException::TYPE::data,
+                "[implicit_value_is_above_horizon] Given implicit value is "
+                "NO_IMPLICIT_VALUE." );
             const auto it = horizon_isovalues_.find( horizon.id() );
             OpenGeodeGeosciencesImplicitException::check_exception(
                 it != horizon_isovalues_.end(), nullptr,
@@ -176,7 +202,7 @@ namespace geode
         std::optional< uuid > containing_stratigraphic_unit(
             double implicit_function_value ) const
         {
-            if( std::isnan( implicit_function_value ) )
+            if( !has_implicit_value( implicit_function_value ) )
             {
                 return std::nullopt;
             }
@@ -241,22 +267,18 @@ namespace geode
                 {
                     continue;
                 }
-                if( surface.mesh().vertex_attribute_manager().attribute_exists(
-                        implicit_attribute_id_ ) )
+                auto& manager = surface.mesh().vertex_attribute_manager();
+                if( !manager.attribute_exists( implicit_attribute_id_ ) )
                 {
-                    implicit_attributes_.try_emplace( surface.id(),
-                        TriangulatedSurfaceScalarFunction2D::find(
-                            surface.mesh< TriangulatedSurface2D >(),
-                            implicit_attribute_id_ ) );
+                    manager.create_attribute< VariableAttribute, double >(
+                        IMPLICIT_ATTRIBUTE_NAME, implicit_attribute_id_,
+                        surface_implicit_attribute_values(),
+                        surface_implicit_attribute_properties() );
                 }
-                else
-                {
-                    implicit_attributes_.try_emplace( surface.id(),
-                        TriangulatedSurfaceScalarFunction2D::create(
-                            surface.mesh< TriangulatedSurface2D >(),
-                            IMPLICIT_ATTRIBUTE_NAME, implicit_attribute_id_,
-                            0 ) );
-                }
+                implicit_attributes_.try_emplace(
+                    surface.id(), TriangulatedSurfaceScalarFunction2D::find(
+                                      surface.mesh< TriangulatedSurface2D >(),
+                                      implicit_attribute_id_ ) );
             }
         }
 
@@ -608,14 +630,10 @@ namespace geode
                          {
                              continue;
                          }
-                         AttributeValues< double >
-                             implicit_attribute_default_values;
-                         implicit_attribute_default_values.default_value = 0;
-                         implicit_attribute_default_values.no_value = 0;
-                         AttributeProperties implicit_attribute_properties;
-                         implicit_attribute_properties.assignable = false;
-                         implicit_attribute_properties.interpolable = true;
-                         implicit_attribute_properties.transferable = true;
+                         const auto implicit_attribute_default_values =
+                             surface_implicit_attribute_values();
+                         const auto implicit_attribute_default_properties =
+                             surface_implicit_attribute_properties();
                          if( const auto old_implicit_attribute_id =
                                  surface_mesh.vertex_attribute_manager()
                                      .attribute_ids_matching_name(
@@ -631,7 +649,7 @@ namespace geode
                                      IMPLICIT_ATTRIBUTE_NAME,
                                      model.impl_->implicit_attribute_id(),
                                      implicit_attribute_default_values,
-                                     implicit_attribute_properties );
+                                     implicit_attribute_default_properties );
                              auto new_implicit_attribute =
                                  surface_mesh.vertex_attribute_manager()
                                      .find_attribute< VariableAttribute,
@@ -656,7 +674,7 @@ namespace geode
                                      IMPLICIT_ATTRIBUTE_NAME,
                                      model.impl_->implicit_attribute_id(),
                                      implicit_attribute_default_values,
-                                     implicit_attribute_properties );
+                                     implicit_attribute_default_properties );
                          }
                      }
                      model.impl_->initialize_implicit_query_trees( model );

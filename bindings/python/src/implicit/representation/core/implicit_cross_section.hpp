@@ -146,13 +146,20 @@ namespace geode
                 "isovalue of the Horizon where the stack is above it (the "
                 "isovalues of the stack increase or decrease from the "
                 "bottom to the top). Raise an error if that order cannot be "
-                "found or if the Horizon has no isovalue" )
+                "found, if the Horizon has no isovalue or if the value is "
+                "NO_IMPLICIT_VALUE" )
+            .def_static( "has_implicit_value",
+                &ImplicitCrossSection::has_implicit_value,
+                pybind11::arg( "implicit_function_value" ),
+                "Return False if the value is NO_IMPLICIT_VALUE (NaN), the "
+                "implicit value of a vertex that has none" )
             .def( "containing_stratigraphic_unit",
                 &ImplicitCrossSection::containing_stratigraphic_unit,
                 pybind11::arg( "implicit_function_value" ),
                 "Return the uuid of the StratigraphicUnit of the "
                 "HorizonsStack containing the implicit value, or None if "
-                "the value is NaN or the order of the isovalues of the "
+                "the value is NO_IMPLICIT_VALUE or the order of the isovalues "
+                "of the "
                 "stack cannot be found" )
             .def( "implicit_cross_section_component",
                 &ImplicitCrossSection::component, pybind11::arg( "id" ),
@@ -160,5 +167,9 @@ namespace geode
                 "Return the component (mesh component, collection, fault, "
                 "horizon, fault block or stratigraphic unit) with the given "
                 "uuid; raise an error if the cross section has none" );
+        // Plain class attribute: a static property getter has an unnamed
+        // argument, which test-py-signatures rejects
+        module.attr( "ImplicitCrossSection" ).attr( "NO_IMPLICIT_VALUE" ) =
+            ImplicitCrossSection::NO_IMPLICIT_VALUE;
     }
 } // namespace geode

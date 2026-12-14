@@ -23,6 +23,8 @@
 
 #pragma once
 
+#include <cmath>
+#include <limits>
 #include <optional>
 
 #include <geode/basic/bitsery_archive.hpp>
@@ -56,6 +58,24 @@ namespace geode
         static constexpr auto IMPLICIT_ATTRIBUTE_NAME =
             "geode_implicit_attribute";
         using implicit_attribute_type = double;
+        /*!
+         * Implicit value of a vertex that has none (e.g. a vertex of a
+         * surface with no data to interpolate from). It is the default value
+         * and the no_value of the implicit attribute. Use has_implicit_value to
+         * test it: NaN never compares equal to itself.
+         */
+        static constexpr implicit_attribute_type NO_IMPLICIT_VALUE =
+            std::numeric_limits< implicit_attribute_type >::quiet_NaN();
+
+        /*!
+         * Return false if the given value is NO_IMPLICIT_VALUE.
+         */
+        [[nodiscard]] static bool has_implicit_value(
+            implicit_attribute_type implicit_function_value )
+        {
+            return !std::isnan( implicit_function_value );
+        }
+
         ImplicitCrossSection();
         ImplicitCrossSection( BITSERY );
         ImplicitCrossSection( ImplicitCrossSection&& implicit_model ) noexcept;
@@ -82,6 +102,7 @@ namespace geode
 
         /*!
          * Return the implicit value of the given vertex of the given surface.
+         * Return NO_IMPLICIT_VALUE if the vertex has no implicit value.
          */
         [[nodiscard]] double implicit_value(
             const Surface2D& surface, index_t vertex_id ) const;
@@ -118,9 +139,18 @@ namespace geode
         [[nodiscard]] std::optional< implicit_attribute_type >
             horizon_implicit_value( const Horizon2D& horizon ) const;
 
+        /*!
+         * Return true if the given implicit value is above the given horizon,
+         * or on it.
+         * Throws an exception if the value is NO_IMPLICIT_VALUE.
+         */
         [[nodiscard]] bool implicit_value_is_above_horizon(
             double implicit_function_value, const Horizon2D& horizon ) const;
 
+        /*!
+         * Return the stratigraphic unit containing the given implicit value,
+         * if there is any. Return std::nullopt for NO_IMPLICIT_VALUE.
+         */
         [[nodiscard]] std::optional< uuid > containing_stratigraphic_unit(
             implicit_attribute_type implicit_function_value ) const;
 

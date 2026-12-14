@@ -315,6 +315,51 @@ void test_empty_mesh_query()
         "[empty mesh] No implicit value should be found" );
 }
 
+void test_no_implicit_value()
+{
+    geode::Logger::info( "Testing vertices without implicit value" );
+    geode::StructuralModel base_model;
+    geode::StructuralModelBuilder builder{ base_model };
+    const auto block_id = add_tetrahedral_block( builder );
+    fill_tetrahedral_block( builder, base_model.block( block_id ), 0 );
+    geode::ImplicitStructuralModel model{ std::move( base_model ) };
+    const auto& block = model.block( block_id );
+    const auto vertex_value = model.implicit_value( block, 0 );
+    geode::OpenGeodeGeosciencesImplicitException::test(
+        !geode::ImplicitStructuralModel::has_implicit_value( vertex_value ),
+        "[no implicit value] Unset vertex should have no implicit value" );
+    const auto point_value =
+        model.implicit_value( block, geode::Point3D{ { 0.1, 0.1, 0.5 } } );
+    geode::OpenGeodeGeosciencesImplicitException::test(
+        point_value.has_value()
+            && !geode::ImplicitStructuralModel::has_implicit_value(
+                point_value.value() ),
+        "[no implicit value] Point in unset element should have no implicit "
+        "value" );
+    const auto ids = add_horizons_stack( model, { -1., 0., 1. } );
+    geode::OpenGeodeGeosciencesImplicitException::test(
+        !model.containing_stratigraphic_unit( vertex_value ),
+        "[no implicit value] Unset vertex should be in no unit" );
+    geode::OpenGeodeGeosciencesImplicitException::test(
+        !model.containing_stratigraphic_unit(
+            geode::ImplicitStructuralModel::NO_IMPLICIT_VALUE ),
+        "[no implicit value] NO_IMPLICIT_VALUE should be in no unit" );
+    bool above_rejected{ false };
+    try
+    {
+        geode_unused( model.implicit_value_is_above_horizon(
+            geode::ImplicitStructuralModel::NO_IMPLICIT_VALUE,
+            model.horizons_stack().horizon( ids.horizons[1] ) ) );
+    }
+    catch( const geode::OpenGeodeException& /*unused*/ )
+    {
+        above_rejected = true;
+    }
+    geode::OpenGeodeGeosciencesImplicitException::test( above_rejected,
+        "[no implicit value] implicit_value_is_above_horizon should reject "
+        "NO_IMPLICIT_VALUE" );
+}
+
 void test_reinitialize_after_mesh_edition()
 {
     geode::Logger::info( "Testing query after mesh edition" );
@@ -747,6 +792,7 @@ int main()
         test_containing_stratigraphic_unit_after_horizon_removal();
         test_conversion_and_move();
         test_empty_mesh_query();
+        test_no_implicit_value();
         test_reinitialize_after_mesh_edition();
         test_from_scalar_field();
         test_rescale_constant_field();
