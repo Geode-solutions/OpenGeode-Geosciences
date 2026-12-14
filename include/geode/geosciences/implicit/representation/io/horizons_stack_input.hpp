@@ -42,7 +42,8 @@ namespace geode
      * API function for loading a HorizonsStack.
      * The adequate loader is called depending on the filename extension.
      * @param[in] filename Path to the file to load.
-     * @return Loaded HorizonsStack.
+     * @return All the objects held by the file (geode::load_one extracts
+     * the only one).
      */
     template < index_t dimension >
     [[nodiscard]] std::vector< HorizonsStack< dimension > > load_horizons_stack(

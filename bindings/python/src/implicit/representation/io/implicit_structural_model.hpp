@@ -45,9 +45,9 @@ namespace geode
             &load_implicit_structural_model, pybind11::arg( "filename" ),
             pybind11::call_guard< pybind11::gil_scoped_release >(),
             "Load the ImplicitStructuralModel objects of the file, with the "
-            "default data "
-            "structure, and return them as a list; raise an error if the file "
-            "cannot be read" );
+            "default data structure, and return them as a list; raise an error "
+            "if the file cannot be read. A file can hold several objects: "
+            "opengeode.load_one(objects, filename) returns the only one" );
         module.def( "implicit_structural_model_object_priority",
             &implicit_structural_model_object_priority,
             pybind11::arg( "filename" ),

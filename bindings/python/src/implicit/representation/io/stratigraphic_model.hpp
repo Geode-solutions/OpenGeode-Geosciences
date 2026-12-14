@@ -43,9 +43,9 @@ namespace geode
             pybind11::arg( "filename" ),
             pybind11::call_guard< pybind11::gil_scoped_release >(),
             "Load the StratigraphicModel objects of the file, with the default "
-            "data "
-            "structure, and return them as a list; raise an error if the file "
-            "cannot be read" );
+            "data structure, and return them as a list; raise an error if the "
+            "file cannot be read. A file can hold several objects: "
+            "opengeode.load_one(objects, filename) returns the only one" );
         module.def( "stratigraphic_model_object_priority",
             &stratigraphic_model_object_priority, pybind11::arg( "filename" ),
             pybind11::call_guard< pybind11::gil_scoped_release >(),
