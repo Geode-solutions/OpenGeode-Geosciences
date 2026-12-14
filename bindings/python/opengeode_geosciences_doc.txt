@@ -63,6 +63,14 @@ Saving and loading
     >>> loaded.nb_faults(), loaded.nb_horizons()
     (1, 1)
 
+The load_* functions of each type (load_structural_model, load_well...) return
+the list of all the objects of the file, as a format may hold several;
+opengeode.load_one(objects, filename) returns the only one:
+
+    >>> models = geosciences.load_structural_model(filename)
+    >>> opengeode.load_one(models, filename).nb_faults()
+    1
+
 A file that cannot be read raises opengeode.OpenGeodeDataError (an
 opengeode.OpenGeodeError, which is a RuntimeError) with the project
 OpenGeodeGeosciences:
