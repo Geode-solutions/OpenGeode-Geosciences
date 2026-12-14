@@ -150,13 +150,11 @@ namespace geode
                 "bottom to the top). Raise an error if that order cannot be "
                 "found, if the Horizon has no isovalue or if the value is "
                 "NO_IMPLICIT_VALUE" )
-            .def_readonly_static( "NO_IMPLICIT_VALUE",
-                &ImplicitStructuralModel::NO_IMPLICIT_VALUE,
-                "Implicit value (NaN) of a vertex that has none" )
             .def_static( "has_implicit_value",
                 &ImplicitStructuralModel::has_implicit_value,
                 pybind11::arg( "implicit_function_value" ),
-                "Return False if the value is NO_IMPLICIT_VALUE" )
+                "Return False if the value is NO_IMPLICIT_VALUE (NaN), the "
+                "implicit value of a vertex that has none" )
             .def( "containing_stratigraphic_unit",
                 &ImplicitStructuralModel::containing_stratigraphic_unit,
                 pybind11::arg( "implicit_function_value" ),
@@ -171,5 +169,9 @@ namespace geode
                 "Return the component (mesh component, collection, fault, "
                 "horizon, fault block or stratigraphic unit) with the given "
                 "uuid; raise an error if the model has none" );
+        // Plain class attribute: a static property getter has an unnamed
+        // argument, which test-py-signatures rejects
+        module.attr( "ImplicitStructuralModel" ).attr( "NO_IMPLICIT_VALUE" ) =
+            ImplicitStructuralModel::NO_IMPLICIT_VALUE;
     }
 } // namespace geode
