@@ -229,7 +229,7 @@ namespace
         output.restart = true;
         output.restart_frequency = 1e6;
         builder.set_output( output );
-        builder.add_source_term( { "injector", "water", 10. } );
+        builder.add_source_term( { "injector", "water", {}, { 10. } } );
         builder.set_solver_option( "geos", "nonlinear/newtonTol", "1e-4" );
         return problem;
     }
@@ -384,7 +384,9 @@ namespace
             problem.source_terms().size() == 1
                 && nth_item( problem.source_terms(), 0 ).well == "injector"
                 && nth_item( problem.source_terms(), 0 ).component == "water"
-                && nth_item( problem.source_terms(), 0 ).rate == 10.,
+                && nth_item( problem.source_terms(), 0 ).times.empty()
+                && nth_item( problem.source_terms(), 0 ).rates
+                       == std::vector< double >{ 10. },
             "[Test] Wrong source term" );
     }
 
@@ -818,19 +820,19 @@ namespace
             "Restart frequency", "restart frequency" );
         check_broken_problem(
             []( auto&, auto& builder ) {
-                builder.add_source_term( { "injector", "brine", 1. } );
+                builder.add_source_term( { "injector", "brine", {}, { 1. } } );
             },
             "unknown component brine", "source component" );
         check_broken_problem(
             []( auto&, auto& builder ) {
-                builder.add_source_term( { "injector", "water", -1. } );
+                builder.add_source_term( { "injector", "water", {}, { -1. } } );
             },
             "Several source terms", "duplicated source term" );
         check_broken_problem(
             []( const auto& problem, auto& builder ) {
                 builder.remove_source_term(
                     nth_id( problem.source_terms(), 0 ) );
-                builder.add_source_term( { "", "water", 1. } );
+                builder.add_source_term( { "", "water", {}, { 1. } } );
             },
             "no well", "source well" );
         check_broken_problem(
@@ -908,7 +910,7 @@ namespace
             "Initial conditions require", "Mechanics initial condition" );
         check_broken_mechanics_problem(
             []( geode::PhysicalProblemBuilder& builder ) {
-                builder.add_source_term( { "injector", "water", 10. } );
+                builder.add_source_term( { "injector", "water", {}, { 10. } } );
             },
             "Source terms require", "Mechanics source term" );
         check_broken_mechanics_problem(
@@ -1407,6 +1409,79 @@ namespace
             "[Test] Heat source ids should be saved" );
     }
 
+    void check_scheduled_source( const geode::PhysicalProblem& problem,
+        const geode::uuid& source_id,
+        std::string_view context )
+    {
+        const auto& source = problem.source_term( source_id );
+        Exception::test(
+            source.well == "producer" && source.component == "oil"
+                && source.times == std::vector< double >{ 0., 30., 40. }
+                && source.rates == std::vector< double >{ 10., 0., 5. },
+            "[Test] Wrong scheduled source term ", context );
+    }
+
+    void test_source_term_schedule_serialization()
+    {
+        auto problem = dead_oil_problem( geode::uuid{}, geode::uuid{} );
+        const auto source_id =
+            geode::PhysicalProblemBuilder{ problem }.add_source_term(
+                { "producer", "oil", { 0., 30., 40. }, { 10., 0., 5. } } );
+        const auto filename = absl::StrCat( "source_schedule.",
+            geode::PhysicalProblem::native_extension_static() );
+        geode::save_physical_problem( problem, filename );
+        const auto reloaded = geode::load_one(
+            geode::load_physical_problem( filename ), filename );
+        check_scheduled_source( reloaded, source_id, "after reload" );
+        check_scheduled_source( reloaded.clone(), source_id, "in a clone" );
+    }
+
+    geode::PhysicalProblem source_term_problem(
+        std::vector< double > times, std::vector< double > rates )
+    {
+        auto problem = thermal_single_phase_problem();
+        geode::PhysicalProblemBuilder{ problem }.add_source_term(
+            { "well", "water", std::move( times ), std::move( rates ) } );
+        return problem;
+    }
+
+    void check_broken_source_term( std::vector< double > times,
+        std::vector< double > rates,
+        std::string_view keyword )
+    {
+        const auto report = definition_report(
+            source_term_problem( std::move( times ), std::move( rates ) ) );
+        const auto* issue = find_issue(
+            report, geode::SIMULATION_ISSUE_SEVERITY::error, keyword );
+        Exception::test( issue != nullptr && report.nb_errors() == 1,
+            "[Test] Source term: exactly one issue containing \"", keyword,
+            "\" expected in: ", report.string() );
+    }
+
+    void test_source_term_checks()
+    {
+        check_no_issue( source_term_problem( {}, { 10. } ) );
+        check_no_issue(
+            source_term_problem( { 0., 30., 40. }, { 10., 0., 5. } ) );
+        // Before the start and after the end of the simulation
+        check_no_issue( source_term_problem( { -5., 1e30 }, { 1., 2. } ) );
+
+        constexpr auto SIZE = "needs one rate, or one rate per time";
+        check_broken_source_term( {}, {}, SIZE );
+        check_broken_source_term( {}, { 1., 2. }, SIZE );
+        check_broken_source_term( { 0., 1. }, { 1. }, SIZE );
+        check_broken_source_term(
+            { 0., 0. }, { 1., 2. }, "times must be strictly increasing" );
+        check_broken_source_term(
+            { 0., std::numeric_limits< double >::infinity() }, { 1., 2. },
+            "times and rates must be finite" );
+        check_broken_source_term( {},
+            { std::numeric_limits< double >::quiet_NaN() },
+            "times and rates must be finite" );
+        check_broken_source_term( { 10. }, { 1. },
+            "the first time must not be after the simulation start" );
+    }
+
     // Items of each kind keep their id and their order when another one is
     // removed
     void test_item_ids()
@@ -1481,9 +1556,9 @@ namespace
 
         const auto first_source = nth_id( problem.source_terms(), 0 );
         const auto second_source =
-            builder.add_source_term( { "producer", "oil", -5. } );
+            builder.add_source_term( { "producer", "oil", {}, { -5. } } );
         const auto third_source =
-            builder.add_source_term( { "producer", "gas", -1. } );
+            builder.add_source_term( { "producer", "gas", {}, { -1. } } );
         builder.remove_source_term( second_source );
         Exception::test(
             problem.source_terms().size() == 2
@@ -1755,6 +1830,8 @@ int main()
         test_ignored_coupling_properties_warning();
         test_unregistered_type();
         test_heat_source_serialization();
+        test_source_term_schedule_serialization();
+        test_source_term_checks();
         test_item_ids();
         test_heat_source_checks();
         test_heat_source_block_region();

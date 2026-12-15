@@ -115,7 +115,7 @@ def dead_oil_problem(model_id, block_id):
     output.restart = True
     output.restart_frequency = 1e6
     builder.set_output(output)
-    builder.add_source_term(simulation.SourceTerm("injector", "water", 10.0))
+    builder.add_source_term(simulation.SourceTerm("injector", "water", [], [10.0]))
     builder.set_solver_option("geos", "nonlinear/newtonTol", "1e-4")
     return problem
 
@@ -572,6 +572,22 @@ def test_heat_sources():
             pass
 
 
+def test_source_term_schedule():
+    source = simulation.SourceTerm(
+        well="injector", component="water", times=[0.0, 30.0], rates=[10.0, 0.0]
+    )
+    if hasattr(source, "rate"):
+        raise ValueError("[Test] SourceTerm.rate is replaced by rates")
+    source.times = [0.0, 30.0, 40.0]
+    source.rates = [10.0, 0.0, 5.0]
+    problem = simulation.PhysicalProblem()
+    source_id = simulation.PhysicalProblemBuilder(problem).add_source_term(source)
+    reloaded = save_and_reload(problem, output_path("source_schedule.og_phpb"))
+    for copy in (problem.source_term(source_id), reloaded.source_term(source_id)):
+        if copy.times != [0.0, 30.0, 40.0] or copy.rates != [10.0, 0.0, 5.0]:
+            raise ValueError("[Test] Wrong SourceTerm schedule")
+
+
 def test_item_ids():
     """Ids stay valid when another item is removed, in every collection"""
     problem = simulation.PhysicalProblem()
@@ -588,7 +604,7 @@ def test_item_ids():
         for pressure in (1e5, 2e5, 3e5)
     ]
     sources = [
-        builder.add_source_term(simulation.SourceTerm(well, "water", 1.0))
+        builder.add_source_term(simulation.SourceTerm(well, "water", [], [1.0]))
         for well in ("a", "b", "c")
     ]
     builder.remove_material(material_id=materials[1])
@@ -618,6 +634,7 @@ def test_item_ids():
 if __name__ == "__main__":
     simulation.OpenGeodeGeosciencesSimulationLibrary.initialize()
     test_heat_sources()
+    test_source_term_schedule()
     test_item_ids()
     test_dead_oil_roundtrip()
     test_single_phase_problem()

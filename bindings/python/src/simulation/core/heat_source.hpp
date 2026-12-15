@@ -70,7 +70,7 @@ namespace geode
             "Times in s, strictly increasing; empty for a constant power" );
         def_readwrite_named( source_class, "powers", &HeatSource::powers,
             "Powers in W: one value if times is empty, otherwise one per "
-            "time, linear between times and held before the first and after "
-            "the last" );
+            "time, linear between times (unlike SourceTerm.rates, which are "
+            "held) and held before the first and after the last" );
     }
 } // namespace geode

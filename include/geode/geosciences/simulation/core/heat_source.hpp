@@ -53,7 +53,8 @@ namespace geode
         /// s, strictly increasing; empty for a constant power
         std::vector< double > times;
         /// W; one value if times is empty, otherwise one per time: linear
-        /// between times, held before the first and after the last
+        /// between times (unlike SourceTerm::rates, which are held), held
+        /// before the first and after the last
         std::vector< double > powers;
 
     private:

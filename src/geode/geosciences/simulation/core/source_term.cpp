@@ -24,6 +24,7 @@
 #include <geode/geosciences/simulation/core/source_term.hpp>
 
 #include <bitsery/traits/string.h>
+#include <bitsery/traits/vector.h>
 
 #include <geode/basic/bitsery_archive.hpp>
 #include <geode/basic/growable.hpp>
@@ -39,7 +40,10 @@ namespace geode
                     local_archive.text1b( source.well, source.well.max_size() );
                     local_archive.text1b(
                         source.component, source.component.max_size() );
-                    local_archive.value8b( source.rate );
+                    local_archive.container8b(
+                        source.times, source.times.max_size() );
+                    local_archive.container8b(
+                        source.rates, source.rates.max_size() );
                 } } } );
     }
 

@@ -24,6 +24,7 @@
 #pragma once
 
 #include <string>
+#include <vector>
 
 #include <geode/geosciences/simulation/common.hpp>
 
@@ -35,9 +36,9 @@ namespace bitsery
 namespace geode
 {
     /*!
-     * Constant rate of one fluid component, spread over the cells perforated
-     * by a well. Wells are located by the simulator exporter, which knows
-     * them by name.
+     * Rates of one fluid component, changing in time, spread over the cells
+     * perforated by a well. Wells are located by the simulator exporter, which
+     * knows them by name.
      */
     struct opengeode_geosciences_simulation_api SourceTerm
     {
@@ -45,9 +46,15 @@ namespace geode
         std::string well;
         /// Name of a component of the problem fluid
         std::string component;
+        /// s, strictly increasing, the first one not after the simulation
+        /// start; empty for a constant rate
+        std::vector< double > times;
         /// kg/s, or mol/s for a mole-based multiphase flow.
         /// Positive injects, negative produces.
-        double rate{ 0 };
+        /// One value if times is empty, otherwise one per time: each rate is
+        /// held until the next time, the last one until the end (unlike
+        /// HeatSource::powers, linear between times)
+        std::vector< double > rates;
 
     private:
         friend class bitsery::Access;

@@ -1160,6 +1160,38 @@ namespace
             static_cast< int >( ( *parameter )->item ) );
     }
 
+    void test_source_term_schedule()
+    {
+        for( const auto& simulation : geode::simulations() )
+        {
+            const auto parameters = default_parameters( simulation );
+            const auto all = flatten( parameters );
+            const auto find = [&all]( std::string_view name ) {
+                const auto found = absl::c_find_if(
+                    all, [name]( const ParameterDescription* candidate ) {
+                        return candidate->name == name;
+                    } );
+                return found == all.end() ? nullptr : *found;
+            };
+            const auto* const times = find( "source_times" );
+            const auto* const rates = find( "source_rates" );
+            if( simulation.flow == SIMULATION_FLOW::none )
+            {
+                Exception::test( times == nullptr && rates == nullptr,
+                    "[Test] No source term without flow" );
+                continue;
+            }
+            Exception::test( times != nullptr && rates != nullptr, "[Test] ",
+                simulation.name, " has source times and rates" );
+            Exception::test( times->is_list && rates->is_list,
+                "[Test] The source times and rates are lists" );
+            Exception::test( !times->mandatory && rates->mandatory,
+                "[Test] Only the source rates are mandatory" );
+            Exception::test(
+                times->unit == "s", "[Test] The source times are in s" );
+        }
+    }
+
     void test_items()
     {
         for( const auto& simulation : geode::simulations() )
@@ -1195,7 +1227,10 @@ namespace
             geode::PARAMETER_ITEM::relative_permeability_table );
         check_item( all, "capillary_pressure_saturations",
             geode::PARAMETER_ITEM::capillary_pressure_table );
-        check_item( all, "source_rate", geode::PARAMETER_ITEM::source_term );
+        for( const auto name : { "source_times", "source_rates" } )
+        {
+            check_item( all, name, geode::PARAMETER_ITEM::source_term );
+        }
         check_item(
             all, "heat_source_powers", geode::PARAMETER_ITEM::heat_source );
         const auto poromechanics_parameters = default_parameters(
@@ -1228,6 +1263,7 @@ int main()
         test_find_parameter();
         test_remove_parameter();
         test_remove_option();
+        test_source_term_schedule();
         test_items();
 
         geode::Logger::info( "TEST SUCCESS" );

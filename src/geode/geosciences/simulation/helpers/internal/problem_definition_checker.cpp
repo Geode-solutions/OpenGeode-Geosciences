@@ -883,15 +883,39 @@ namespace
                     add_issue(
                         subject, "unknown component ", source.component );
                 }
-                if( !FINITE.contains( source.rate ) )
-                {
-                    add_issue( subject, "rate must be finite" );
-                }
+                check_source_term_rates( subject, source );
                 if( !sources.emplace( source.well, source.component ).second )
                 {
                     add_issue( subject, "several source terms of component ",
                         source.component );
                 }
+            }
+        }
+
+        void check_source_term_rates(
+            const std::string& subject, const geode::SourceTerm& source )
+        {
+            const auto expected_size =
+                source.times.empty() ? 1 : source.times.size();
+            if( source.rates.size() != expected_size )
+            {
+                add_issue( subject, "needs one rate, or one rate per time" );
+            }
+            else if( !FINITE.contains_all( source.times )
+                     || !FINITE.contains_all( source.rates ) )
+            {
+                add_issue( subject, "times and rates must be finite" );
+            }
+            else if( !is_strictly_increasing( source.times ) )
+            {
+                add_issue( subject, "times must be strictly increasing" );
+            }
+            else if( !source.times.empty()
+                     && source.times.front() > problem_.schedule().start_time )
+            {
+                add_issue( subject,
+                    "the first time must not be after the simulation start: "
+                    "add the simulation start with a rate of 0" );
             }
         }
 
