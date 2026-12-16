@@ -65,7 +65,7 @@ namespace geode
                 HorizonsStackOutputFactory< dimension > >( filename );
             return output->is_saveable( horizons_stack );
         }
-        catch( ... )
+        catch( const std::exception& )
         {
             return false;
         }

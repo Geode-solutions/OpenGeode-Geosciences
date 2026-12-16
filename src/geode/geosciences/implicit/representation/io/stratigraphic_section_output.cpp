@@ -69,7 +69,7 @@ namespace geode
                 StratigraphicSectionOutputFactory >( filename );
             return output->is_saveable( stratigraphic_section );
         }
-        catch( ... )
+        catch( const std::exception& )
         {
             return false;
         }
