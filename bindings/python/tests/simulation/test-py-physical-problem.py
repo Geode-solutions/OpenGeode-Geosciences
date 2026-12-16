@@ -115,7 +115,7 @@ def dead_oil_problem(model_id, block_id):
     output.restart = True
     output.restart_frequency = 1e6
     builder.set_output(output)
-    builder.add_source_term(simulation.SourceTerm("injector", "water", [], [10.0]))
+    builder.add_source_term(simulation.SourceTerm("injector", "water", [simulation.RateStep(0.0, 10.0)]))
     builder.set_solver_option("geos", "nonlinear/newtonTol", "1e-4")
     return problem
 
@@ -512,20 +512,34 @@ def test_shared_parts_lifetime():
         raise ValueError("[Test] flow should say how to change the flow")
 
 
+def powers_of(source):
+    return [(value.time, value.power) for value in source.powers]
+
+
+def rates_of(source):
+    return [(step.time, step.rate) for step in source.rates]
+
+
 def test_heat_sources():
     block_id = opengeode.uuid()
     source = simulation.HeatSource(
-        name="canister", block=block_id, times=[0.0, 3.15e7], powers=[1837.0, 1545.0]
+        name="canister",
+        block=block_id,
+        powers=[
+            simulation.TimedPower(time=0.0, power=1837.0),
+            simulation.TimedPower(time=3.15e7, power=1545.0),
+        ],
     )
-    if source.block != block_id or source.times != [0.0, 3.15e7]:
+    if source.block != block_id or powers_of(source) != [(0.0, 1837.0), (3.15e7, 1545.0)]:
         raise ValueError("[Test] Wrong HeatSource fields")
     # Vector fields are copies: changing the returned list does not change the
     # source, assigning the field does
-    source.powers.append(1.0)
-    if source.powers != [1837.0, 1545.0]:
+    source.powers.append(simulation.TimedPower(4e7, 1.0))
+    source.powers[0].power = 1.0
+    if powers_of(source) != [(0.0, 1837.0), (3.15e7, 1545.0)]:
         raise ValueError("[Test] HeatSource.powers should be a copy")
-    source.powers = [1000.0, 900.0]
-    if source.powers != [1000.0, 900.0]:
+    source.powers = [simulation.TimedPower(0.0, 1000.0), simulation.TimedPower(1e7, 900.0)]
+    if powers_of(source) != [(0.0, 1000.0), (1e7, 900.0)]:
         raise ValueError("[Test] HeatSource.powers should be assignable")
     source.block = None
     if source.block is not None:
@@ -533,7 +547,7 @@ def test_heat_sources():
     source.block = block_id
     problem = simulation.PhysicalProblem()
     builder = simulation.PhysicalProblemBuilder(problem)
-    point = simulation.HeatSource("probe", None, [], [150.0])
+    point = simulation.HeatSource("probe", None, [simulation.TimedPower(0.0, 150.0)])
     probe_id = builder.add_heat_source(heat_source=point)
     canister_id = builder.add_heat_source(heat_source=source)
     if not isinstance(probe_id, opengeode.uuid) or probe_id == canister_id:
@@ -552,7 +566,7 @@ def test_heat_sources():
     if (
         list(sources) != [probe_id, canister_id]
         or sources[canister_id].block != block_id
-        or sources[canister_id].powers != [1000.0, 900.0]
+        or powers_of(sources[canister_id]) != [(0.0, 1000.0), (1e7, 900.0)]
         or sources[probe_id].block is not None
     ):
         raise ValueError("[Test] Heat sources and their ids should round-trip")
@@ -574,17 +588,26 @@ def test_heat_sources():
 
 def test_source_term_schedule():
     source = simulation.SourceTerm(
-        well="injector", component="water", times=[0.0, 30.0], rates=[10.0, 0.0]
+        well="injector",
+        component="water",
+        rates=[
+            simulation.RateStep(time=0.0, rate=10.0),
+            simulation.RateStep(time=30.0, rate=0.0),
+        ],
     )
     if hasattr(source, "rate"):
         raise ValueError("[Test] SourceTerm.rate is replaced by rates")
-    source.times = [0.0, 30.0, 40.0]
-    source.rates = [10.0, 0.0, 5.0]
+    # Vector fields are copies, as for HeatSource.powers
+    source.rates.append(simulation.RateStep(40.0, 5.0))
+    source.rates[0].rate = 1.0
+    if rates_of(source) != [(0.0, 10.0), (30.0, 0.0)]:
+        raise ValueError("[Test] SourceTerm.rates should be a copy")
+    source.rates = source.rates + [simulation.RateStep(40.0, 5.0)]
     problem = simulation.PhysicalProblem()
     source_id = simulation.PhysicalProblemBuilder(problem).add_source_term(source)
     reloaded = save_and_reload(problem, output_path("source_schedule.og_phpb"))
     for copy in (problem.source_term(source_id), reloaded.source_term(source_id)):
-        if copy.times != [0.0, 30.0, 40.0] or copy.rates != [10.0, 0.0, 5.0]:
+        if rates_of(copy) != [(0.0, 10.0), (30.0, 0.0), (40.0, 5.0)]:
             raise ValueError("[Test] Wrong SourceTerm schedule")
 
 
@@ -604,7 +627,7 @@ def test_item_ids():
         for pressure in (1e5, 2e5, 3e5)
     ]
     sources = [
-        builder.add_source_term(simulation.SourceTerm(well, "water", [], [1.0]))
+        builder.add_source_term(simulation.SourceTerm(well, "water", [simulation.RateStep(0.0, 1.0)]))
         for well in ("a", "b", "c")
     ]
     builder.remove_material(material_id=materials[1])

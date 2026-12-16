@@ -1185,8 +1185,8 @@ namespace
                 simulation.name, " has source times and rates" );
             Exception::test( times->is_list && rates->is_list,
                 "[Test] The source times and rates are lists" );
-            Exception::test( !times->mandatory && rates->mandatory,
-                "[Test] Only the source rates are mandatory" );
+            Exception::test( times->mandatory && rates->mandatory,
+                "[Test] The source times and rates are mandatory" );
             Exception::test(
                 times->unit == "s", "[Test] The source times are in s" );
         }

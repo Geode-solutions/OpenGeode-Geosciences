@@ -33,6 +33,17 @@
 namespace geode
 {
     template < typename Archive >
+    void TimedPower::serialize( Archive& archive )
+    {
+        archive.ext(
+            *this, Growable< Archive, TimedPower >{
+                       { []( Archive& local_archive, TimedPower& timed_power ) {
+                           local_archive.value8b( timed_power.time );
+                           local_archive.value8b( timed_power.power );
+                       } } } );
+    }
+
+    template < typename Archive >
     void HeatSource::serialize( Archive& archive )
     {
         archive.ext( *this,
@@ -44,13 +55,16 @@ namespace geode
                         []( Archive& block_archive, uuid& block_id ) {
                             block_archive.object( block_id );
                         } );
-                    local_archive.container8b(
-                        source.times, source.times.max_size() );
-                    local_archive.container8b(
-                        source.powers, source.powers.max_size() );
+                    local_archive.container( source.powers,
+                        source.powers.max_size(),
+                        []( Archive& power_archive, TimedPower& timed_power ) {
+                            power_archive.object( timed_power );
+                        } );
                 } } } );
     }
 
+    SERIALIZE_BITSERY_ARCHIVE(
+        opengeode_geosciences_simulation_api, TimedPower );
     SERIALIZE_BITSERY_ARCHIVE(
         opengeode_geosciences_simulation_api, HeatSource );
 } // namespace geode

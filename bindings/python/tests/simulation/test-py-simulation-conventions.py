@@ -119,11 +119,17 @@ def test_evaluable_representations():
             start_time=0.0, end_time=10.0, initial_time_step=1.0, max_time_step=2.0
         ),
         simulation.SourceTerm(
-            well="W1", component="oil", times=[0.0, 30.0], rates=[-1.5, 0.0]
+            well="W1",
+            component="oil",
+            rates=[simulation.RateStep(0.0, -1.5), simulation.RateStep(30.0, 0.0)],
         ),
-        simulation.HeatSource(name="canister", block=None, times=[], powers=[150.0]),
         simulation.HeatSource(
-            name="decay", block=None, times=[0.0, 1e7], powers=[1837.0, 1545.0]
+            name="canister", block=None, powers=[simulation.TimedPower(0.0, 150.0)]
+        ),
+        simulation.HeatSource(
+            name="decay",
+            block=None,
+            powers=[simulation.TimedPower(0.0, 1837.0), simulation.TimedPower(1e7, 1545.0)],
         ),
         simulation.ThermalParameters(reference_temperature=300.0),
         simulation.SaturationTable(saturations=[0.0, 1.0], values=[0.0, 0.5]),
@@ -138,12 +144,14 @@ def test_evaluable_representations():
     )
     check(
         repr(values[4])
-        == "SourceTerm(well='W1', component='oil', times=[0.0, 30.0], rates=[-1.5, 0.0])",
+        == "SourceTerm(well='W1', component='oil', "
+        "rates=[RateStep(time=0.0, rate=-1.5), RateStep(time=30.0, rate=0.0)])",
         repr(values[4]),
     )
     check(
         repr(values[5])
-        == "HeatSource(name='canister', block=None, times=[], powers=[150.0])",
+        == "HeatSource(name='canister', block=None, "
+        "powers=[TimedPower(time=0.0, power=150.0)])",
         repr(values[5]),
     )
     check(
@@ -228,7 +236,7 @@ def test_builder_arguments_and_indices():
     check(problem.solver_options().get("geos", "b") is None, "missing option")
     material_id = builder.add_material(material=simulation.Material())
     builder.set_material(material_id=material_id, material=simulation.Material())
-    source_id = builder.add_source_term(source_term=simulation.SourceTerm("w", "water", [], [1.0]))
+    source_id = builder.add_source_term(source_term=simulation.SourceTerm("w", "water", [simulation.RateStep(0.0, 1.0)]))
     condition_id = builder.add_initial_condition(
         initial_condition=simulation.UniformInitialCondition([], 1e5)
     )

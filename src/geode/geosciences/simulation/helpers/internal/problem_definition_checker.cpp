@@ -79,6 +79,16 @@ namespace
                       == values.end();
     }
 
+    template < typename TimedValue >
+    bool has_strictly_increasing_times(
+        const std::vector< TimedValue >& values )
+    {
+        return absl::c_adjacent_find( values, []( const TimedValue& previous,
+                                                  const TimedValue& next ) {
+            return next.time <= previous.time;
+        } ) == values.end();
+    }
+
     bool are_in_range(
         absl::Span< const double > values, double min, double max )
     {
@@ -895,23 +905,24 @@ namespace
         void check_source_term_rates(
             const std::string& subject, const geode::SourceTerm& source )
         {
-            const auto expected_size =
-                source.times.empty() ? 1 : source.times.size();
-            if( source.rates.size() != expected_size )
+            if( source.rates.empty() )
             {
-                add_issue( subject, "needs one rate, or one rate per time" );
+                add_issue( subject, "needs at least one rate" );
             }
-            else if( !FINITE.contains_all( source.times )
-                     || !FINITE.contains_all( source.rates ) )
+            else if( absl::c_any_of(
+                         source.rates, []( const geode::RateStep& step ) {
+                             return !FINITE.contains( step.time )
+                                    || !FINITE.contains( step.rate );
+                         } ) )
             {
                 add_issue( subject, "times and rates must be finite" );
             }
-            else if( !is_strictly_increasing( source.times ) )
+            else if( !has_strictly_increasing_times( source.rates ) )
             {
                 add_issue( subject, "times must be strictly increasing" );
             }
-            else if( !source.times.empty()
-                     && source.times.front() > problem_.schedule().start_time )
+            else if( source.rates.front().time
+                     > problem_.schedule().start_time )
             {
                 add_issue( subject,
                     "the first time must not be after the simulation start: "
@@ -946,18 +957,19 @@ namespace
         {
             const auto subject =
                 absl::StrCat( "Heat source \"", source.name, "\"" );
-            const auto expected_size =
-                source.times.empty() ? 1 : source.times.size();
-            if( source.powers.size() != expected_size )
+            if( source.powers.empty() )
             {
-                add_issue( subject, "needs one power, or one power per time" );
+                add_issue( subject, "needs at least one power" );
             }
-            if( !FINITE.contains_all( source.times )
-                || !FINITE.contains_all( source.powers ) )
+            else if( absl::c_any_of( source.powers,
+                         []( const geode::TimedPower& timed_power ) {
+                             return !FINITE.contains( timed_power.time )
+                                    || !FINITE.contains( timed_power.power );
+                         } ) )
             {
                 add_issue( subject, "times and powers must be finite" );
             }
-            else if( !is_strictly_increasing( source.times ) )
+            else if( !has_strictly_increasing_times( source.powers ) )
             {
                 add_issue( subject, "times must be strictly increasing" );
             }

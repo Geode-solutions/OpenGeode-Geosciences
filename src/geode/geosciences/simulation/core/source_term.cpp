@@ -32,6 +32,16 @@
 namespace geode
 {
     template < typename Archive >
+    void RateStep::serialize( Archive& archive )
+    {
+        archive.ext( *this, Growable< Archive, RateStep >{
+                                { []( Archive& local_archive, RateStep& step ) {
+                                    local_archive.value8b( step.time );
+                                    local_archive.value8b( step.rate );
+                                } } } );
+    }
+
+    template < typename Archive >
     void SourceTerm::serialize( Archive& archive )
     {
         archive.ext( *this,
@@ -40,13 +50,15 @@ namespace geode
                     local_archive.text1b( source.well, source.well.max_size() );
                     local_archive.text1b(
                         source.component, source.component.max_size() );
-                    local_archive.container8b(
-                        source.times, source.times.max_size() );
-                    local_archive.container8b(
-                        source.rates, source.rates.max_size() );
+                    local_archive.container( source.rates,
+                        source.rates.max_size(),
+                        []( Archive& rate_archive, RateStep& step ) {
+                            rate_archive.object( step );
+                        } );
                 } } } );
     }
 
+    SERIALIZE_BITSERY_ARCHIVE( opengeode_geosciences_simulation_api, RateStep );
     SERIALIZE_BITSERY_ARCHIVE(
         opengeode_geosciences_simulation_api, SourceTerm );
 } // namespace geode
