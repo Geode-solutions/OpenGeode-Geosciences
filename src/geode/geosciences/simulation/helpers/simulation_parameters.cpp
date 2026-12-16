@@ -1152,28 +1152,33 @@ namespace
 
 namespace geode
 {
-    std::vector< ParameterDescription > SimulatorDescription::parameters(
-        const SimulationDescription& simulation ) const
+    namespace detail
     {
-        Parameters parameters;
-        if( has_flow( simulation ) )
+        // Default body of Simulator< Model >::parameters, defined and
+        // instantiated in simulator.cpp with the class
+        std::vector< ParameterDescription > default_simulator_parameters(
+            const SimulationDescription& simulation )
         {
-            add_flow_parameters( simulation, parameters );
+            Parameters parameters;
+            if( has_flow( simulation ) )
+            {
+                add_flow_parameters( simulation, parameters );
+            }
+            add_physics_parameters( simulation, parameters );
+            add_property_parameters(
+                simulation, SIMULATION_ELEMENT_TYPE::polyhedron, parameters );
+            add_property_parameters(
+                simulation, SIMULATION_ELEMENT_TYPE::polygon, parameters );
+            if( has_flow( simulation ) )
+            {
+                add_source_term_parameters( simulation, parameters );
+            }
+            if( simulation.thermal )
+            {
+                add_heat_source_parameters( parameters );
+            }
+            add_time_parameters( parameters );
+            return parameters;
         }
-        add_physics_parameters( simulation, parameters );
-        add_property_parameters(
-            simulation, SIMULATION_ELEMENT_TYPE::polyhedron, parameters );
-        add_property_parameters(
-            simulation, SIMULATION_ELEMENT_TYPE::polygon, parameters );
-        if( has_flow( simulation ) )
-        {
-            add_source_term_parameters( simulation, parameters );
-        }
-        if( simulation.thermal )
-        {
-            add_heat_source_parameters( parameters );
-        }
-        add_time_parameters( parameters );
-        return parameters;
-    }
+    } // namespace detail
 } // namespace geode

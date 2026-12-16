@@ -45,3 +45,12 @@ add_geode_test(
         OpenGeode::basic
         ${PROJECT_NAME}::simulation
 )
+
+add_geode_test(
+    SOURCE "test-simulator.cpp"
+    DEPENDENCIES
+        OpenGeode::basic
+        OpenGeode::model
+        ${PROJECT_NAME}::explicit
+        ${PROJECT_NAME}::simulation
+)

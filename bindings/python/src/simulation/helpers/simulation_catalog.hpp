@@ -166,8 +166,8 @@ namespace geode
                 "with the parameters that only matter when it is selected" );
             pybind11::class_< ParameterDescription > parameter_class( module,
                 "ParameterDescription",
-                "A value to fill for a simulation (read-only), given by "
-                "simulation_parameters()" );
+                "A value to fill for a simulation (read-only), given by the "
+                "parameters of a simulator" );
             option_class
                 .def(
                     "__repr__",
@@ -275,17 +275,5 @@ namespace geode
             "and solid mechanics. None without flow nor solid mechanics, with "
             "a flow model without fluid, or with thermal parameters without "
             "flow" );
-        module.def( "simulators", &simulators,
-            pybind11::arg( "simulation_name" ),
-            "Return the sorted keys of the simulators supporting the "
-            "simulation, registered by the simulator libraries (none with "
-            "OpenGeode-Geosciences alone); raise an OpenGeodeDataError if no "
-            "simulation has this name" );
-        module.def( "simulation_parameters", &simulation_parameters,
-            pybind11::arg( "simulator" ), pybind11::arg( "simulation_name" ),
-            "Return the ParameterDescriptions of the simulation for the "
-            "simulator registered with this key (see simulators); raise an "
-            "OpenGeodeDataError on an unknown simulator or simulation, or if "
-            "the simulator does not support the simulation" );
     }
 } // namespace geode

@@ -60,8 +60,8 @@ PYBIND11_MODULE( opengeode_geosciences_py_simulation, module )
         "loading and saving it (load_physical_problem...), the checks "
         "that a simulator can simulate it on a model (SimulationChecker, "
         "SimulationReport) and the catalogue of the simulations and of the "
-        "parameters each simulator reads (simulations, simulation_of, "
-        "simulators, simulation_parameters). Call "
+        "parameters they read (simulations, simulation_description, "
+        "simulation_of, ParameterDescription). Call "
         "OpenGeodeGeosciencesSimulationLibrary.initialize() before using the "
         "module.";
     geode::import_binding_dependency( module, "opengeode" );
