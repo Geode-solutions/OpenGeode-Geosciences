@@ -26,6 +26,7 @@ add_geode_python_binding(
         "builder/physical_problem_builder.hpp"
         "core/flow_model.hpp"
         "core/fluid.hpp"
+        "core/heat_source.hpp"
         "core/initial_condition.hpp"
         "core/material.hpp"
         "core/physical_problem.hpp"
@@ -36,9 +37,10 @@ add_geode_python_binding(
         "core/source_term.hpp"
         "core/thermal_parameters.hpp"
         "helpers/simulation_catalog.hpp"
-        "helpers/simulation_checker.hpp"
         "helpers/simulation_report.hpp"
+        "helpers/simulator.hpp"
         "io/physical_problem.hpp"
     DEPENDENCIES
+        ${PROJECT_NAME}::explicit
         ${PROJECT_NAME}::simulation
 )

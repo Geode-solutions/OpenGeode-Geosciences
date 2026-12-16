@@ -44,8 +44,8 @@
 #include "builder/physical_problem_builder.hpp"
 
 #include "helpers/simulation_catalog.hpp"
-#include "helpers/simulation_checker.hpp"
 #include "helpers/simulation_report.hpp"
+#include "helpers/simulator.hpp"
 
 #include "io/physical_problem.hpp"
 
@@ -57,14 +57,20 @@ PYBIND11_MODULE( opengeode_geosciences_py_simulation, module )
         "poromechanics simulation on a model (fluid, flow, materials, "
         "initial conditions, source terms, schedule, outputs, solver "
         "options), its builder (PhysicalProblemBuilder), the functions "
-        "loading and saving it (load_physical_problem...), the checks "
-        "that a simulator can simulate it on a model (SimulationChecker, "
-        "SimulationReport) and the catalogue of the simulations and of the "
-        "parameters they read (simulations, simulation_description, "
-        "simulation_of, ParameterDescription). Call "
+        "loading and saving it (load_physical_problem...), the catalogue of "
+        "the simulations and of the parameters they read (simulations, "
+        "simulation_description, simulation_of, ParameterDescription) and "
+        "the interface of the simulators (BRepSimulator, "
+        "StructuralModelSimulator: supported simulations, parameters and "
+        "the check that a simulator can run a problem on a model, giving a "
+        "SimulationReport), whose implementations come with the simulator "
+        "libraries. Imports the explicit extension module "
+        "(opengeode_geosciences_py_explicit). Call "
         "OpenGeodeGeosciencesSimulationLibrary.initialize() before using the "
         "module.";
     geode::import_binding_dependency( module, "opengeode" );
+    geode::import_binding_dependency(
+        module, "opengeode_geosciences_py_explicit" );
     pybind11::class_< geode::OpenGeodeGeosciencesSimulationLibrary >( module,
         "OpenGeodeGeosciencesSimulationLibrary",
         "Initialization of the simulation module" )
@@ -89,8 +95,8 @@ PYBIND11_MODULE( opengeode_geosciences_py_simulation, module )
     geode::define_physical_problem_builder( module );
 
     geode::define_simulation_report( module );
-    geode::define_simulation_checker( module );
     geode::define_simulation_catalog( module );
+    geode::define_simulator( module );
 
     geode::define_physical_problem_io( module );
     geode::document_missing_constructors( module );

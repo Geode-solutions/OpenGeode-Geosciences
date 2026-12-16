@@ -19,8 +19,8 @@
 # SOFTWARE.
 
 """The simulation catalogue: the simulations a PhysicalProblem can describe,
-the simulation of a problem, and the simulators and parameters registered by
-the simulator libraries (none with OpenGeode-Geosciences alone)."""
+the simulation of a problem and the descriptions of their parameters (given
+by the simulators, see test-py-simulator.py)."""
 
 import geode_test_env
 

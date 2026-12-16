@@ -87,12 +87,14 @@ def check_docstrings(documentation):
         library.initialize()
 
 
-def check_implicit_imports():
-    """The claims of the implicit module docstring about what it imports"""
+def check_explicit_imports(name):
+    """The claims of the implicit and simulation module docstrings about what
+    they import"""
+    import importlib
     import subprocess
 
     script = (
-        "import sys, geode_test_env, implicit; "
+        f"import sys, geode_test_env, {name}; "
         "print('opengeode_geosciences_py_explicit' in sys.modules, "
         "'explicit' in sys.modules)"
     )
@@ -101,16 +103,15 @@ def check_implicit_imports():
     )
     check(
         result.stdout.split() == ["True", "False"],
-        "implicit should import the explicit extension module only: "
+        f"{name} should import the explicit extension module only: "
         + result.stdout
         + result.stderr,
     )
-    import implicit
-
+    module = importlib.import_module(name)
     check(
-        "explicit extension module" in implicit.__doc__
-        and "only imported with the package" in implicit.__doc__,
-        "Wrong implicit imports docstring: " + implicit.__doc__,
+        "explicit extension module" in module.__doc__
+        and "only imported with the package" in module.__doc__,
+        f"Wrong {name} imports docstring: " + module.__doc__,
     )
 
 
@@ -134,5 +135,6 @@ if __name__ == "__main__":
         documentation = file.read()
     run_examples(documentation)
     check_docstrings(documentation)
-    check_implicit_imports()
+    check_explicit_imports("implicit")
+    check_explicit_imports("simulation")
     check_wheel_init(documentation, sys.argv[2])
