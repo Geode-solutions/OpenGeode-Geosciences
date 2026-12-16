@@ -22,6 +22,8 @@
 converting them: static methods, hash and repr of the infos, checked
 arguments and keyword arguments."""
 
+import math
+
 import geode_test_env
 
 import opengeode
@@ -321,6 +323,160 @@ def test_model_helpers():
     )
 
 
+# Wire trajectory in Lambert I: vertex k at (k, k, k), so at the abscissa
+# (native 1D coordinate) k * sqrt(3)
+TRAJECTORY = [opengeode.Point3D([float(k)] * 3) for k in range(4)]
+# TRAJECTORY converted to Lambert II
+LAMBERT2_TRAJECTORY = [
+    opengeode.Point3D([4273.64251995017, 1302920.55457198, 0]),
+    opengeode.Point3D([4274.63159306906, 1302921.55102308, 1]),
+    opengeode.Point3D([4275.62066620018, 1302922.54747419, 2]),
+    opengeode.Point3D([4276.60973934352, 1302923.5439253, 3]),
+]
+
+
+def trajectory_index(mesh, vertex):
+    return round(mesh.point(vertex).value(0) / math.sqrt(3))
+
+
+def build_well():
+    """A Well whose Corners and Lines have the 3D CRS position_3D, plus a
+    Line without 3D CRS, which the helpers skip"""
+    curve = opengeode.EdgedCurve3D.create()
+    curve_builder = opengeode.EdgedCurveBuilder3D.create(curve)
+    for point in TRAJECTORY:
+        curve_builder.create_point(point)
+    for vertex in range(len(TRAJECTORY) - 1):
+        curve_builder.create_edge_with_vertices(vertex, vertex + 1)
+    well = geosciences.Well(wire=opengeode.convert_curve_into_wire(curve, [2]))
+    builder = geosciences.WellBuilder(well)
+    skipped = builder.add_line()
+    skipped_builder = builder.line_mesh_builder(well.line(skipped))
+    skipped_builder.create_point(opengeode.Point1D([0.0]))
+    skipped_builder.create_point(opengeode.Point1D([math.sqrt(3)]))
+    skipped_builder.create_edge_with_vertices(0, 1)
+    return well, builder, skipped
+
+
+def wire_meshes(wire):
+    return [corner.mesh() for corner in wire.corners()] + [
+        line.mesh() for line in wire.lines()
+    ]
+
+
+def native_state(wire):
+    """Native 1D coordinates and 1D CRS of every Corner and Line mesh"""
+    state = []
+    for mesh in wire_meshes(wire):
+        manager = mesh.main_coordinate_reference_system_manager()
+        state.append(
+            (
+                [mesh.point(vertex).value(0) for vertex in range(mesh.nb_vertices())],
+                manager.active_coordinate_reference_system_name(),
+                manager.nb_coordinate_reference_systems(),
+            )
+        )
+    return state
+
+
+def check_wire_crs(well, skipped, crs_name, crs_info, positions, context):
+    meshes = [corner.mesh() for corner in well.corners()] + [
+        line.mesh()
+        for line in well.lines()
+        if line.id().string() != skipped.string()
+    ]
+    for mesh in meshes:
+        manager = mesh.coordinate_reference_system_manager3D()
+        check(
+            manager.active_coordinate_reference_system_name() == crs_name,
+            f"{context}: active 3D CRS name",
+        )
+        crs = manager.active_coordinate_reference_system()
+        check(crs.info() == crs_info, f"{context}: info of the 3D CRS")
+        for vertex in range(mesh.nb_vertices()):
+            check(
+                crs.point(vertex).inexact_equal(
+                    positions[trajectory_index(mesh, vertex)]
+                ),
+                f"{context}: 3D point {crs.point(vertex)}",
+            )
+    # 3 Corners and 2 Lines built by convert_curve_into_wire
+    check(len(meshes) == 5, f"{context}: {len(meshes)} components checked")
+    check(
+        well.line(skipped).mesh().coordinate_reference_system_manager3D()
+        .nb_coordinate_reference_systems()
+        == 0,
+        f"{context}: the Line without 3D CRS should be skipped",
+    )
+
+
+def test_wire_helpers():
+    well, builder, skipped = build_well()
+    state = native_state(well)
+    geosciences.assign_wire_geographic_coordinate_system_info(
+        wire=well, builder=builder, crs_name="lambert1", info=info(LAMBERT1)
+    )
+    check_wire_crs(
+        well, skipped, "lambert1", info(LAMBERT1), TRAJECTORY, "Well assignment"
+    )
+    check(native_state(well) == state, "assign keeps the native 1D state")
+    geosciences.convert_wire_coordinate_reference_system(
+        wire=well, builder=builder, crs_name="lambert2", info=info(LAMBERT2)
+    )
+    check_wire_crs(
+        well,
+        skipped,
+        "lambert2",
+        info(LAMBERT2),
+        LAMBERT2_TRAJECTORY,
+        "Well conversion",
+    )
+    check(native_state(well) == state, "convert keeps the native 1D state")
+    check_raises(
+        lambda: geosciences.convert_wire_coordinate_reference_system(
+            well, builder, "lambert2", info(WGS84)
+        ),
+        opengeode.OpenGeodeDataError,
+        "convert a Well with an existing CRS name",
+    )
+
+
+def test_wire_helpers_without_3d_crs():
+    well = geosciences.Well()
+    builder = geosciences.WellBuilder(well)
+    builder.corner_mesh_builder(well.corner(builder.add_corner())).create_point(
+        opengeode.Point1D([0.0])
+    )
+    line = well.line(builder.add_line())
+    line_builder = builder.line_mesh_builder(line)
+    line_builder.create_point(opengeode.Point1D([0.0]))
+    line_builder.create_point(opengeode.Point1D([1.0]))
+    line_builder.create_edge_with_vertices(0, 1)
+    state = native_state(well)
+    check_raises(
+        lambda: geosciences.assign_wire_geographic_coordinate_system_info(
+            well, builder, "lambert1", info(LAMBERT1)
+        ),
+        opengeode.OpenGeodeDataError,
+        "assign on a Well without 3D CRS",
+    )
+    check_raises(
+        lambda: geosciences.convert_wire_coordinate_reference_system(
+            well, builder, "lambert2", info(LAMBERT2)
+        ),
+        opengeode.OpenGeodeDataError,
+        "convert on a Well without 3D CRS",
+    )
+    for mesh in wire_meshes(well):
+        check(
+            mesh.coordinate_reference_system_manager3D()
+            .nb_coordinate_reference_systems()
+            == 0,
+            "no 3D CRS is added on a Well without 3D CRS",
+        )
+    check(native_state(well) == state, "the failed calls keep the native 1D state")
+
+
 if __name__ == "__main__":
     geosciences.OpenGeodeGeosciencesExplicitLibrary.initialize()
     test_info_value_semantics()
@@ -332,3 +488,5 @@ if __name__ == "__main__":
     test_other_meshes_helpers_exist()
     test_grid_helpers_keyword_arguments()
     test_model_helpers()
+    test_wire_helpers()
+    test_wire_helpers_without_3d_crs()
