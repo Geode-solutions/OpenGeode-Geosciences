@@ -26,6 +26,7 @@ add_geode_library(
         "geometry/dip_and_azimuth.cpp"
         "geometry/geographic_coordinate_system.cpp"
         "geometry/geographic_coordinate_system_helper.cpp"
+        "geometry/internal/geographic_coordinate_system_bounds.cpp"
         "mixin/builder/faults_builder.cpp"
         "mixin/builder/fault_blocks_builder.cpp"
         "mixin/builder/horizons_builder.cpp"
@@ -101,10 +102,13 @@ add_geode_library(
         "representation/io/geode/geode_structural_model_output.hpp"
         "representation/io/geode/geode_well_input.hpp"
         "representation/io/geode/geode_well_output.hpp"
+    INTERNAL_HEADERS
+        "geometry/internal/geographic_coordinate_system_bounds.hpp"
     PUBLIC_DEPENDENCIES
         OpenGeode::basic
         OpenGeode::model
     PRIVATE_DEPENDENCIES
         Async++
+        PROJ::proj
         GDAL::GDAL
 )
