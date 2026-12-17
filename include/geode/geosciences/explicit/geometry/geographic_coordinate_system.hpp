@@ -37,6 +37,8 @@
 
 namespace geode
 {
+    FORWARD_DECLARATION_DIMENSION_CLASS( BoundingBox );
+    ALIAS_2D( BoundingBox );
     class AttributeManager;
 } // namespace geode
 
@@ -63,6 +65,29 @@ namespace geode
          */
         [[nodiscard]] static absl::FixedArray< GeographicCoordinateSystemInfo >
             geographic_coordinate_systems();
+
+        /*!
+         * Return the coordinate systems whose area of use fits all the given
+         * extents, smallest area of use first. Each extent is expressed in
+         * the coordinates and unit of each candidate system: easting and
+         * northing in the system's own linear unit (metres, US survey
+         * feet...) for a projected system, longitude and latitude in the
+         * system's own angular unit (usually degrees) and from its own prime
+         * meridian for a geographic one, longitudes being expected in
+         * [-180, 180) degrees.
+         * A system fits when each extent overlaps, even partially, its area
+         * of use expressed in its own coordinates. These areas ignore datum
+         * shifts (a few hundred meters at most). Deprecated coordinate
+         * systems are left out (they remain in
+         * geographic_coordinate_systems()). Vertical, geocentric and other
+         * planet coordinate systems never fit. An empty list of extents gives
+         * an empty result.
+         * The areas of use are computed once per process, by the first call
+         * (a few seconds).
+         */
+        [[nodiscard]] static std::vector< GeographicCoordinateSystemInfo >
+            fitting_geographic_coordinate_systems(
+                absl::Span< const BoundingBox2D > extents );
 
         [[nodiscard]] std::string authority_code() const
         {

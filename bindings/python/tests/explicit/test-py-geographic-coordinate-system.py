@@ -25,6 +25,33 @@ import geode_test_env
 import opengeode
 import opengeode_geosciences_py_explicit as geosciences
 
+
+def extent_around(x, y, size):
+    extent = opengeode.BoundingBox2D()
+    extent.add_point(opengeode.Point2D([x - size, y - size]))
+    extent.add_point(opengeode.Point2D([x + size, y + size]))
+    return extent
+
+
+def test_fitting_geographic_coordinate_systems():
+    # NZTM (EPSG:2193) extent, GIS order: easting, northing
+    nz_extent = extent_around(1750000, 5880000, 1000)
+    infos = geosciences.GeographicCoordinateSystemInfo.fitting_geographic_coordinate_systems(
+        extents=[nz_extent]
+    )
+    codes = [info.authority_code() for info in infos]
+    if "EPSG:2193" not in codes:
+        raise ValueError("[Test] NZTM extent should fit EPSG:2193")
+    if "EPSG:2154" in codes:
+        raise ValueError("[Test] NZTM extent should not fit EPSG:2154")
+    if "EPSG:4326" in codes:
+        raise ValueError("[Test] NZTM extent should not fit EPSG:4326")
+    if geosciences.GeographicCoordinateSystemInfo.fitting_geographic_coordinate_systems(
+        []
+    ):
+        raise ValueError("[Test] No extent should fit no CRS")
+
+
 if __name__ == "__main__":
     geosciences.OpenGeodeGeosciencesExplicitLibrary.initialize()
 
@@ -58,6 +85,8 @@ if __name__ == "__main__":
     wgs84 = geosciences.GeographicCoordinateSystemInfo.from_authority_code("4326")
     if wgs84.authority_code() != "EPSG:4326" or wgs84.name != "WGS 84":
         raise ValueError("[Test] Wrong info from authority code")
+
+    test_fitting_geographic_coordinate_systems()
 
     grid = opengeode.LightRegularGrid2D(
         opengeode.Point2D([600000, 2400000]), [4, 3], [1000.0, 2000.0]

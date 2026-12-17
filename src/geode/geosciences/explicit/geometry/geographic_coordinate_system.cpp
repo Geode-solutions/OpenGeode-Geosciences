@@ -33,9 +33,12 @@
 #include <geode/basic/logger.hpp>
 #include <geode/basic/pimpl_impl.hpp>
 
+#include <geode/geometry/bounding_box.hpp>
 #include <geode/geometry/point.hpp>
 
 #include <geode/mesh/core/internal/points_impl.hpp>
+
+#include <geode/geosciences/explicit/geometry/internal/geographic_coordinate_system_bounds.hpp>
 
 namespace geode
 {
@@ -91,6 +94,33 @@ namespace geode
                 gdal_crs->pszName };
         }
         OSRDestroyCRSInfoList( gdal_list );
+        return infos;
+    }
+
+    std::vector< GeographicCoordinateSystemInfo >
+        GeographicCoordinateSystemInfo::fitting_geographic_coordinate_systems(
+            absl::Span< const BoundingBox2D > extents )
+    {
+        std::vector< GeographicCoordinateSystemInfo > infos;
+        if( extents.empty() )
+        {
+            return infos;
+        }
+        for( const auto& bounds :
+            internal::geographic_coordinate_system_bounds() )
+        {
+            const auto fits = absl::c_all_of(
+                extents, [&bounds]( const BoundingBox2D& extent ) {
+                    return absl::c_any_of(
+                        bounds.boxes, [&extent]( const BoundingBox2D& box ) {
+                            return box.intersects( extent );
+                        } );
+                } );
+            if( fits )
+            {
+                infos.push_back( bounds.info );
+            }
+        }
         return infos;
     }
 

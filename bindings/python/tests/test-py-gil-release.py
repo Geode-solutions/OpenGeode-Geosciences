@@ -118,6 +118,19 @@ def check_crs():
         explicit.GeographicCoordinateSystemInfo.geographic_coordinate_systems,
     )
     check(len(infos) > 1000, "geographic_coordinate_systems result")
+    nz_extent = opengeode.BoundingBox2D()
+    nz_extent.add_point(opengeode.Point2D([1749000.0, 5879000.0]))
+    nz_extent.add_point(opengeode.Point2D([1751000.0, 5881000.0]))
+    fitting = assert_gil_released(
+        "GeographicCoordinateSystemInfo.fitting_geographic_coordinate_systems",
+        lambda: explicit.GeographicCoordinateSystemInfo.fitting_geographic_coordinate_systems(
+            [nz_extent]
+        ),
+    )
+    check(
+        any(info.authority_code() == "EPSG:2193" for info in fitting),
+        "fitting_geographic_coordinate_systems result",
+    )
 
 
 def check_crs_helpers():
