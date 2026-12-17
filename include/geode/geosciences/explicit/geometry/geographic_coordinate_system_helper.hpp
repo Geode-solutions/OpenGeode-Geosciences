@@ -41,6 +41,8 @@ namespace geode
     class BRepBuilder;
     class Section;
     class SectionBuilder;
+    class Wire;
+    class WireBuilder;
 } // namespace geode
 
 namespace geode
@@ -86,6 +88,25 @@ namespace geode
             std::string_view crs_name,
             const GeographicCoordinateSystemInfo& info );
 
+    /*!
+     * Replace the active 3D CRS of each Corner and Line mesh of the Wire by a
+     * geographic one with the same coordinates. Only the CRS of the 3D
+     * manager (coordinate_reference_system_manager3D) is changed: the native
+     * 1D coordinates and the 1D CRS are left unchanged. Components without an
+     * active 3D CRS are skipped. A Well is also a Wire.
+     * @param[in] crs_name Name of the active 3D CRS of the components, or a
+     * name unused by their 3D CRSs.
+     * @exception OpenGeodeException if no Corner or Line has an active 3D
+     * CRS, if the active 3D CRS of a component is not stored in an
+     * attribute, or if another 3D CRS already has the name crs_name.
+     * Nothing is changed then.
+     */
+    void opengeode_geosciences_explicit_api
+        assign_wire_geographic_coordinate_system_info( const Wire& wire,
+            WireBuilder& builder,
+            std::string_view crs_name,
+            const GeographicCoordinateSystemInfo& info );
+
     template < index_t dimension >
     void convert_edged_curve_coordinate_reference_system(
         const EdgedCurve< dimension >& mesh,
@@ -123,6 +144,21 @@ namespace geode
     void opengeode_geosciences_explicit_api
         convert_section_coordinate_reference_system( const Section& section,
             SectionBuilder& builder,
+            std::string_view crs_name,
+            const GeographicCoordinateSystemInfo& info );
+
+    /*!
+     * Register and activate a new geographic 3D CRS on each Corner and Line
+     * mesh of the Wire, converted from its active geographic 3D CRS. Only the
+     * CRS of the 3D manager (coordinate_reference_system_manager3D) is
+     * changed: the native 1D coordinates and the 1D CRS are left unchanged.
+     * Components without an active 3D CRS are skipped. A Well is also a Wire.
+     * @exception OpenGeodeException if no Corner or Line has an active 3D
+     * CRS, or if a component cannot be converted. Nothing is changed then.
+     */
+    void opengeode_geosciences_explicit_api
+        convert_wire_coordinate_reference_system( const Wire& wire,
+            WireBuilder& builder,
             std::string_view crs_name,
             const GeographicCoordinateSystemInfo& info );
 
