@@ -29,6 +29,29 @@ namespace geode
 {
     void define_heat_source( pybind11::module& module )
     {
+        pybind11::class_< TimedPower > power_class(
+            module, "TimedPower", "Power of a HeatSource at a given time" );
+        power_class
+            .def( pybind11::init<>(), "Build a null power at the time 0" )
+            .def( pybind11::init( []( double time, double power ) {
+                return TimedPower{ time, power };
+            } ),
+                pybind11::arg( "time" ), pybind11::arg( "power" ),
+                "Build a timed power from its time in s and its power in W" )
+            .def(
+                "__repr__",
+                []( const TimedPower& value ) {
+                    return python_call_repr( "TimedPower",
+                        { "time=" + python_repr( value.time ),
+                            "power=" + python_repr( value.power ) } );
+                },
+                "Return an unambiguous description of the power, which can be "
+                "evaluated" );
+        def_readwrite_named(
+            power_class, "time", &TimedPower::time, "Time in s" );
+        def_readwrite_named( power_class, "power", &TimedPower::power,
+            "Power in W; positive heats, negative cools" );
+
         pybind11::class_< HeatSource > source_class( module, "HeatSource",
             "Heat released in the rock, in W (positive heats, negative cools), "
             "for thermal problems. It is located either in a Block, where it "
@@ -37,26 +60,23 @@ namespace geode
         source_class
             .def( pybind11::init<>(),
                 "Build a point heat source with no name and no power" )
-            .def( pybind11::init( []( std::string name,
-                                      std::optional< uuid > block,
-                                      std::vector< double > times,
-                                      std::vector< double > powers ) {
-                return HeatSource{ std::move( name ), std::move( block ),
-                    std::move( times ), std::move( powers ) };
-            } ),
+            .def( pybind11::init(
+                      []( std::string name, std::optional< uuid > block,
+                          std::vector< TimedPower > powers ) {
+                          return HeatSource{ std::move( name ),
+                              std::move( block ), std::move( powers ) };
+                      } ),
                 pybind11::arg( "name" ), pybind11::arg( "block" ),
-                pybind11::arg( "times" ), pybind11::arg( "powers" ),
+                pybind11::arg( "powers" ),
                 "Build a heat source from its name, its Block (None for a "
-                "point heat source), its times in s (empty for a constant "
-                "power) and its powers in W (one value if times is empty, "
-                "otherwise one per time)" )
+                "point heat source) and its list of TimedPower (a single one "
+                "for a constant power)" )
             .def(
                 "__repr__",
                 []( const HeatSource& source ) {
                     return python_call_repr( "HeatSource",
                         { "name=" + python_repr( source.name ),
                             "block=" + python_repr( source.block ),
-                            "times=" + python_repr( source.times ),
                             "powers=" + python_repr( source.powers ) } );
                 },
                 "Return an unambiguous description of the heat source, which "
@@ -66,11 +86,10 @@ namespace geode
             "name" );
         def_readwrite_named( source_class, "block", &HeatSource::block,
             "Block releasing the heat, or None for a point heat source" );
-        def_readwrite_named( source_class, "times", &HeatSource::times,
-            "Times in s, strictly increasing; empty for a constant power" );
         def_readwrite_named( source_class, "powers", &HeatSource::powers,
-            "Powers in W: one value if times is empty, otherwise one per "
-            "time, linear between times and held before the first and after "
-            "the last" );
+            "List of TimedPower: at least one, with strictly increasing "
+            "times. The power is linear between times (unlike "
+            "SourceTerm.rates, which are held) and held before the first and "
+            "after the last. A single one is a constant power" );
     }
 } // namespace geode
