@@ -63,7 +63,7 @@ namespace geode
                     filename );
             return output->is_saveable( cross_section );
         }
-        catch( ... )
+        catch( const std::exception& )
         {
             return false;
         }

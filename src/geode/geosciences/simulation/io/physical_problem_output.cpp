@@ -55,7 +55,7 @@ namespace geode
                 PhysicalProblemOutputFactory >( filename );
             return output->is_saveable( problem );
         }
-        catch( ... )
+        catch( const std::exception& )
         {
             return false;
         }

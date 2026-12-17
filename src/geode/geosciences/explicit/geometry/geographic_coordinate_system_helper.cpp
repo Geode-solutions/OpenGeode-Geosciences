@@ -26,6 +26,7 @@
 #include <absl/container/flat_hash_map.h>
 
 #include <geode/basic/attribute_manager.hpp>
+#include <geode/basic/cancellation.hpp>
 
 #include <geode/geometry/coordinate_system.hpp>
 #include <geode/geometry/vector.hpp>
@@ -236,6 +237,7 @@ namespace
         std::vector< Coordinates< dimension > > coordinates;
         for( const auto& component : range )
         {
+            geode::Cancellation::check();
             const auto& mesh = component.mesh();
             if( has_active_crs< CRS >( mesh ) )
             {
