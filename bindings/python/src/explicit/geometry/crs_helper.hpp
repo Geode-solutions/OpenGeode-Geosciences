@@ -40,8 +40,10 @@
 
 #include <geode/model/representation/builder/brep_builder.hpp>
 #include <geode/model/representation/builder/section_builder.hpp>
+#include <geode/model/representation/builder/wire_builder.hpp>
 #include <geode/model/representation/core/brep.hpp>
 #include <geode/model/representation/core/section.hpp>
+#include <geode/model/representation/core/wire.hpp>
 
 #include <geode/geosciences/explicit/geometry/geographic_coordinate_system.hpp>
 #include <geode/geosciences/explicit/geometry/geographic_coordinate_system_helper.hpp>
@@ -80,6 +82,33 @@ namespace geode
             "GeographicCoordinateSystem converted to info. Raise an error, "
             "before any change, if a system named crs_name already exists on "
             "a component, if its active system is not a "
+            "GeographicCoordinateSystem (a mesh without vertex is not "
+            "checked) or if a point cannot be converted";
+        constexpr auto assign_wire_doc =
+            "Replace the active 3D coordinate reference system "
+            "(coordinate_reference_system_manager3D) of the mesh of every "
+            "Corner and Line of the Wire (or Well), whose points must be "
+            "stored in an attribute, by a GeographicCoordinateSystem3D "
+            "described by info and named crs_name (the name of the active "
+            "system, or a new name), keeping its 3D points. The native 1D "
+            "coordinates and the 1D coordinate reference systems are left "
+            "unchanged, and a component without an active 3D system is "
+            "skipped. Raise an error, before any change, if no component has "
+            "an active 3D system, if the active 3D system of one component "
+            "is not stored in an attribute or if another 3D system already "
+            "has the name crs_name";
+        constexpr auto convert_wire_doc =
+            "Register and activate a new GeographicCoordinateSystem3D named "
+            "crs_name and described by info in the 3D coordinate reference "
+            "system manager (coordinate_reference_system_manager3D) of the "
+            "mesh of every Corner and Line of the Wire (or Well), whose "
+            "points are those of the active 3D GeographicCoordinateSystem "
+            "converted to info. The native 1D coordinates and the 1D "
+            "coordinate reference systems are left unchanged, and a "
+            "component without an active 3D system is skipped. Raise an "
+            "error, before any change, if no component has an active 3D "
+            "system, if a 3D system named crs_name already exists on a "
+            "component, if its active 3D system is not a "
             "GeographicCoordinateSystem (a mesh without vertex is not "
             "checked) or if a point cannot be converted";
         constexpr auto assign_grid_doc =
@@ -163,7 +192,13 @@ namespace geode
                 pybind11::arg( "section" ), pybind11::arg( "builder" ),
                 pybind11::arg( "crs_name" ), pybind11::arg( "info" ),
                 pybind11::call_guard< pybind11::gil_scoped_release >(),
-                detail::assign_model_doc );
+                detail::assign_model_doc )
+            .def( "assign_wire_geographic_coordinate_system_info",
+                &assign_wire_geographic_coordinate_system_info,
+                pybind11::arg( "wire" ), pybind11::arg( "builder" ),
+                pybind11::arg( "crs_name" ), pybind11::arg( "info" ),
+                pybind11::call_guard< pybind11::gil_scoped_release >(),
+                detail::assign_wire_doc );
         module
             .def( "convert_brep_coordinate_reference_system",
                 &convert_brep_coordinate_reference_system,
@@ -176,6 +211,12 @@ namespace geode
                 pybind11::arg( "section" ), pybind11::arg( "builder" ),
                 pybind11::arg( "crs_name" ), pybind11::arg( "info" ),
                 pybind11::call_guard< pybind11::gil_scoped_release >(),
-                detail::convert_model_doc );
+                detail::convert_model_doc )
+            .def( "convert_wire_coordinate_reference_system",
+                &convert_wire_coordinate_reference_system,
+                pybind11::arg( "wire" ), pybind11::arg( "builder" ),
+                pybind11::arg( "crs_name" ), pybind11::arg( "info" ),
+                pybind11::call_guard< pybind11::gil_scoped_release >(),
+                detail::convert_wire_doc );
     }
 } // namespace geode

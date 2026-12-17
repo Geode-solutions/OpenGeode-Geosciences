@@ -232,7 +232,7 @@ namespace
             if( source.block && !model.has_block( source.block.value() ) )
             {
                 report.add_error( SIMULATION_CHECK_STAGE::regions,
-                    absl::StrCat( "Heat source \"", source.name, "\"" ),
+                    geode::internal::heat_source_subject( source.name ),
                     "block ", source.block->string(),
                     " is not a Block of the model" );
             }

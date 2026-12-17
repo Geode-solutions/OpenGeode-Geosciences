@@ -310,22 +310,6 @@ def test_builder_keeps_problem_alive():
     check(reference() is None, "The problem is released with its builder")
 
 
-def test_checker_factory():
-    check(isinstance(simulation.SimulationCheckerFactory.list_creators(), list), "list")
-    check(
-        not simulation.SimulationCheckerFactory.has_creator(key="unknown_simulator"),
-        "has_creator",
-    )
-    problem = simulation.PhysicalProblem()
-    check_raises(
-        lambda: simulation.SimulationCheckerFactory.create(
-            key="unknown_simulator", problem=problem, model=opengeode.BRep()
-        ),
-        opengeode.OpenGeodeError,
-        "create a checker for an unknown simulator",
-    )
-
-
 def test_report():
     report = simulation.SimulationReport()
     report.set_simulator(simulator="GEOS")
@@ -384,5 +368,4 @@ if __name__ == "__main__":
     test_fields_have_named_setters()
     test_builder_arguments_and_indices()
     test_builder_keeps_problem_alive()
-    test_checker_factory()
     test_report()

@@ -71,6 +71,19 @@ def surface_model():
     return model, builder
 
 
+def well_with_position_3d():
+    curve = opengeode.EdgedCurve3D.create()
+    curve_builder = opengeode.EdgedCurveBuilder3D.create(curve)
+    for i in range(3):
+        curve_builder.create_point(
+            opengeode.Point3D([600000.0 + 1000 * i, 2400000.0 + 1000 * i, 0.0])
+        )
+    for vertex in range(2):
+        curve_builder.create_edge_with_vertices(vertex, vertex + 1)
+    well = explicit.Well(opengeode.convert_curve_into_wire(curve, [1]))
+    return well, explicit.WellBuilder(well)
+
+
 def load_vri2():
     path = os.path.join(DATA, "vri2.og_strm")
     return opengeode.load_one(explicit.load_structural_model(path), path)
@@ -101,15 +114,28 @@ def check_crs():
     )
     check(info.code == "27572", "from_authority_code result")
     infos = assert_gil_released(
-        "GeographicCoordinateSystem3D.geographic_coordinate_systems",
-        explicit.GeographicCoordinateSystem3D.geographic_coordinate_systems,
+        "GeographicCoordinateSystemInfo.geographic_coordinate_systems",
+        explicit.GeographicCoordinateSystemInfo.geographic_coordinate_systems,
     )
     check(len(infos) > 1000, "geographic_coordinate_systems result")
+    nz_extent = opengeode.BoundingBox2D()
+    nz_extent.add_point(opengeode.Point2D([1749000.0, 5879000.0]))
+    nz_extent.add_point(opengeode.Point2D([1751000.0, 5881000.0]))
+    fitting = assert_gil_released(
+        "GeographicCoordinateSystemInfo.fitting_geographic_coordinate_systems",
+        lambda: explicit.GeographicCoordinateSystemInfo.fitting_geographic_coordinate_systems(
+            [nz_extent]
+        ),
+    )
+    check(
+        any(info.authority_code() == "EPSG:2193" for info in fitting),
+        "fitting_geographic_coordinate_systems result",
+    )
 
 
 def check_crs_helpers():
-    # Each call adds a new CRS to the same model: the names come from a
-    # counter, so the calls can be repeated as long as needed
+    # Each call adds a new CRS to the same model (or Well): the names come
+    # from a counter, so the calls can be repeated as long as needed
     model, builder = surface_model()
     names = ("crs" + str(index) for index in itertools.count())
 
@@ -126,6 +152,27 @@ def check_crs_helpers():
         )
 
     assert_gil_released("convert_brep_coordinate_reference_system", convert)
+
+    well, well_builder = well_with_position_3d()
+
+    def assign_wire():
+        explicit.assign_wire_geographic_coordinate_system_info(
+            well, well_builder, next(names), LAMBERT1
+        )
+
+    assert_gil_released("assign_wire_geographic_coordinate_system_info", assign_wire)
+
+    def convert_wire():
+        explicit.convert_wire_coordinate_reference_system(
+            well, well_builder, next(names), LAMBERT2
+        )
+
+    assert_gil_released("convert_wire_coordinate_reference_system", convert_wire)
+    manager = well.lines()[0].mesh().coordinate_reference_system_manager3D()
+    check(
+        manager.active_coordinate_reference_system().info() == LAMBERT2,
+        "convert_wire_coordinate_reference_system result",
+    )
 
 
 def check_builder_copy():

@@ -25,6 +25,7 @@
 
 #include <geode/basic/attribute_manager.hpp>
 
+#include <geode/geometry/bounding_box.hpp>
 #include <geode/geometry/coordinate_system.hpp>
 
 #include <geode/mesh/core/attribute_coordinate_reference_system.hpp>
@@ -53,10 +54,15 @@
         .def( "info", &GeographicCoordinateSystem##dimension##D::info,         \
             pybind11::return_value_policy::reference_internal,                 \
             "Return the GeographicCoordinateSystemInfo of the system" )        \
-        .def_static( "geographic_coordinate_systems",                          \
-            &GeographicCoordinateSystem##dimension##D::                        \
-                geographic_coordinate_systems,                                 \
+        .def_static(                                                           \
+            "geographic_coordinate_systems",                                   \
+            [] {                                                               \
+                return GeographicCoordinateSystemInfo::                        \
+                    geographic_coordinate_systems();                           \
+            },                                                                 \
             pybind11::call_guard< pybind11::gil_scoped_release >(),            \
+            "Deprecated: use "                                                 \
+            "GeographicCoordinateSystemInfo.geographic_coordinate_systems. "   \
             "Return the GeographicCoordinateSystemInfo of every geographic "   \
             "coordinate system known by the PROJ database" )                   \
         .def(                                                                  \
@@ -159,7 +165,37 @@ namespace geode
                 "Build the info from an authority code like EPSG:4326, whose "
                 "name is read from the PROJ database; a code without "
                 "authority (e.g. 4326) is an EPSG code. Raise an error if "
-                "the code is unknown" );
+                "the code is unknown" )
+            .def_static( "geographic_coordinate_systems",
+                &GeographicCoordinateSystemInfo::geographic_coordinate_systems,
+                pybind11::call_guard< pybind11::gil_scoped_release >(),
+                "Return the GeographicCoordinateSystemInfo of every "
+                "coordinate system known by the PROJ database" )
+            .def_static(
+                "fitting_geographic_coordinate_systems",
+                []( const std::vector< BoundingBox2D >& extents ) {
+                    return GeographicCoordinateSystemInfo::
+                        fitting_geographic_coordinate_systems( extents );
+                },
+                pybind11::arg( "extents" ),
+                pybind11::call_guard< pybind11::gil_scoped_release >(),
+                "Return the GeographicCoordinateSystemInfo of the projected, "
+                "geographic and compound coordinate systems of the PROJ "
+                "database whose area of use overlaps (even partially) every "
+                "given extent, smallest area of use first. The extents "
+                "(BoundingBox2D) are expressed in the coordinates and unit of "
+                "each candidate system: easting and northing in the system's "
+                "own linear unit (metres, US survey feet...) for a projected "
+                "system, longitude and latitude in the system's own angular "
+                "unit (usually degrees) and from its own prime meridian for "
+                "a geographic one, longitudes being expected in [-180, 180) "
+                "degrees. The areas of use ignore datum "
+                "shifts (a few hundred meters at most). Deprecated coordinate "
+                "systems are left out (they remain in "
+                "geographic_coordinate_systems). Vertical, geocentric and "
+                "other planet coordinate systems never fit. No extent fits no "
+                "system. The areas of use are computed once per process, by "
+                "the first call (a few seconds)" );
         def_readwrite_named( info_class, "authority",
             &GeographicCoordinateSystemInfo::authority,
             "Authority of the system, e.g. EPSG" );

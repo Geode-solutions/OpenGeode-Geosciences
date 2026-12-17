@@ -31,6 +31,7 @@
 #include <geode/geometry/vector.hpp>
 
 #include <geode/mesh/builder/coordinate_reference_system_manager_builder.hpp>
+#include <geode/mesh/builder/coordinate_reference_system_managers_builder.hpp>
 #include <geode/mesh/builder/edged_curve_builder.hpp>
 #include <geode/mesh/builder/grid_coordinate_reference_system_manager_builder.hpp>
 #include <geode/mesh/builder/point_set_builder.hpp>
@@ -38,6 +39,7 @@
 #include <geode/mesh/builder/surface_mesh_builder.hpp>
 #include <geode/mesh/core/attribute_coordinate_reference_system.hpp>
 #include <geode/mesh/core/coordinate_reference_system_manager.hpp>
+#include <geode/mesh/core/coordinate_reference_system_managers.hpp>
 #include <geode/mesh/core/edged_curve.hpp>
 #include <geode/mesh/core/grid_coordinate_reference_system_manager.hpp>
 #include <geode/mesh/core/light_regular_grid.hpp>
@@ -51,8 +53,10 @@
 #include <geode/model/mixin/core/surface.hpp>
 #include <geode/model/representation/builder/brep_builder.hpp>
 #include <geode/model/representation/builder/section_builder.hpp>
+#include <geode/model/representation/builder/wire_builder.hpp>
 #include <geode/model/representation/core/brep.hpp>
 #include <geode/model/representation/core/section.hpp>
+#include <geode/model/representation/core/wire.hpp>
 
 namespace
 {
@@ -95,17 +99,79 @@ namespace
     };
 
     /*
+     * CRS access policy: the main CRS manager of the mesh, in the mesh
+     * dimension. The main CRS of a mesh is always active.
+     */
+    template < typename Mesh >
+    struct MainCRS
+    {
+        static constexpr auto dim = Mesh::dim;
+
+        static const geode::CoordinateReferenceSystemManager< dim >& manager(
+            const Mesh& mesh )
+        {
+            return mesh.main_coordinate_reference_system_manager();
+        }
+
+        static geode::CoordinateReferenceSystemManagerBuilder< dim >
+            manager_builder( typename Mesh::Builder& builder )
+        {
+            return builder.main_coordinate_reference_system_manager_builder();
+        }
+
+        static bool has_active_crs( const Mesh& /*unused*/ )
+        {
+            return true;
+        }
+    };
+
+    /*
+     * CRS access policy: the 3D CRS manager of the mesh (e.g. the 3D position
+     * of a Wire component mesh), which may have no active CRS.
+     */
+    template < typename Mesh >
+    struct CRS3D
+    {
+        static constexpr geode::index_t dim{ 3 };
+
+        static const geode::CoordinateReferenceSystemManager3D& manager(
+            const Mesh& mesh )
+        {
+            return mesh.coordinate_reference_system_manager3D();
+        }
+
+        static geode::CoordinateReferenceSystemManagerBuilder3D manager_builder(
+            typename Mesh::Builder& builder )
+        {
+            return builder.coordinate_reference_system_manager_builder3D();
+        }
+
+        static bool has_active_crs( const Mesh& mesh )
+        {
+            return !manager( mesh )
+                        .active_coordinate_reference_system_name()
+                        .empty();
+        }
+    };
+
+    template < template < typename > class CRS, typename Mesh >
+    bool has_active_crs( const Mesh& mesh )
+    {
+        return CRS< Mesh >::has_active_crs( mesh );
+    }
+
+    /*
      * Check that the mesh can be converted and return its coordinates in
      * the new CRS. Does not modify the mesh.
      */
-    template < typename Mesh >
-    Coordinates< Mesh::dim > converted_coordinates( const Mesh& mesh,
+    template < template < typename > class CRS, typename Mesh >
+    Coordinates< CRS< Mesh >::dim > converted_coordinates( const Mesh& mesh,
         std::string_view crs_name,
         TransformationCache& transformations )
     {
-        using GeoCRS = typename geode::GeographicCoordinateSystem< Mesh::dim >;
-        const auto& crs_manager =
-            mesh.main_coordinate_reference_system_manager();
+        using GeoCRS =
+            typename geode::GeographicCoordinateSystem< CRS< Mesh >::dim >;
+        const auto& crs_manager = CRS< Mesh >::manager( mesh );
         geode::OpenGeodeGeosciencesExplicitException::check_exception(
             !crs_manager.coordinate_reference_system_exists( crs_name ),
             nullptr, geode::OpenGeodeException::TYPE::data,
@@ -126,22 +192,21 @@ namespace
             .transform( *active_crs );
     }
 
-    template < typename Mesh >
+    template < template < typename > class CRS, typename Mesh >
     void apply_coordinate_reference_system( const Mesh& mesh,
         typename Mesh::Builder& builder,
         std::string_view crs_name,
         geode::GeographicCoordinateSystemInfo info,
-        Coordinates< Mesh::dim > coordinates )
+        Coordinates< CRS< Mesh >::dim > coordinates )
     {
-        auto crs =
-            std::make_shared< geode::GeographicCoordinateSystem< Mesh::dim > >(
-                mesh.vertex_attribute_manager(), std::move( info ) );
+        auto crs = std::make_shared<
+            geode::GeographicCoordinateSystem< CRS< Mesh >::dim > >(
+            mesh.vertex_attribute_manager(), std::move( info ) );
         for( const auto p : geode::Indices{ coordinates } )
         {
             crs->set_point( p, std::move( coordinates[p] ) );
         }
-        auto crs_builder =
-            builder.main_coordinate_reference_system_manager_builder();
+        auto crs_builder = CRS< Mesh >::manager_builder( builder );
         crs_builder.register_coordinate_reference_system(
             crs_name, std::move( crs ) );
         crs_builder.set_active_coordinate_reference_system( crs_name );
@@ -155,12 +220,14 @@ namespace
     {
         TransformationCache transformations{ info };
         auto coordinates =
-            converted_coordinates( mesh, crs_name, transformations );
-        apply_coordinate_reference_system( mesh, builder, crs_name,
+            converted_coordinates< MainCRS >( mesh, crs_name, transformations );
+        apply_coordinate_reference_system< MainCRS >( mesh, builder, crs_name,
             std::move( info ), std::move( coordinates ) );
     }
 
-    template < geode::index_t dimension, typename Range >
+    template < template < typename > class CRS,
+        geode::index_t dimension,
+        typename Range >
     std::vector< Coordinates< dimension > > components_converted_coordinates(
         Range range,
         std::string_view crs_name,
@@ -169,13 +236,18 @@ namespace
         std::vector< Coordinates< dimension > > coordinates;
         for( const auto& component : range )
         {
-            coordinates.emplace_back( converted_coordinates(
-                component.mesh(), crs_name, transformations ) );
+            const auto& mesh = component.mesh();
+            if( has_active_crs< CRS >( mesh ) )
+            {
+                coordinates.emplace_back( converted_coordinates< CRS >(
+                    mesh, crs_name, transformations ) );
+            }
         }
         return coordinates;
     }
 
-    template < geode::index_t dimension,
+    template < template < typename > class CRS,
+        geode::index_t dimension,
         typename Range,
         typename GetMeshBuilder >
     void apply_components_coordinate_reference_system(
@@ -188,9 +260,14 @@ namespace
         geode::index_t count{ 0 };
         for( const auto& component : range )
         {
+            const auto& mesh = component.mesh();
+            if( !has_active_crs< CRS >( mesh ) )
+            {
+                continue;
+            }
             auto builder = get_mesh_builder( component );
-            apply_coordinate_reference_system( component.mesh(), *builder,
-                crs_name, info, std::move( coordinates[count++] ) );
+            apply_coordinate_reference_system< CRS >( mesh, *builder, crs_name,
+                info, std::move( coordinates[count++] ) );
         }
     }
 
@@ -198,17 +275,17 @@ namespace
      * Check that the active CRS of the mesh can be assigned to the given
      * CRS name and return the attribute CRS. Does not modify the mesh.
      */
-    template < typename Mesh >
-    const geode::AttributeCoordinateReferenceSystem< Mesh::dim >&
+    template < template < typename > class CRS, typename Mesh >
+    const geode::AttributeCoordinateReferenceSystem< CRS< Mesh >::dim >&
         attribute_crs_to_assign( const Mesh& mesh, std::string_view crs_name )
     {
-        const auto& crs_manager =
-            mesh.main_coordinate_reference_system_manager();
+        const auto& crs_manager = CRS< Mesh >::manager( mesh );
         const auto old_crs_name =
             crs_manager.active_coordinate_reference_system_name();
-        const auto* attribute_crs = dynamic_cast<
-            const geode::AttributeCoordinateReferenceSystem< Mesh::dim >* >(
-            &crs_manager.find_coordinate_reference_system( old_crs_name ) );
+        const auto* attribute_crs =
+            dynamic_cast< const geode::AttributeCoordinateReferenceSystem<
+                CRS< Mesh >::dim >* >(
+                &crs_manager.find_coordinate_reference_system( old_crs_name ) );
         geode::OpenGeodeGeosciencesExplicitException::check_exception(
             attribute_crs != nullptr, nullptr,
             geode::OpenGeodeException::TYPE::data,
@@ -223,29 +300,29 @@ namespace
         return *attribute_crs;
     }
 
-    template < typename Mesh >
+    template < template < typename > class CRS, typename Mesh >
     void convert_attribute_to_geographic_coordinate_reference_system(
         const Mesh& mesh,
         typename Mesh::Builder& builder,
         std::string_view crs_name,
         typename geode::GeographicCoordinateSystemInfo info )
     {
-        const auto& attribute_crs = attribute_crs_to_assign( mesh, crs_name );
+        constexpr auto dimension = CRS< Mesh >::dim;
+        const auto& attribute_crs =
+            attribute_crs_to_assign< CRS >( mesh, crs_name );
         const auto attribute_id = attribute_crs.attribute_id();
-        const auto old_crs_name =
-            geode::to_string( mesh.main_coordinate_reference_system_manager()
-                    .active_coordinate_reference_system_name() );
+        const auto old_crs_name = geode::to_string( CRS< Mesh >::manager( mesh )
+                .active_coordinate_reference_system_name() );
         auto& attribute_manager = mesh.vertex_attribute_manager();
         auto attribute =
             attribute_manager.template find_attribute< geode::VariableAttribute,
-                geode::Point< Mesh::dim > >( attribute_id );
+                geode::Point< dimension > >( attribute_id );
         geode::IdentifierBuilder attribute_identifier_builder{ *attribute };
         attribute_identifier_builder.set_name( info.name );
         auto crs =
-            std::make_shared< geode::GeographicCoordinateSystem< Mesh::dim > >(
+            std::make_shared< geode::GeographicCoordinateSystem< dimension > >(
                 attribute_manager, attribute_id, std::move( info ) );
-        auto crs_builder =
-            builder.main_coordinate_reference_system_manager_builder();
+        auto crs_builder = CRS< Mesh >::manager_builder( builder );
         if( crs_name == old_crs_name )
         {
             crs_builder.delete_coordinate_reference_system( old_crs_name );
@@ -261,18 +338,22 @@ namespace
         crs_builder.set_active_coordinate_reference_system( crs_name );
     }
 
-    template < typename Range >
+    template < template < typename > class CRS, typename Range >
     void check_components_attribute_to_geographic_coordinate_reference_system(
         Range range, std::string_view crs_name )
     {
         for( const auto& component : range )
         {
-            static_cast< void >(
-                attribute_crs_to_assign( component.mesh(), crs_name ) );
+            const auto& mesh = component.mesh();
+            if( has_active_crs< CRS >( mesh ) )
+            {
+                static_cast< void >(
+                    attribute_crs_to_assign< CRS >( mesh, crs_name ) );
+            }
         }
     }
 
-    template < geode::index_t dimension,
+    template < template < typename > class CRS,
         typename Range,
         typename GetMeshBuilder >
     void convert_components_attribute_to_geographic_coordinate_reference_system(
@@ -284,10 +365,37 @@ namespace
         for( const auto& component : range )
         {
             const auto& mesh = component.mesh();
+            if( !has_active_crs< CRS >( mesh ) )
+            {
+                continue;
+            }
             auto builder = get_mesh_builder( component );
-            convert_attribute_to_geographic_coordinate_reference_system(
+            convert_attribute_to_geographic_coordinate_reference_system< CRS >(
                 mesh, *builder, crs_name, info );
         }
+    }
+
+    template < typename Range >
+    bool has_component_with_active_crs3D( Range range )
+    {
+        for( const auto& component : range )
+        {
+            if( has_active_crs< CRS3D >( component.mesh() ) )
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    void check_wire_has_active_crs3D(
+        const geode::Wire& wire, std::string_view function )
+    {
+        geode::OpenGeodeGeosciencesExplicitException::check_exception(
+            has_component_with_active_crs3D( wire.corners() )
+                || has_component_with_active_crs3D( wire.lines() ),
+            nullptr, geode::OpenGeodeException::TYPE::data, "[", function,
+            "] No Corner or Line of the Wire has an active 3D CRS" );
     }
 } // namespace
 
@@ -300,7 +408,7 @@ namespace geode
         std::string_view crs_name,
         GeographicCoordinateSystemInfo info )
     {
-        convert_attribute_to_geographic_coordinate_reference_system(
+        convert_attribute_to_geographic_coordinate_reference_system< MainCRS >(
             mesh, builder, crs_name, std::move( info ) );
     }
 
@@ -311,7 +419,7 @@ namespace geode
         std::string_view crs_name,
         GeographicCoordinateSystemInfo info )
     {
-        convert_attribute_to_geographic_coordinate_reference_system(
+        convert_attribute_to_geographic_coordinate_reference_system< MainCRS >(
             mesh, builder, crs_name, std::move( info ) );
     }
 
@@ -322,7 +430,7 @@ namespace geode
         std::string_view crs_name,
         GeographicCoordinateSystemInfo info )
     {
-        convert_attribute_to_geographic_coordinate_reference_system(
+        convert_attribute_to_geographic_coordinate_reference_system< MainCRS >(
             mesh, builder, crs_name, std::move( info ) );
     }
 
@@ -333,7 +441,7 @@ namespace geode
         std::string_view crs_name,
         GeographicCoordinateSystemInfo info )
     {
-        convert_attribute_to_geographic_coordinate_reference_system(
+        convert_attribute_to_geographic_coordinate_reference_system< MainCRS >(
             mesh, builder, crs_name, std::move( info ) );
     }
 
@@ -342,31 +450,31 @@ namespace geode
         std::string_view crs_name,
         const GeographicCoordinateSystemInfo& info )
     {
-        check_components_attribute_to_geographic_coordinate_reference_system(
-            brep.corners(), crs_name );
-        check_components_attribute_to_geographic_coordinate_reference_system(
-            brep.lines(), crs_name );
-        check_components_attribute_to_geographic_coordinate_reference_system(
-            brep.surfaces(), crs_name );
-        check_components_attribute_to_geographic_coordinate_reference_system(
-            brep.blocks(), crs_name );
+        check_components_attribute_to_geographic_coordinate_reference_system<
+            MainCRS >( brep.corners(), crs_name );
+        check_components_attribute_to_geographic_coordinate_reference_system<
+            MainCRS >( brep.lines(), crs_name );
+        check_components_attribute_to_geographic_coordinate_reference_system<
+            MainCRS >( brep.surfaces(), crs_name );
+        check_components_attribute_to_geographic_coordinate_reference_system<
+            MainCRS >( brep.blocks(), crs_name );
         convert_components_attribute_to_geographic_coordinate_reference_system<
-            3 >( info, crs_name, brep.corners(),
+            MainCRS >( info, crs_name, brep.corners(),
             [&builder]( const Corner3D& corner ) {
                 return builder.corner_mesh_builder( corner );
             } );
         convert_components_attribute_to_geographic_coordinate_reference_system<
-            3 >(
+            MainCRS >(
             info, crs_name, brep.lines(), [&builder]( const Line3D& line ) {
                 return builder.line_mesh_builder( line );
             } );
         convert_components_attribute_to_geographic_coordinate_reference_system<
-            3 >( info, crs_name, brep.surfaces(),
+            MainCRS >( info, crs_name, brep.surfaces(),
             [&builder]( const Surface3D& surface ) {
                 return builder.surface_mesh_builder( surface );
             } );
         convert_components_attribute_to_geographic_coordinate_reference_system<
-            3 >(
+            MainCRS >(
             info, crs_name, brep.blocks(), [&builder]( const Block3D& block ) {
                 return builder.block_mesh_builder( block );
             } );
@@ -378,26 +486,49 @@ namespace geode
         std::string_view crs_name,
         const GeographicCoordinateSystemInfo& info )
     {
-        check_components_attribute_to_geographic_coordinate_reference_system(
-            section.corners(), crs_name );
-        check_components_attribute_to_geographic_coordinate_reference_system(
-            section.lines(), crs_name );
-        check_components_attribute_to_geographic_coordinate_reference_system(
-            section.surfaces(), crs_name );
+        check_components_attribute_to_geographic_coordinate_reference_system<
+            MainCRS >( section.corners(), crs_name );
+        check_components_attribute_to_geographic_coordinate_reference_system<
+            MainCRS >( section.lines(), crs_name );
+        check_components_attribute_to_geographic_coordinate_reference_system<
+            MainCRS >( section.surfaces(), crs_name );
         convert_components_attribute_to_geographic_coordinate_reference_system<
-            2 >( info, crs_name, section.corners(),
+            MainCRS >( info, crs_name, section.corners(),
             [&builder]( const Corner2D& corner ) {
                 return builder.corner_mesh_builder( corner );
             } );
         convert_components_attribute_to_geographic_coordinate_reference_system<
-            2 >(
+            MainCRS >(
             info, crs_name, section.lines(), [&builder]( const Line2D& line ) {
                 return builder.line_mesh_builder( line );
             } );
         convert_components_attribute_to_geographic_coordinate_reference_system<
-            2 >( info, crs_name, section.surfaces(),
+            MainCRS >( info, crs_name, section.surfaces(),
             [&builder]( const Surface2D& surface ) {
                 return builder.surface_mesh_builder( surface );
+            } );
+    }
+
+    void assign_wire_geographic_coordinate_system_info( const Wire& wire,
+        WireBuilder& builder,
+        std::string_view crs_name,
+        const GeographicCoordinateSystemInfo& info )
+    {
+        check_wire_has_active_crs3D(
+            wire, "assign_wire_geographic_coordinate_system_info" );
+        check_components_attribute_to_geographic_coordinate_reference_system<
+            CRS3D >( wire.corners(), crs_name );
+        check_components_attribute_to_geographic_coordinate_reference_system<
+            CRS3D >( wire.lines(), crs_name );
+        convert_components_attribute_to_geographic_coordinate_reference_system<
+            CRS3D >( info, crs_name, wire.corners(),
+            [&builder]( const Corner1D& corner ) {
+                return builder.corner_mesh_builder( corner );
+            } );
+        convert_components_attribute_to_geographic_coordinate_reference_system<
+            CRS3D >(
+            info, crs_name, wire.lines(), [&builder]( const Line1D& line ) {
+                return builder.line_mesh_builder( line );
             } );
     }
 
@@ -451,33 +582,33 @@ namespace geode
         const GeographicCoordinateSystemInfo& info )
     {
         TransformationCache transformations{ info };
-        auto corners = components_converted_coordinates< 3 >(
+        auto corners = components_converted_coordinates< MainCRS, 3 >(
             brep.corners(), crs_name, transformations );
-        auto lines = components_converted_coordinates< 3 >(
+        auto lines = components_converted_coordinates< MainCRS, 3 >(
             brep.lines(), crs_name, transformations );
-        auto surfaces = components_converted_coordinates< 3 >(
+        auto surfaces = components_converted_coordinates< MainCRS, 3 >(
             brep.surfaces(), crs_name, transformations );
-        auto blocks = components_converted_coordinates< 3 >(
+        auto blocks = components_converted_coordinates< MainCRS, 3 >(
             brep.blocks(), crs_name, transformations );
-        apply_components_coordinate_reference_system< 3 >(
+        apply_components_coordinate_reference_system< MainCRS, 3 >(
             info, crs_name, brep.corners(),
             [&builder]( const Corner3D& corner ) {
                 return builder.corner_mesh_builder( corner );
             },
             std::move( corners ) );
-        apply_components_coordinate_reference_system< 3 >(
+        apply_components_coordinate_reference_system< MainCRS, 3 >(
             info, crs_name, brep.lines(),
             [&builder]( const Line3D& line ) {
                 return builder.line_mesh_builder( line );
             },
             std::move( lines ) );
-        apply_components_coordinate_reference_system< 3 >(
+        apply_components_coordinate_reference_system< MainCRS, 3 >(
             info, crs_name, brep.surfaces(),
             [&builder]( const Surface3D& surface ) {
                 return builder.surface_mesh_builder( surface );
             },
             std::move( surfaces ) );
-        apply_components_coordinate_reference_system< 3 >(
+        apply_components_coordinate_reference_system< MainCRS, 3 >(
             info, crs_name, brep.blocks(),
             [&builder]( const Block3D& block ) {
                 return builder.block_mesh_builder( block );
@@ -491,30 +622,56 @@ namespace geode
         const GeographicCoordinateSystemInfo& info )
     {
         TransformationCache transformations{ info };
-        auto corners = components_converted_coordinates< 2 >(
+        auto corners = components_converted_coordinates< MainCRS, 2 >(
             section.corners(), crs_name, transformations );
-        auto lines = components_converted_coordinates< 2 >(
+        auto lines = components_converted_coordinates< MainCRS, 2 >(
             section.lines(), crs_name, transformations );
-        auto surfaces = components_converted_coordinates< 2 >(
+        auto surfaces = components_converted_coordinates< MainCRS, 2 >(
             section.surfaces(), crs_name, transformations );
-        apply_components_coordinate_reference_system< 2 >(
+        apply_components_coordinate_reference_system< MainCRS, 2 >(
             info, crs_name, section.corners(),
             [&builder]( const Corner2D& corner ) {
                 return builder.corner_mesh_builder( corner );
             },
             std::move( corners ) );
-        apply_components_coordinate_reference_system< 2 >(
+        apply_components_coordinate_reference_system< MainCRS, 2 >(
             info, crs_name, section.lines(),
             [&builder]( const Line2D& line ) {
                 return builder.line_mesh_builder( line );
             },
             std::move( lines ) );
-        apply_components_coordinate_reference_system< 2 >(
+        apply_components_coordinate_reference_system< MainCRS, 2 >(
             info, crs_name, section.surfaces(),
             [&builder]( const Surface2D& surface ) {
                 return builder.surface_mesh_builder( surface );
             },
             std::move( surfaces ) );
+    }
+
+    void convert_wire_coordinate_reference_system( const Wire& wire,
+        WireBuilder& builder,
+        std::string_view crs_name,
+        const GeographicCoordinateSystemInfo& info )
+    {
+        check_wire_has_active_crs3D(
+            wire, "convert_wire_coordinate_reference_system" );
+        TransformationCache transformations{ info };
+        auto corners = components_converted_coordinates< CRS3D, 3 >(
+            wire.corners(), crs_name, transformations );
+        auto lines = components_converted_coordinates< CRS3D, 3 >(
+            wire.lines(), crs_name, transformations );
+        apply_components_coordinate_reference_system< CRS3D, 3 >(
+            info, crs_name, wire.corners(),
+            [&builder]( const Corner1D& corner ) {
+                return builder.corner_mesh_builder( corner );
+            },
+            std::move( corners ) );
+        apply_components_coordinate_reference_system< CRS3D, 3 >(
+            info, crs_name, wire.lines(),
+            [&builder]( const Line1D& line ) {
+                return builder.line_mesh_builder( line );
+            },
+            std::move( lines ) );
     }
 
     template void opengeode_geosciences_explicit_api

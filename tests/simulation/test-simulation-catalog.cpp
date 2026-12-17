@@ -53,6 +53,7 @@
 #include <geode/geosciences/simulation/helpers/internal/simulation_checker_helpers.hpp>
 #include <geode/geosciences/simulation/helpers/simulation_catalog.hpp>
 #include <geode/geosciences/simulation/helpers/simulation_checker.hpp>
+#include <geode/geosciences/simulation/helpers/simulator.hpp>
 
 namespace
 {
@@ -550,17 +551,19 @@ namespace
         }
     }
 
-    // Simulator keeping the default SimulatorDescription::parameters
-    class DefaultSimulator : public geode::SimulatorDescription
+    // Simulator keeping the default Simulator::parameters
+    class DefaultSimulator : public geode::BRepSimulator
     {
     public:
-        [[nodiscard]] std::string_view name() const override
-        {
-            return "Default";
-        }
-
         [[nodiscard]] absl::Span< const std::string_view >
             supported_simulations() const override
+        {
+            return {};
+        }
+
+        [[nodiscard]] geode::SimulationReport check(
+            const geode::BRep& /*model*/,
+            const geode::PhysicalProblem& /*problem*/ ) const override
         {
             return {};
         }
@@ -880,16 +883,11 @@ namespace
         }
     }
 
-    class DummySimulator : public geode::SimulatorDescription
+    class DummySimulator : public geode::BRepSimulator
     {
     public:
         static constexpr std::string_view SOLVER_OPTION{ "max_iterations" };
         static constexpr std::string_view LIST_OPTION{ "tolerances" };
-
-        [[nodiscard]] std::string_view name() const override
-        {
-            return "Dummy";
-        }
 
         [[nodiscard]] absl::Span< const std::string_view >
             supported_simulations() const override
@@ -903,7 +901,7 @@ namespace
         [[nodiscard]] Parameters parameters(
             const geode::SimulationDescription& simulation ) const override
         {
-            auto parameters = SimulatorDescription::parameters( simulation );
+            auto parameters = geode::BRepSimulator::parameters( simulation );
             geode::remove_parameter( parameters, "gravity" );
             ParameterDescription option;
             option.name = std::string{ SOLVER_OPTION };
@@ -922,6 +920,13 @@ namespace
             tolerances.description = "Tolerance of each unknown";
             parameters.push_back( std::move( tolerances ) );
             return parameters;
+        }
+
+        [[nodiscard]] geode::SimulationReport check(
+            const geode::BRep& /*model*/,
+            const geode::PhysicalProblem& /*problem*/ ) const override
+        {
+            return {};
         }
     };
 
@@ -951,36 +956,12 @@ namespace
         Exception::test( has_thrown, "[Test] ", what, " should throw" );
     }
 
-    constexpr auto DATA = geode::OpenGeodeException::TYPE::data;
     constexpr auto INTERNAL = geode::OpenGeodeException::TYPE::internal;
 
-    void test_simulators()
+    void test_simulator_parameters()
     {
-        geode::SimulatorDescriptionFactory::register_creator< DummySimulator >(
-            "dummy" );
-        for( const std::string_view name :
-            { "single_phase_flow", "poromechanics" } )
-        {
-            const auto simulators = geode::simulators( name );
-            Exception::test(
-                simulators == std::vector< std::string >{ "dummy" },
-                "[Test] dummy should be the only simulator of ", name );
-        }
-        Exception::test( geode::simulators( "solid_mechanics" ).empty(),
-            "[Test] solid_mechanics should have no simulator" );
-        check_error(
-            [] {
-                static_cast< void >(
-                    geode::simulators( "unknown_simulation" ) );
-            },
-            DATA, { { "\"unknown_simulation\"", "single_phase_flow" } },
-            "simulators of an unknown simulation" );
-    }
-
-    void test_simulation_parameters()
-    {
-        const auto parameters =
-            geode::simulation_parameters( "dummy", "poromechanics" );
+        const auto parameters = DummySimulator{}.parameters(
+            geode::simulation_description( "poromechanics" ) );
         const auto all = flatten( parameters );
         check_tree( geode::simulation_description( "poromechanics" ), all );
         Exception::test( !has_name( all, "gravity" ),
@@ -1004,28 +985,6 @@ namespace
                           geode::simulation_description( "poromechanics" ) ) ),
                 "gravity" ),
             "[Test] Default poromechanics parameters should have gravity" );
-
-        check_error(
-            [] {
-                static_cast< void >( geode::simulation_parameters(
-                    "unknown_simulator", "poromechanics" ) );
-            },
-            DATA, { { "\"unknown_simulator\"", "dummy" } },
-            "Unknown simulator" );
-        check_error(
-            [] {
-                static_cast< void >( geode::simulation_parameters(
-                    "dummy", "unknown_simulation" ) );
-            },
-            DATA, { { "\"unknown_simulation\"", "single_phase_flow" } },
-            "Unknown simulation" );
-        check_error(
-            [] {
-                static_cast< void >( geode::simulation_parameters(
-                    "dummy", "solid_mechanics" ) );
-            },
-            DATA, { { "\"dummy\"", "\"solid_mechanics\"", "poromechanics" } },
-            "Unsupported simulation" );
     }
 
     void test_find_parameter()
@@ -1258,8 +1217,7 @@ int main()
         test_property_value_types();
         test_gravity_default();
         test_properties();
-        test_simulators();
-        test_simulation_parameters();
+        test_simulator_parameters();
         test_find_parameter();
         test_remove_parameter();
         test_remove_option();

@@ -21,15 +21,23 @@
  *
  */
 
+#include <array>
 #include <cmath>
 #include <fstream>
 #include <iterator>
+#include <memory>
+
+#include <absl/algorithm/container.h>
+#include <absl/strings/str_cat.h>
+#include <absl/types/span.h>
 
 #include <geode/basic/assert.hpp>
 #include <geode/basic/attribute_manager.hpp>
 #include <geode/basic/logger.hpp>
 #include <geode/basic/range.hpp>
+#include <geode/basic/timer.hpp>
 
+#include <geode/geometry/bounding_box.hpp>
 #include <geode/geometry/coordinate_system.hpp>
 #include <geode/geometry/point.hpp>
 #include <geode/geometry/vector.hpp>
@@ -39,6 +47,7 @@
 #include <geode/mesh/builder/grid_coordinate_reference_system_manager_builder.hpp>
 #include <geode/mesh/builder/point_set_builder.hpp>
 #include <geode/mesh/builder/triangulated_surface_builder.hpp>
+#include <geode/mesh/core/attribute_coordinate_reference_system.hpp>
 #include <geode/mesh/core/coordinate_reference_system_manager.hpp>
 #include <geode/mesh/core/edged_curve.hpp>
 #include <geode/mesh/core/grid_coordinate_reference_system_manager.hpp>
@@ -50,13 +59,22 @@
 #include <geode/mesh/io/triangulated_surface_input.hpp>
 #include <geode/mesh/io/triangulated_surface_output.hpp>
 
+#include <geode/model/helpers/component_mesh_point3d.hpp>
 #include <geode/model/mixin/core/corner.hpp>
 #include <geode/model/mixin/core/line.hpp>
 #include <geode/model/representation/builder/brep_builder.hpp>
+#include <geode/model/representation/builder/wire_builder.hpp>
 #include <geode/model/representation/core/brep.hpp>
+#include <geode/model/representation/core/wire.hpp>
+#include <geode/model/representation/io/wire_input.hpp>
+#include <geode/model/representation/io/wire_output.hpp>
 
 #include <geode/geosciences/explicit/geometry/geographic_coordinate_system.hpp>
 #include <geode/geosciences/explicit/geometry/geographic_coordinate_system_helper.hpp>
+#include <geode/geosciences/explicit/representation/builder/well_builder.hpp>
+#include <geode/geosciences/explicit/representation/core/well.hpp>
+#include <geode/geosciences/explicit/representation/io/well_input.hpp>
+#include <geode/geosciences/explicit/representation/io/well_output.hpp>
 
 #include <geode/tests_config.hpp>
 
@@ -163,6 +181,29 @@ void check_throws( const Function& function, std::string_view message )
         " should throw" };
 }
 
+constexpr geode::index_t NB_POSITIONS{ 4 };
+
+// Positions ( p, p, p ) given in EPSG:27571
+std::array< geode::Point3D, NB_POSITIONS > lambert1_positions()
+{
+    std::array< geode::Point3D, NB_POSITIONS > positions;
+    for( const auto p : geode::Range{ NB_POSITIONS } )
+    {
+        const auto value = static_cast< double >( p );
+        positions[p] = geode::Point3D{ { value, value, value } };
+    }
+    return positions;
+}
+
+// lambert1_positions() converted to EPSG:27572
+std::array< geode::Point3D, NB_POSITIONS > lambert2_positions()
+{
+    return { geode::Point3D{ { 4273.64251995017, 1302920.55457198, 0 } },
+        geode::Point3D{ { 4274.63159306906, 1302921.55102308, 1 } },
+        geode::Point3D{ { 4275.62066620018, 1302922.54747419, 2 } },
+        geode::Point3D{ { 4276.60973934352, 1302923.5439253, 3 } } };
+}
+
 void test_failed_mesh_conversion_leaves_no_attribute()
 {
     const auto data_file =
@@ -237,40 +278,43 @@ void test_assign_validation()
         "Wrong assignment to the active CRS name" );
 }
 
-struct BRepState
+struct ModelState
 {
     std::vector< std::string > active_names;
     std::vector< geode::index_t > nb_attributes;
 };
 
-BRepState brep_state( const geode::BRep& brep )
+// The 3D CRS manager of a BRep mesh is its main CRS manager
+template < typename Model >
+ModelState model_state( const Model& model )
 {
-    BRepState state;
+    ModelState state;
     const auto add_state = [&state]( const auto& mesh ) {
         state.active_names.emplace_back(
-            mesh.main_coordinate_reference_system_manager()
+            mesh.coordinate_reference_system_manager3D()
                 .active_coordinate_reference_system_name() );
         state.nb_attributes.push_back(
             mesh.vertex_attribute_manager().attribute_ids().size() );
     };
-    for( const auto& corner : brep.corners() )
+    for( const auto& corner : model.corners() )
     {
         add_state( corner.mesh() );
     }
-    for( const auto& line : brep.lines() )
+    for( const auto& line : model.lines() )
     {
         add_state( line.mesh() );
     }
     return state;
 }
 
-void check_brep_unchanged( const geode::BRep& brep, const BRepState& state )
+template < typename Model >
+void check_model_unchanged( const Model& model, const ModelState& state )
 {
-    const auto new_state = brep_state( brep );
+    const auto new_state = model_state( model );
     geode::OpenGeodeGeosciencesExplicitException::test(
         new_state.active_names == state.active_names
             && new_state.nb_attributes == state.nb_attributes,
-        "Failed BRep operation partially modified the model" );
+        "Failed model operation partially modified the model" );
 }
 
 // Corners are processed before lines: make only the line invalid
@@ -311,14 +355,14 @@ void test_brep_atomicity(
                         "EPSG", "27572", "target" } ) );
     }
     line_builder.reset();
-    const auto state = brep_state( brep );
+    const auto state = model_state( brep );
     check_throws(
         [&] {
             geode::convert_brep_coordinate_reference_system(
                 brep, builder, "target", { "EPSG", "27572", "target" } );
         },
         "Invalid BRep conversion" );
-    check_brep_unchanged( brep, state );
+    check_model_unchanged( brep, state );
     if( register_target_on_line )
     {
         check_throws(
@@ -327,7 +371,7 @@ void test_brep_atomicity(
                     brep, builder, "target", { "EPSG", "27572", "target" } );
             },
             "Invalid BRep assignment" );
-        check_brep_unchanged( brep, state );
+        check_model_unchanged( brep, state );
     }
 }
 
@@ -367,12 +411,7 @@ void test_brep_conversion()
     }
     geode::convert_brep_coordinate_reference_system(
         brep, builder, "lambert2", { "EPSG", "27572", "II" } );
-    const std::array< geode::Point3D, NB_CORNERS > answers{
-        geode::Point3D{ { 4273.64251995017, 1302920.55457198, 0 } },
-        geode::Point3D{ { 4274.63159306906, 1302921.55102308, 1 } },
-        geode::Point3D{ { 4275.62066620018, 1302922.54747419, 2 } },
-        geode::Point3D{ { 4276.60973934352, 1302923.5439253, 3 } },
-    };
+    const auto answers = lambert2_positions();
     for( const auto& corner : brep.corners() )
     {
         const auto& mesh = corner.mesh();
@@ -397,10 +436,318 @@ void test_brep_conversion()
         "Wrong line coordinates after BRep conversion" );
 }
 
+// Wire vertex w has the native 1D coordinate 10 * w and the 3D position
+// lambert1_positions()[w]
+constexpr double WIRE_SPACING{ 10 };
+
+template < typename Mesh >
+geode::index_t wire_vertex( const Mesh& mesh, geode::index_t vertex )
+{
+    return static_cast< geode::index_t >(
+        std::round( mesh.point( vertex ).value( 0 ) / WIRE_SPACING ) );
+}
+
+// Register and activate the 3D CRS COMPONENT_MESH_3D_CRS_NAME, based on an
+// attribute if the info has no authority, geographic otherwise
+template < typename Mesh, typename MeshBuilder >
+void add_position_3d( const Mesh& mesh,
+    MeshBuilder& builder,
+    const geode::GeographicCoordinateSystemInfo& info )
+{
+    std::shared_ptr< geode::AttributeCoordinateReferenceSystem3D > crs;
+    if( info.authority.empty() )
+    {
+        crs = std::make_shared< geode::AttributeCoordinateReferenceSystem3D >(
+            mesh.vertex_attribute_manager(),
+            geode::COMPONENT_MESH_3D_CRS_NAME );
+    }
+    else
+    {
+        crs = std::make_shared< geode::GeographicCoordinateSystem3D >(
+            mesh.vertex_attribute_manager(), info );
+    }
+    const auto positions = lambert1_positions();
+    for( const auto vertex : geode::Range{ mesh.nb_vertices() } )
+    {
+        crs->set_point( vertex, positions[wire_vertex( mesh, vertex )] );
+    }
+    auto crs_builder = builder.coordinate_reference_system_manager_builder3D();
+    crs_builder.register_coordinate_reference_system(
+        geode::COMPONENT_MESH_3D_CRS_NAME, std::move( crs ) );
+    crs_builder.set_active_coordinate_reference_system(
+        geode::COMPONENT_MESH_3D_CRS_NAME );
+}
+
+template < typename Model, typename Builder >
+const geode::Line1D& add_wire_line(
+    const Model& wire, Builder& builder, geode::index_t first_vertex )
+{
+    const auto& line = wire.line( builder.add_line() );
+    auto mesh_builder = builder.line_mesh_builder( line );
+    for( const auto vertex : geode::Range{ first_vertex, first_vertex + 2 } )
+    {
+        mesh_builder->create_point( geode::Point1D{
+            { WIRE_SPACING * static_cast< double >( vertex ) } } );
+    }
+    mesh_builder->create_edge( 0, 1 );
+    return line;
+}
+
+// One Corner on each Wire vertex and one Line between consecutive Corners,
+// all with a 3D CRS COMPONENT_MESH_3D_CRS_NAME. Return the last Line.
+template < typename Model, typename Builder >
+const geode::Line1D& build_wire( const Model& wire,
+    Builder& builder,
+    const geode::GeographicCoordinateSystemInfo& info,
+    const geode::GeographicCoordinateSystemInfo& last_line_info )
+{
+    for( const auto vertex : geode::Range{ NB_POSITIONS } )
+    {
+        const auto& corner = wire.corner( builder.add_corner() );
+        auto mesh_builder = builder.corner_mesh_builder( corner );
+        mesh_builder->create_point( geode::Point1D{
+            { WIRE_SPACING * static_cast< double >( vertex ) } } );
+        add_position_3d( corner.mesh(), *mesh_builder, info );
+    }
+    const geode::Line1D* last_line{ nullptr };
+    for( const auto vertex : geode::Range{ NB_POSITIONS - 1 } )
+    {
+        last_line = &add_wire_line( wire, builder, vertex );
+        add_position_3d( last_line->mesh(),
+            *builder.line_mesh_builder( *last_line ),
+            vertex == NB_POSITIONS - 2 ? last_line_info : info );
+    }
+    return *last_line;
+}
+
+// Native 1D coordinates and 1D CRS of every Corner and Line mesh
+struct NativeState
+{
+    std::vector< geode::Point1D > points;
+    std::vector< std::string > crs_names;
+    std::vector< geode::index_t > nb_crs;
+};
+
+template < typename Model >
+NativeState native_state( const Model& wire )
+{
+    NativeState state;
+    const auto add_state = [&state]( const auto& mesh ) {
+        for( const auto vertex : geode::Range{ mesh.nb_vertices() } )
+        {
+            state.points.push_back( mesh.point( vertex ) );
+        }
+        const auto& manager = mesh.main_coordinate_reference_system_manager();
+        state.crs_names.emplace_back(
+            manager.active_coordinate_reference_system_name() );
+        state.nb_crs.push_back( manager.nb_coordinate_reference_systems() );
+    };
+    for( const auto& corner : wire.corners() )
+    {
+        add_state( corner.mesh() );
+    }
+    for( const auto& line : wire.lines() )
+    {
+        add_state( line.mesh() );
+    }
+    return state;
+}
+
+template < typename Model >
+void check_native_state(
+    const Model& wire, const NativeState& state, std::string_view context )
+{
+    const auto new_state = native_state( wire );
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        new_state.points == state.points
+            && new_state.crs_names == state.crs_names
+            && new_state.nb_crs == state.nb_crs,
+        context, ": native 1D coordinates or 1D CRS changed" );
+}
+
+template < typename Mesh >
+void check_position_3d( const Mesh& mesh,
+    std::string_view crs_name,
+    const geode::GeographicCoordinateSystemInfo& info,
+    absl::Span< const geode::Point3D > positions,
+    std::string_view context )
+{
+    const auto& manager = mesh.coordinate_reference_system_manager3D();
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        manager.active_coordinate_reference_system_name() == crs_name, context,
+        ": wrong active 3D CRS name" );
+    const auto* crs =
+        dynamic_cast< const geode::GeographicCoordinateSystem3D* >(
+            &manager.active_coordinate_reference_system() );
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        crs != nullptr && crs->info().authority_code() == info.authority_code()
+            && crs->info().name == info.name,
+        context, ": wrong geographic 3D CRS" );
+    for( const auto vertex : geode::Range{ mesh.nb_vertices() } )
+    {
+        geode::OpenGeodeGeosciencesExplicitException::test(
+            crs->point( vertex ).inexact_equal(
+                positions[wire_vertex( mesh, vertex )] ),
+            context, ": wrong 3D point ", crs->point( vertex ).string() );
+    }
+}
+
+template < typename Model >
+void check_wire_crs( const Model& wire,
+    const geode::uuid& skipped_line,
+    std::string_view crs_name,
+    const geode::GeographicCoordinateSystemInfo& info,
+    absl::Span< const geode::Point3D > positions,
+    std::string_view context )
+{
+    for( const auto& corner : wire.corners() )
+    {
+        check_position_3d( corner.mesh(), crs_name, info, positions,
+            absl::StrCat( context, " Corner" ) );
+    }
+    for( const auto& line : wire.lines() )
+    {
+        if( line.id() != skipped_line )
+        {
+            check_position_3d( line.mesh(), crs_name, info, positions,
+                absl::StrCat( context, " Line" ) );
+        }
+    }
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        wire.line( skipped_line )
+                .mesh()
+                .coordinate_reference_system_manager3D()
+                .nb_coordinate_reference_systems()
+            == 0,
+        context, ": Line without 3D CRS should be skipped" );
+}
+
+geode::Wire save_and_reload( const geode::Wire& wire )
+{
+    const auto filename = absl::StrCat( "crs.", wire.native_extension() );
+    geode::save_wire( wire, filename );
+    return geode::load_one( geode::load_wire( filename ), filename );
+}
+
+geode::Well save_and_reload( const geode::Well& well )
+{
+    const auto filename = absl::StrCat( "crs.", well.native_extension() );
+    geode::save_well( well, filename );
+    return geode::load_one( geode::load_well( filename ), filename );
+}
+
+template < typename Model, typename Builder >
+void test_wire_conversion( std::string_view type )
+{
+    Model wire;
+    Builder builder{ wire };
+    build_wire( wire, builder, { "", "", "" }, { "", "", "" } );
+    const auto& skipped_line = add_wire_line( wire, builder, 0 );
+    const auto nb_skipped_attributes =
+        skipped_line.mesh().vertex_attribute_manager().attribute_ids().size();
+    const auto state = native_state( wire );
+
+    const geode::GeographicCoordinateSystemInfo lambert1{ "EPSG", "27571",
+        "I" };
+    geode::assign_wire_geographic_coordinate_system_info(
+        wire, builder, "lambert1", lambert1 );
+    check_wire_crs( wire, skipped_line.id(), "lambert1", lambert1,
+        lambert1_positions(), absl::StrCat( type, " assignment" ) );
+    check_native_state( wire, state, absl::StrCat( type, " assignment" ) );
+
+    const geode::GeographicCoordinateSystemInfo lambert2{ "EPSG", "27572",
+        "II" };
+    geode::convert_wire_coordinate_reference_system(
+        wire, builder, "lambert2", lambert2 );
+    check_wire_crs( wire, skipped_line.id(), "lambert2", lambert2,
+        lambert2_positions(), absl::StrCat( type, " conversion" ) );
+    check_native_state( wire, state, absl::StrCat( type, " conversion" ) );
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        skipped_line.mesh().vertex_attribute_manager().attribute_ids().size()
+            == nb_skipped_attributes,
+        type, ": skipped Line should keep its attributes" );
+
+    const auto reloaded = save_and_reload( wire );
+    check_wire_crs( reloaded, skipped_line.id(), "lambert2", lambert2,
+        lambert2_positions(), absl::StrCat( "Reloaded ", type ) );
+    check_native_state( reloaded, state, absl::StrCat( "Reloaded ", type ) );
+}
+
+void test_wire_without_position_3d()
+{
+    geode::Wire wire;
+    geode::WireBuilder builder{ wire };
+    builder.corner_mesh_builder( wire.corner( builder.add_corner() ) )
+        ->create_point( geode::Point1D{ { 0 } } );
+    add_wire_line( wire, builder, 0 );
+    const auto state = model_state( wire );
+    check_throws(
+        [&] {
+            geode::assign_wire_geographic_coordinate_system_info(
+                wire, builder, "lambert1", { "EPSG", "27571", "I" } );
+        },
+        "Wire assignment without 3D CRS" );
+    check_model_unchanged( wire, state );
+    check_throws(
+        [&] {
+            geode::convert_wire_coordinate_reference_system(
+                wire, builder, "lambert2", { "EPSG", "27572", "II" } );
+        },
+        "Wire conversion without 3D CRS" );
+    check_model_unchanged( wire, state );
+}
+
+// Corners and Lines are processed in this order: make only the last Line
+// invalid
+void test_wire_atomicity(
+    const geode::GeographicCoordinateSystemInfo& last_line_info,
+    bool register_target_on_last_line )
+{
+    geode::Wire wire;
+    geode::WireBuilder builder{ wire };
+    const auto& last_line =
+        build_wire( wire, builder, { "EPSG", "27571", "geo" }, last_line_info );
+    if( register_target_on_last_line )
+    {
+        builder.line_mesh_builder( last_line )
+            ->coordinate_reference_system_manager_builder3D()
+            .register_coordinate_reference_system( "target",
+                std::make_shared< geode::GeographicCoordinateSystem3D >(
+                    last_line.mesh().vertex_attribute_manager(),
+                    geode::GeographicCoordinateSystemInfo{
+                        "EPSG", "27572", "target" } ) );
+    }
+    const auto state = model_state( wire );
+    check_throws(
+        [&] {
+            geode::convert_wire_coordinate_reference_system(
+                wire, builder, "target", { "EPSG", "27572", "target" } );
+        },
+        "Invalid Wire conversion" );
+    check_model_unchanged( wire, state );
+    if( register_target_on_last_line )
+    {
+        check_throws(
+            [&] {
+                geode::assign_wire_geographic_coordinate_system_info(
+                    wire, builder, "target", { "EPSG", "27572", "target" } );
+            },
+            "Invalid Wire assignment" );
+        check_model_unchanged( wire, state );
+    }
+}
+
+void test_wire_conversion_atomicity()
+{
+    test_wire_atomicity( { "", "", "" }, false );
+    test_wire_atomicity( { "EPSG", "99999", "unknown" }, false );
+    test_wire_atomicity( { "EPSG", "27571", "geo" }, true );
+}
+
 void test_crs()
 {
     const auto infos =
-        geode::GeographicCoordinateSystem3D::geographic_coordinate_systems();
+        geode::GeographicCoordinateSystemInfo::geographic_coordinate_systems();
     geode::OpenGeodeGeosciencesExplicitException::test(
         infos.size() == 13181, "Wrong number of supported CRS" );
 
@@ -418,12 +765,7 @@ void test_crs()
     geode::GeographicCoordinateSystem3D lambert2{ manager,
         { "EPSG", "27572", "II" } };
     lambert2.import_coordinates( lambert1 );
-    std::array< geode::Point3D, NB_POINTS > answers{
-        geode::Point3D{ { 4273.64251995017, 1302920.55457198, 0 } },
-        geode::Point3D{ { 4274.63159306906, 1302921.55102308, 1 } },
-        geode::Point3D{ { 4275.62066620018, 1302922.54747419, 2 } },
-        geode::Point3D{ { 4276.60973934352, 1302923.5439253, 3 } },
-    };
+    const auto answers = lambert2_positions();
     for( const auto p : geode::Range{ NB_POINTS } )
     {
         geode::OpenGeodeGeosciencesExplicitException::test(
@@ -701,6 +1043,238 @@ void test_light_regular_grid_crs()
         "Switching back to the original grid CRS should restore the grid" );
 }
 
+namespace
+{
+    geode::BoundingBox2D extent_around( double x, double y, double size )
+    {
+        return { geode::Point2D{ { x - size, y - size } },
+            geode::Point2D{ { x + size, y + size } } };
+    }
+
+    bool fits( absl::Span< const geode::GeographicCoordinateSystemInfo > infos,
+        std::string_view authority_code )
+    {
+        return absl::c_any_of( infos, [&authority_code]( const auto& info ) {
+            return info.authority_code() == authority_code;
+        } );
+    }
+
+    // NZTM (EPSG:2193) extents, GIS order: easting, northing
+    const auto nz_extent = extent_around( 1750000, 5880000, 1000 );
+    const auto nz_other_extent = extent_around( 1570000, 5180000, 1000 );
+    // Lambert-93 (EPSG:2154) extent around Paris
+    const auto france_extent = extent_around( 652000, 6861000, 1000 );
+} // namespace
+
+// Must be the first test calling fitting_geographic_coordinate_systems: it
+// measures the build of the cache of the areas of use
+void test_fitting_crs_timing()
+{
+    const std::array extents{ nz_extent };
+    geode::Timer timer;
+    const auto first = geode::GeographicCoordinateSystemInfo::
+        fitting_geographic_coordinate_systems( extents );
+    const auto first_duration = timer.raw_duration();
+    geode::Logger::info( "First fitting CRS call: ", timer.duration() );
+    timer.reset();
+    const auto second = geode::GeographicCoordinateSystemInfo::
+        fitting_geographic_coordinate_systems( extents );
+    const auto second_duration = timer.raw_duration();
+    geode::Logger::info( "Second fitting CRS call: ", timer.duration() );
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        second_duration < absl::Milliseconds( 100 )
+            && second_duration < first_duration,
+        "[Test] Fitting CRS should be cached after the first call" );
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        first.size() == second.size(),
+        "[Test] Fitting CRS should not depend on the cache state" );
+}
+
+void test_fitting_crs_projected()
+{
+    const std::array extents{ nz_extent };
+    const auto infos = geode::GeographicCoordinateSystemInfo::
+        fitting_geographic_coordinate_systems( extents );
+    geode::Logger::info( "NZTM extent fits ", infos.size(), " CRSs" );
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        fits( infos, "EPSG:2193" ), "[Test] NZTM extent should fit EPSG:2193" );
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        !fits( infos, "EPSG:2154" ),
+        "[Test] NZTM extent should not fit EPSG:2154" );
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        !fits( infos, "EPSG:4326" ),
+        "[Test] NZTM extent should not fit EPSG:4326" );
+    const auto nztm = absl::c_find_if( infos, []( const auto& info ) {
+        return info.authority_code() == "EPSG:2193";
+    } );
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        nztm->name == "NZGD2000 / New Zealand Transverse Mercator 2000",
+        "[Test] Wrong fitting CRS name" );
+}
+
+void test_fitting_crs_several_extents()
+{
+    const std::array mixed_extents{ nz_extent, france_extent };
+    const auto mixed = geode::GeographicCoordinateSystemInfo::
+        fitting_geographic_coordinate_systems( mixed_extents );
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        !fits( mixed, "EPSG:2193" ) && !fits( mixed, "EPSG:2154" ),
+        "[Test] NZ and France extents should not fit a NZ or France CRS" );
+    const std::array nz_extents{ nz_extent, nz_other_extent };
+    const auto nz = geode::GeographicCoordinateSystemInfo::
+        fitting_geographic_coordinate_systems( nz_extents );
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        fits( nz, "EPSG:2193" ), "[Test] Two NZ extents should fit EPSG:2193" );
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        geode::GeographicCoordinateSystemInfo::
+            fitting_geographic_coordinate_systems( {} )
+                .empty(),
+        "[Test] No extent should fit no CRS" );
+}
+
+void test_fitting_crs_antimeridian()
+{
+    // Fiji 1986 / Fiji Map Grid: area of use from 176.81E to 178.15W
+    const std::array projected_extents{ extent_around( 1967000, 3874000, 1000 ),
+        extent_around( 2259000, 3865000, 1000 ) };
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        fits( geode::GeographicCoordinateSystemInfo::
+                  fitting_geographic_coordinate_systems( projected_extents ),
+            "EPSG:3460" ),
+        "[Test] Extents on both sides of the antimeridian should fit "
+        "EPSG:3460" );
+    // Fiji 1986, longitude and latitude in degrees
+    const std::array geographic_extents{ extent_around( 178.44, -18.14, 0.01 ),
+        extent_around( -178.8, -18.2, 0.01 ) };
+    const auto geographic = geode::GeographicCoordinateSystemInfo::
+        fitting_geographic_coordinate_systems( geographic_extents );
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        fits( geographic, "EPSG:4720" ),
+        "[Test] Extents on both sides of the antimeridian should fit "
+        "EPSG:4720" );
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        fits( geographic, "EPSG:4326" ),
+        "[Test] Degree extents should fit EPSG:4326" );
+}
+
+void test_fitting_crs_compound()
+{
+    // RGF93 v1 / Lambert-93 + NGF-IGN69 height: horizontal part EPSG:2154
+    const std::array extents{ france_extent };
+    const auto infos = geode::GeographicCoordinateSystemInfo::
+        fitting_geographic_coordinate_systems( extents );
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        fits( infos, "EPSG:2154" ) && fits( infos, "EPSG:5698" ),
+        "[Test] Lambert-93 extent should fit EPSG:5698" );
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        !fits( geode::GeographicCoordinateSystemInfo::
+                   fitting_geographic_coordinate_systems(
+                       std::array{ nz_extent } ),
+            "EPSG:5698" ),
+        "[Test] NZTM extent should not fit EPSG:5698" );
+}
+
+void test_fitting_crs_geographic()
+{
+    const std::array extents{ extent_around( 175.0, -41.0, 0.1 ) };
+    const auto infos = geode::GeographicCoordinateSystemInfo::
+        fitting_geographic_coordinate_systems( extents );
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        fits( infos, "EPSG:4167" ),
+        "[Test] NZ degree extent should fit EPSG:4167" );
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        !fits( infos, "EPSG:2193" ),
+        "[Test] NZ degree extent should not fit EPSG:2193" );
+    const auto nzgd2000 = absl::c_find_if( infos, []( const auto& info ) {
+        return info.authority_code() == "EPSG:4167";
+    } );
+    const auto wgs84 = absl::c_find_if( infos, []( const auto& info ) {
+        return info.authority_code() == "EPSG:4326";
+    } );
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        wgs84 != infos.end(), "[Test] NZ degree extent should fit EPSG:4326" );
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        nzgd2000 < wgs84, "[Test] Smallest area of use should come first" );
+}
+
+void test_fitting_crs_paris_meridian_in_grads()
+{
+    // NTF (Paris): grads from the Paris meridian, Brest at -7.585, 53.767
+    const std::array geographic_extents{ extent_around(
+        -7.585, 53.767, 0.01 ) };
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        fits( geode::GeographicCoordinateSystemInfo::
+                  fitting_geographic_coordinate_systems( geographic_extents ),
+            "EPSG:4807" ),
+        "[Test] Grad extent should fit EPSG:4807" );
+    // NTF (Paris) / Lambert zone II, around Brest
+    const std::array projected_extents{ extent_around( 94900, 2398700, 1000 ) };
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        fits( geode::GeographicCoordinateSystemInfo::
+                  fitting_geographic_coordinate_systems( projected_extents ),
+            "EPSG:27572" ),
+        "[Test] Lambert zone II extent around Brest should fit EPSG:27572" );
+    // Same system, around Madrid: south of its area of use, whose northing
+    // starts at about 1 720 000
+    const std::array spain_extents{ extent_around( 84800, 1509300, 1000 ) };
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        !fits( geode::GeographicCoordinateSystemInfo::
+                   fitting_geographic_coordinate_systems( spain_extents ),
+            "EPSG:27572" ),
+        "[Test] Lambert zone II extent around Madrid should not fit "
+        "EPSG:27572" );
+}
+
+void test_fitting_crs_us_feet()
+{
+    // NAD83 / California zone 3 (ftUS): area of use from 5 823 000 to
+    // 7 345 000 ftUS east, 1 724 000 to 2 457 000 ftUS north
+    const std::array feet_extents{ extent_around( 6000000, 2100000, 1000 ) };
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        fits( geode::GeographicCoordinateSystemInfo::
+                  fitting_geographic_coordinate_systems( feet_extents ),
+            "EPSG:2227" ),
+        "[Test] US feet extent should fit EPSG:2227" );
+    // 122W 37.5N in metres: fits the metre version of the zone (EPSG:26943)
+    // but not EPSG:2227, whose area of use is in US feet
+    const std::array metre_extents{ extent_around( 1867400, 612000, 1000 ) };
+    const auto metre_infos = geode::GeographicCoordinateSystemInfo::
+        fitting_geographic_coordinate_systems( metre_extents );
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        fits( metre_infos, "EPSG:26943" ),
+        "[Test] Metre extent should fit EPSG:26943" );
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        !fits( metre_infos, "EPSG:2227" ),
+        "[Test] Metre extent should not fit EPSG:2227" );
+}
+
+void test_fitting_crs_several_areas_of_use()
+{
+    // KKJ / Finland zone 3 (EPSG:2393) has two areas of use (its zone and
+    // the whole of Finland), both containing this extent
+    const std::array extents{ extent_around( 3500000, 7000000, 1000 ) };
+    const auto infos = geode::GeographicCoordinateSystemInfo::
+        fitting_geographic_coordinate_systems( extents );
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        absl::c_count_if( infos,
+            []( const auto& info ) {
+                return info.authority_code() == "EPSG:2393";
+            } )
+            == 1,
+        "[Test] A CRS with several areas of use should fit only once" );
+}
+
+void test_fitting_crs_other_planets()
+{
+    // Mars_2000_Equidistant_Cylindrical_sphere covers the whole of Mars
+    const std::array extents{ extent_around( 500000, 4500000, 0.5 ) };
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        !fits( geode::GeographicCoordinateSystemInfo::
+                   fitting_geographic_coordinate_systems( extents ),
+            "ESRI:103885" ),
+        "[Test] A Mars CRS should never fit" );
+}
+
 int main()
 {
     try
@@ -716,9 +1290,23 @@ int main()
         test_assign_validation();
         test_brep_conversion_atomicity();
         test_brep_conversion();
+        test_wire_conversion< geode::Wire, geode::WireBuilder >( "Wire" );
+        test_wire_conversion< geode::Well, geode::WellBuilder >( "Well" );
+        test_wire_without_position_3d();
+        test_wire_conversion_atomicity();
         test_mesh_clone_keeps_geographic_crs();
         test_info_from_authority_code();
         test_light_regular_grid_crs();
+        test_fitting_crs_timing();
+        test_fitting_crs_projected();
+        test_fitting_crs_several_extents();
+        test_fitting_crs_antimeridian();
+        test_fitting_crs_compound();
+        test_fitting_crs_geographic();
+        test_fitting_crs_paris_meridian_in_grads();
+        test_fitting_crs_us_feet();
+        test_fitting_crs_several_areas_of_use();
+        test_fitting_crs_other_planets();
 
         geode::Logger::info( "TEST SUCCESS" );
         return 0;

@@ -33,7 +33,6 @@
 #include <absl/container/inlined_vector.h>
 #include <absl/types/span.h>
 
-#include <geode/basic/factory.hpp>
 #include <geode/basic/uuid.hpp>
 
 #include <geode/model/mixin/core/component_type.hpp>
@@ -129,9 +128,8 @@ namespace geode
      * Checks that a simulator has everything it needs to simulate a problem
      * on a model. The problem type (flow, solid mechanics or both, single
      * phase or multiphase, isothermal or thermal) is inferred from the
-     * problem. Implementations are registered in SimulationCheckerFactory
-     * under the simulator name in lower case (e.g. "geos"). The checker
-     * keeps references to the problem and the model: they must outlive it.
+     * problem. The checker keeps references to the problem and the model:
+     * they must outlive it.
      */
     class opengeode_geosciences_simulation_api SimulationChecker
     {
@@ -237,6 +235,14 @@ namespace geode
         void check_rock_property_availability(
             absl::Span< const PhysicalPropertyCoverage > coverages );
 
+        /*!
+         * Check the porosity and permeability of a simulator merging the Block
+         * meshes into one mesh (see PhysicalPropertyRequirement::merged),
+         * then check_rock_property_availability. The simulator uses the value
+         * of each material for a property the model does not have.
+         */
+        void check_merged_rock_properties();
+
         /// Warning, followed by the consequence, if no component carries it
         void check_physical_property_presence(
             const PhysicalPropertyCoverage& coverage,
@@ -260,9 +266,4 @@ namespace geode
         const BRep& model_;
         SimulationReport report_;
     };
-
-    using SimulationCheckerFactory = Factory< std::string,
-        SimulationChecker,
-        const PhysicalProblem&,
-        const BRep& >;
 } // namespace geode

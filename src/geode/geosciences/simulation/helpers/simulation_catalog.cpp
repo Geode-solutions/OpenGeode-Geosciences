@@ -129,22 +129,6 @@ namespace
         }
         return false;
     }
-
-    std::vector< std::string > simulator_keys()
-    {
-        const auto creators =
-            geode::SimulatorDescriptionFactory::list_creators();
-        std::vector< std::string > keys( creators.begin(), creators.end() );
-        absl::c_sort( keys );
-        return keys;
-    }
-
-    bool supports( const geode::SimulatorDescription& simulator,
-        std::string_view simulation_name )
-    {
-        return absl::c_linear_search(
-            simulator.supported_simulations(), simulation_name );
-    }
 } // namespace
 
 namespace geode
@@ -236,46 +220,5 @@ namespace geode
             "[remove_option] Option \"", value, "\" is the default of ",
             parameter.name );
         parameter.options.erase( found );
-    }
-
-    SimulatorDescription::SimulatorDescription() = default;
-
-    SimulatorDescription::~SimulatorDescription() = default;
-
-    std::vector< std::string > simulators( std::string_view simulation_name )
-    {
-        static_cast< void >( simulation_description( simulation_name ) );
-        std::vector< std::string > result;
-        for( auto& key : simulator_keys() )
-        {
-            if( supports( *SimulatorDescriptionFactory::create( key ),
-                    simulation_name ) )
-            {
-                result.push_back( std::move( key ) );
-            }
-        }
-        return result;
-    }
-
-    std::vector< ParameterDescription > simulation_parameters(
-        std::string_view simulator, std::string_view simulation_name )
-    {
-        const std::string key{ simulator };
-        OpenGeodeGeosciencesSimulationException::check_exception(
-            SimulatorDescriptionFactory::has_creator( key ), nullptr,
-            OpenGeodeException::TYPE::data,
-            "[simulation_parameters] Unknown simulator \"", simulator,
-            "\", valid ones: ", absl::StrJoin( simulator_keys(), ", " ) );
-        const auto& description = simulation_description( simulation_name );
-        const auto simulator_description =
-            SimulatorDescriptionFactory::create( key );
-        OpenGeodeGeosciencesSimulationException::check_exception(
-            supports( *simulator_description, simulation_name ), nullptr,
-            OpenGeodeException::TYPE::data,
-            "[simulation_parameters] Simulator \"", simulator,
-            "\" does not support \"", simulation_name, "\", supported ones: ",
-            absl::StrJoin(
-                simulator_description->supported_simulations(), ", " ) );
-        return simulator_description->parameters( description );
     }
 } // namespace geode
