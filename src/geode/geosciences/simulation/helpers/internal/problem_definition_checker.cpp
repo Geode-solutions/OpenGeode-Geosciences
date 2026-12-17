@@ -868,7 +868,7 @@ namespace
             for( const auto& [source_id, source] : problem_.source_terms() )
             {
                 const auto subject =
-                    absl::StrCat( "Source term on well \"", source.well, "\"" );
+                    geode::internal::source_term_subject( source.well );
                 if( source.well.empty() )
                 {
                     add_issue( "Source terms", "a source term has no well" );
@@ -921,7 +921,7 @@ namespace
         void check_heat_source_power( const geode::HeatSource& source )
         {
             const auto subject =
-                absl::StrCat( "Heat source \"", source.name, "\"" );
+                geode::internal::heat_source_subject( source.name );
             const auto expected_size =
                 source.times.empty() ? 1 : source.times.size();
             if( source.powers.size() != expected_size )

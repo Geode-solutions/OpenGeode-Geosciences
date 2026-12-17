@@ -140,7 +140,7 @@ namespace geode
                 "density in kg/m3, reference viscosity in Pa.s, "
                 "compressibility and viscosibility in 1/Pa, reference "
                 "pressure in Pa and optional thermal properties. The values "
-                "are not validated (see SimulationChecker)" )
+                "are not validated (see BRepSimulator.check)" )
             .def_static( "type_name_static",
                 &SinglePhaseFluid::type_name_static,
                 "Return the name of the type (SinglePhaseFluid)" )
@@ -231,7 +231,7 @@ namespace geode
                 "densities in kg/m3 (one per phase), one HydrocarbonPvtTable "
                 "per oil or gas phase, and the WaterPvt, required if and only "
                 "if water is a phase. The values are not validated (see "
-                "SimulationChecker)" )
+                "BRepSimulator.check)" )
             .def_static( "type_name_static", &DeadOilFluid::type_name_static,
                 "Return the name of the type (DeadOilFluid)" )
             .def( "surface_densities", &DeadOilFluid::surface_densities,
@@ -301,7 +301,7 @@ namespace geode
                 "Co2BrineCorrelation, the salinity in mol/kg, the validity "
                 "ranges of the pressure (Pa) and of the temperature (K) and "
                 "the coefficients of the ezrokhi correlation. The values are "
-                "not validated (see SimulationChecker)" )
+                "not validated (see BRepSimulator.check)" )
             .def_static( "type_name_static", &Co2BrineFluid::type_name_static,
                 "Return the name of the type (Co2BrineFluid)" )
             .def( "correlation", &Co2BrineFluid::correlation,

@@ -48,6 +48,7 @@ add_geode_library(
         "helpers/simulation_checker.cpp"
         "helpers/simulation_parameters.cpp"
         "helpers/simulation_report.cpp"
+        "helpers/simulator.cpp"
         "io/geode/geode_physical_problem_input.cpp"
         "io/geode/geode_physical_problem_output.cpp"
         "io/physical_problem_input.cpp"
@@ -71,6 +72,7 @@ add_geode_library(
         "helpers/simulation_catalog.hpp"
         "helpers/simulation_checker.hpp"
         "helpers/simulation_report.hpp"
+        "helpers/simulator.hpp"
         "io/physical_problem_input.hpp"
         "io/physical_problem_output.hpp"
     ADVANCED_HEADERS
@@ -83,4 +85,6 @@ add_geode_library(
         OpenGeode::basic
         OpenGeode::geometry
         OpenGeode::model
+    PRIVATE_DEPENDENCIES
+        ${PROJECT_NAME}::explicit
 )

@@ -24,8 +24,9 @@ Modules
   implicit value on the vertices), StratigraphicModel and StratigraphicSection
   (with a stratigraphic location too).
 - simulation: PhysicalProblem, the simulator independent description of a flow,
-  solid mechanics or poromechanics simulation on a model, and the checks that a
-  simulator can simulate it.
+  solid mechanics or poromechanics simulation on a model, the catalogue of the
+  simulations, and the interface of the simulators (BRepSimulator,
+  StructuralModelSimulator).
 
 Building a model
 ================
@@ -103,6 +104,54 @@ Horizons stack
     (2, 3)
     >>> [unit.name() for unit in stack.top_to_bottom_units()]
     ['above', 'between', 'under']
+
+Simulations
+===========
+
+A PhysicalProblem describes a simulation independently of any simulator. The
+catalogue lists the simulations a problem can describe, and tells which one a
+problem describes:
+
+    >>> [simulation.name for simulation in geosciences.simulations()][:3]
+    ['single_phase_flow', 'thermal_single_phase_flow', 'multiphase_flow']
+    >>> geosciences.simulation_description("poromechanics")
+    SimulationDescription(name='poromechanics', flow=SimulationFlow.single_phase, thermal=False, mechanics=True)
+    >>> problem = geosciences.PhysicalProblem()
+    >>> problem_builder = geosciences.PhysicalProblemBuilder(problem)
+    >>> problem_builder.set_solid_mechanics(
+    ...     geosciences.SolidMechanics(geosciences.SolidMechanicsLaw.linear_elastic_isotropic)
+    ... )
+    >>> geosciences.simulation_of(problem)
+    'solid_mechanics'
+
+BRepSimulator and StructuralModelSimulator are the abstract interface of the
+simulators running a problem on a BRep or a StructuralModel:
+supported_simulations() gives the names of the simulations a simulator runs,
+parameters(simulation) the ParameterDescriptions to fill for one of them, and
+check(model, problem) a SimulationReport with every reason why it cannot run
+the problem on the model (errors) and what it would ignore or change
+(warnings). They cannot be constructed: the simulators come with the simulator
+libraries.
+
+    >>> issubclass(geosciences.BRepSimulator, geosciences.StructuralModelSimulator)
+    False
+
+The opengeode_geosciencesio package provides the GEOS and OGS simulators
+(BRepGeosSimulator, StructuralModelGeosSimulator, BRepOgsSimulator and
+StructuralModelOgsSimulator). They also take the PointSet3D of the wells
+(add_well_perforations(points, name)) and, for OGS, of the heat sources
+(add_heat_source_points(points, name)), which they keep alive.
+write_inputs(model, problem, directory) writes the input files of the simulator
+in the directory, whose name gives their prefix; it raises
+opengeode.OpenGeodeDataError, without creating the directory, if check reports
+an error. The simulator itself is run by the user, in that directory:
+
+- GEOS: geosx -i <prefix>_simulation.xml, results in vtkOutput.pvd;
+- OGS: ogs -o . <prefix>.prj, results in <prefix>.pvd.
+
+opengeode.load_brep_time_series(brep, filename) loads the results (a .pvd file,
+once opengeode_io is imported) onto the Blocks of the BRep as time step
+attributes.
 
 Out of range indices
 ====================

@@ -405,6 +405,19 @@ namespace geode
         }
     }
 
+    void SimulationChecker::check_merged_rock_properties()
+    {
+        std::vector< PhysicalPropertyCoverage > coverages;
+        for( const auto property : { PHYSICAL_PROPERTY_NAME::porosity,
+                 PHYSICAL_PROPERTY_NAME::permeability } )
+        {
+            PhysicalPropertyRequirement requirement{ property };
+            requirement.merged = true;
+            coverages.push_back( check_physical_property( requirement ) );
+        }
+        check_rock_property_availability( coverages );
+    }
+
     void SimulationChecker::check_physical_property_presence(
         const PhysicalPropertyCoverage& coverage, std::string_view consequence )
     {

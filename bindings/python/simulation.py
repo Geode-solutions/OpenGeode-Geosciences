@@ -18,7 +18,7 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-"""OpenGeode-Geosciences simulation: PhysicalProblem, the simulator independent description of a flow, solid mechanics or poromechanics simulation, its builder and file format, and the checks that a simulator can simulate it on a model. Importing this module initializes the library."""
+"""OpenGeode-Geosciences simulation: PhysicalProblem, the simulator independent description of a flow, solid mechanics or poromechanics simulation, its builder and file format, the catalogue of the simulations and the interface of the simulators (BRepSimulator, StructuralModelSimulator), implemented by the simulator libraries. Importing this module initializes the library and imports the explicit extension module (opengeode_geosciences_py_explicit); the explicit module of the package is only imported with the package."""
 
 import opengeode
 
