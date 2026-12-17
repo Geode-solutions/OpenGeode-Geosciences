@@ -19,8 +19,8 @@
 # SOFTWARE.
 
 """The simulation catalogue: the simulations a PhysicalProblem can describe,
-the simulation of a problem, and the simulators and parameters registered by
-the simulator libraries (none with OpenGeode-Geosciences alone)."""
+the simulation of a problem and the descriptions of their parameters (given
+by the simulators, see test-py-simulator.py)."""
 
 import geode_test_env
 
@@ -190,29 +190,6 @@ def test_simulation_of():
         )
 
 
-def test_simulators():
-    # Only OpenGeode-Geosciences is imported: no simulator is registered
-    for name, _, _, _ in SIMULATIONS:
-        check(simulation.simulators(simulation_name=name) == [], f"simulators({name})")
-    check_raises(
-        lambda: simulation.simulators("nope"),
-        opengeode.OpenGeodeDataError,
-        "simulators of an unknown simulation",
-    )
-    check_raises(
-        lambda: simulation.simulation_parameters(
-            simulator="nope", simulation_name="poromechanics"
-        ),
-        opengeode.OpenGeodeDataError,
-        "simulation_parameters of an unknown simulator",
-    )
-    check_raises(
-        lambda: simulation.simulation_parameters("nope", "nope"),
-        opengeode.OpenGeodeDataError,
-        "simulation_parameters of an unknown simulator and simulation",
-    )
-
-
 READ_ONLY_FIELDS = {
     simulation.SimulationDescription: ["name", "flow", "thermal", "mechanics"],
     simulation.ParameterBound: ["value", "inclusive"],
@@ -271,11 +248,14 @@ def test_registration_side_not_bound():
     for name in [
         "SimulatorDescription",
         "SimulatorDescriptionFactory",
+        "SimulationCheckerFactory",
+        "simulators",
+        "simulation_parameters",
         "find_parameter",
         "remove_parameter",
         "remove_option",
     ]:
-        check(not hasattr(simulation, name), f"{name} is C++ registration only")
+        check(not hasattr(simulation, name), f"{name} is not bound")
 
 
 if __name__ == "__main__":
@@ -283,6 +263,5 @@ if __name__ == "__main__":
     test_enums()
     test_simulations()
     test_simulation_of()
-    test_simulators()
     test_read_only_classes()
     test_registration_side_not_bound()

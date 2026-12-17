@@ -33,8 +33,6 @@
 
 #include <absl/types/span.h>
 
-#include <geode/basic/factory.hpp>
-
 #include <geode/geosciences/simulation/common.hpp>
 
 namespace geode
@@ -226,59 +224,4 @@ namespace geode
      */
     void opengeode_geosciences_simulation_api remove_option(
         ParameterDescription& parameter, std::string_view value );
-
-    /*!
-     * What a simulator can run, and the parameters it reads. Implementations
-     * are registered in SimulatorDescriptionFactory.
-     */
-    class opengeode_geosciences_simulation_api SimulatorDescription
-    {
-        OPENGEODE_DISABLE_COPY_AND_MOVE( SimulatorDescription );
-
-    public:
-        virtual ~SimulatorDescription();
-
-        /// Name shown to users, e.g. "GEOS"
-        [[nodiscard]] virtual std::string_view name() const = 0;
-
-        /// Names of the simulations it can run
-        [[nodiscard]] virtual absl::Span< const std::string_view >
-            supported_simulations() const = 0;
-
-        /*!
-         * Every parameter of a supported simulation. This implementation
-         * returns the PhysicalProblem and model physical properties a
-         * simulation reads, whatever the simulator, in the wizard order.
-         * Overrides start from SimulatorDescription::parameters( simulation ),
-         * change it to the simulator limits (remove what it ignores or
-         * refuses, restrict options, make a field mandatory, change a
-         * default) and append their solver options (group
-         * simulator_parameters).
-         */
-        [[nodiscard]] virtual std::vector< ParameterDescription > parameters(
-            const SimulationDescription& simulation ) const;
-
-    protected:
-        SimulatorDescription();
-    };
-
-    using SimulatorDescriptionFactory =
-        Factory< std::string, SimulatorDescription >;
-
-    /*!
-     * Sorted keys of the registered simulators supporting the simulation.
-     * Throws a data error if no simulation has this name.
-     */
-    [[nodiscard]] std::vector< std::string >
-        opengeode_geosciences_simulation_api simulators(
-            std::string_view simulation_name );
-
-    /*!
-     * Parameters of the simulation for the simulator registered with this
-     * key. Throws a data error on an unknown simulator or simulation, or if
-     * the simulator does not support the simulation.
-     */
-    [[nodiscard]] std::vector< ParameterDescription >
-        opengeode_geosciences_simulation_api simulation_parameters(
-            std::string_view simulator, std::string_view simulation_name );
 } // namespace geode

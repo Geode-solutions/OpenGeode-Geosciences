@@ -67,6 +67,7 @@
 #include <geode/geosciences/simulation/helpers/internal/physical_problem_blocks.hpp>
 #include <geode/geosciences/simulation/helpers/simulation_checker.hpp>
 #include <geode/geosciences/simulation/helpers/simulation_report.hpp>
+#include <geode/geosciences/simulation/helpers/simulator.hpp>
 
 namespace
 {
@@ -100,6 +101,27 @@ namespace
             report().set_simulator( "Dummy" );
             report().add_warning(
                 SIMULATION_CHECK_STAGE::simulator, "Dummy", "simulator check" );
+        }
+    };
+
+    // Simulator running DummyChecker
+    class DummySimulator final : public geode::BRepSimulator
+    {
+    public:
+        [[nodiscard]] absl::Span< const std::string_view >
+            supported_simulations() const override
+        {
+            static constexpr std::array< std::string_view, 1 > SUPPORTED{
+                "single_phase_flow"
+            };
+            return SUPPORTED;
+        }
+
+        [[nodiscard]] geode::SimulationReport check( const geode::BRep& model,
+            const geode::PhysicalProblem& problem ) const override
+        {
+            DummyChecker checker{ problem, model };
+            return checker.check();
         }
     };
 
@@ -310,13 +332,10 @@ namespace
 
     void test_checker()
     {
-        geode::SimulationCheckerFactory::register_creator< DummyChecker >(
-            "dummy" );
+        const DummySimulator simulator;
         const TetModel tet;
         auto problem = water_problem();
-        const auto report = geode::SimulationCheckerFactory::create(
-            "dummy", problem, tet.model )
-                                ->check();
+        const auto report = simulator.check( tet.model, problem );
         Exception::test( report.is_simulable() && report.simulator() == "Dummy"
                              && report.model_name() == tet.model.id().string(),
             "[Test] Valid problem should be simulable: ", report.string() );
@@ -327,10 +346,8 @@ namespace
             report.string() );
         geode::PhysicalProblemBuilder{ problem }.set_schedule(
             { 10., 0., 1., std::nullopt } );
-        check_error( geode::SimulationCheckerFactory::create(
-                         "dummy", problem, tet.model )
-                         ->check(),
-            "Schedule end time", "generic issue through the checker" );
+        check_error( simulator.check( tet.model, problem ), "Schedule end time",
+            "generic issue through the simulator" );
     }
 
     void test_mesh_checks()

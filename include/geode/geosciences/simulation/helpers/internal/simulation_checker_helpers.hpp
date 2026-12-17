@@ -31,6 +31,7 @@
 #include <string_view>
 
 #include <absl/algorithm/container.h>
+#include <absl/strings/str_cat.h>
 #include <absl/types/span.h>
 
 #include <geode/basic/attribute_manager.hpp>
@@ -110,6 +111,18 @@ namespace geode::internal
 
     [[nodiscard]] std::string opengeode_geosciences_simulation_api
         initial_condition_subject( const uuid& condition_id );
+
+    [[nodiscard]] inline std::string source_term_subject(
+        std::string_view well )
+    {
+        return absl::StrCat( "Source term on well \"", well, "\"" );
+    }
+
+    [[nodiscard]] inline std::string heat_source_subject(
+        std::string_view name )
+    {
+        return absl::StrCat( "Heat source \"", name, "\"" );
+    }
 
     // Problems reading a physical property
     enum struct PROPERTY_READER : std::uint8_t

@@ -77,7 +77,7 @@ namespace geode
                 pybind11::arg( "exponents" ), pybind11::arg( "max_values" ),
                 "Build a law from its phases and one residual saturation, "
                 "exponent and maximum value per phase, in the phase order. "
-                "The values are not validated (see SimulationChecker)" )
+                "The values are not validated (see BRepSimulator.check)" )
             .def_static( "type_name_static",
                 &BrooksCoreyRelativePermeability::type_name_static,
                 "Return the name of the type "
@@ -132,7 +132,7 @@ namespace geode
                 pybind11::arg( "phases" ), pybind11::arg( "tables" ),
                 "Build a law from its phases and one table for two phases, "
                 "two (water-oil and gas-oil) for three. The values are not "
-                "validated (see SimulationChecker)" )
+                "validated (see BRepSimulator.check)" )
             .def_static( "type_name_static",
                 &TableRelativePermeability::type_name_static,
                 "Return the name of the type (TableRelativePermeability)" )
@@ -170,7 +170,7 @@ namespace geode
                 "Build a law from its phases and one residual saturation, "
                 "entry pressure (Pa) and pore size distribution index "
                 "(lambda) per phase, in the phase order. The values are not "
-                "validated (see SimulationChecker)" )
+                "validated (see BRepSimulator.check)" )
             .def_static( "type_name_static",
                 &BrooksCoreyCapillaryPressure::type_name_static,
                 "Return the name of the type (BrooksCoreyCapillaryPressure)" )
@@ -219,7 +219,7 @@ namespace geode
                       std::vector< TwoPhaseCapillaryPressureTable > >(),
                 pybind11::arg( "phases" ), pybind11::arg( "tables" ),
                 "Build a law from its phases and its tables. The values are "
-                "not validated (see SimulationChecker)" )
+                "not validated (see BRepSimulator.check)" )
             .def_static( "type_name_static",
                 &TableCapillaryPressure::type_name_static,
                 "Return the name of the type (TableCapillaryPressure)" )
