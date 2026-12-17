@@ -33,9 +33,12 @@
 #include <geode/basic/logger.hpp>
 #include <geode/basic/pimpl_impl.hpp>
 
+#include <geode/geometry/bounding_box.hpp>
 #include <geode/geometry/point.hpp>
 
 #include <geode/mesh/core/internal/points_impl.hpp>
+
+#include <geode/geosciences/explicit/geometry/internal/geographic_coordinate_system_bounds.hpp>
 
 namespace geode
 {
@@ -75,6 +78,50 @@ namespace geode
         const auto* name = reference.GetName();
         return { std::move( authority ), std::move( code ),
             name != nullptr ? name : "" };
+    }
+
+    absl::FixedArray< GeographicCoordinateSystemInfo >
+        GeographicCoordinateSystemInfo::geographic_coordinate_systems()
+    {
+        int nb_crs{ 0 };
+        auto** gdal_list =
+            OSRGetCRSInfoListFromDatabase( nullptr, nullptr, &nb_crs );
+        absl::FixedArray< GeographicCoordinateSystemInfo > infos( nb_crs );
+        for( const auto i : Range{ nb_crs } )
+        {
+            const auto* gdal_crs = gdal_list[i];
+            infos[i] = { gdal_crs->pszAuthName, gdal_crs->pszCode,
+                gdal_crs->pszName };
+        }
+        OSRDestroyCRSInfoList( gdal_list );
+        return infos;
+    }
+
+    std::vector< GeographicCoordinateSystemInfo >
+        GeographicCoordinateSystemInfo::fitting_geographic_coordinate_systems(
+            absl::Span< const BoundingBox2D > extents )
+    {
+        std::vector< GeographicCoordinateSystemInfo > infos;
+        if( extents.empty() )
+        {
+            return infos;
+        }
+        for( const auto& bounds :
+            internal::geographic_coordinate_system_bounds() )
+        {
+            const auto fits = absl::c_all_of(
+                extents, [&bounds]( const BoundingBox2D& extent ) {
+                    return absl::c_any_of(
+                        bounds.boxes, [&extent]( const BoundingBox2D& box ) {
+                            return box.intersects( extent );
+                        } );
+                } );
+            if( fits )
+            {
+                infos.push_back( bounds.info );
+            }
+        }
+        return infos;
     }
 
     template < index_t dimension >
@@ -168,18 +215,7 @@ namespace geode
     absl::FixedArray< GeographicCoordinateSystemInfo >
         GeographicCoordinateSystem< dimension >::geographic_coordinate_systems()
     {
-        int nb_crs{ 0 };
-        auto** gdal_list =
-            OSRGetCRSInfoListFromDatabase( nullptr, nullptr, &nb_crs );
-        absl::FixedArray< GeographicCoordinateSystemInfo > infos( nb_crs );
-        for( const auto i : Range{ nb_crs } )
-        {
-            const auto* gdal_crs = gdal_list[i];
-            infos[i] = { gdal_crs->pszAuthName, gdal_crs->pszCode,
-                gdal_crs->pszName };
-        }
-        OSRDestroyCRSInfoList( gdal_list );
-        return infos;
+        return GeographicCoordinateSystemInfo::geographic_coordinate_systems();
     }
 
     template < index_t dimension >

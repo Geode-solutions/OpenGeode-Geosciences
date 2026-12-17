@@ -21,11 +21,13 @@
  *
  */
 
+#include <array>
 #include <cmath>
 #include <fstream>
 #include <iterator>
 #include <memory>
 
+#include <absl/algorithm/container.h>
 #include <absl/strings/str_cat.h>
 #include <absl/types/span.h>
 
@@ -33,7 +35,9 @@
 #include <geode/basic/attribute_manager.hpp>
 #include <geode/basic/logger.hpp>
 #include <geode/basic/range.hpp>
+#include <geode/basic/timer.hpp>
 
+#include <geode/geometry/bounding_box.hpp>
 #include <geode/geometry/coordinate_system.hpp>
 #include <geode/geometry/point.hpp>
 #include <geode/geometry/vector.hpp>
@@ -743,7 +747,7 @@ void test_wire_conversion_atomicity()
 void test_crs()
 {
     const auto infos =
-        geode::GeographicCoordinateSystem3D::geographic_coordinate_systems();
+        geode::GeographicCoordinateSystemInfo::geographic_coordinate_systems();
     geode::OpenGeodeGeosciencesExplicitException::test(
         infos.size() == 13181, "Wrong number of supported CRS" );
 
@@ -1039,6 +1043,238 @@ void test_light_regular_grid_crs()
         "Switching back to the original grid CRS should restore the grid" );
 }
 
+namespace
+{
+    geode::BoundingBox2D extent_around( double x, double y, double size )
+    {
+        return { geode::Point2D{ { x - size, y - size } },
+            geode::Point2D{ { x + size, y + size } } };
+    }
+
+    bool fits( absl::Span< const geode::GeographicCoordinateSystemInfo > infos,
+        std::string_view authority_code )
+    {
+        return absl::c_any_of( infos, [&authority_code]( const auto& info ) {
+            return info.authority_code() == authority_code;
+        } );
+    }
+
+    // NZTM (EPSG:2193) extents, GIS order: easting, northing
+    const auto nz_extent = extent_around( 1750000, 5880000, 1000 );
+    const auto nz_other_extent = extent_around( 1570000, 5180000, 1000 );
+    // Lambert-93 (EPSG:2154) extent around Paris
+    const auto france_extent = extent_around( 652000, 6861000, 1000 );
+} // namespace
+
+// Must be the first test calling fitting_geographic_coordinate_systems: it
+// measures the build of the cache of the areas of use
+void test_fitting_crs_timing()
+{
+    const std::array extents{ nz_extent };
+    geode::Timer timer;
+    const auto first = geode::GeographicCoordinateSystemInfo::
+        fitting_geographic_coordinate_systems( extents );
+    const auto first_duration = timer.raw_duration();
+    geode::Logger::info( "First fitting CRS call: ", timer.duration() );
+    timer.reset();
+    const auto second = geode::GeographicCoordinateSystemInfo::
+        fitting_geographic_coordinate_systems( extents );
+    const auto second_duration = timer.raw_duration();
+    geode::Logger::info( "Second fitting CRS call: ", timer.duration() );
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        second_duration < absl::Milliseconds( 100 )
+            && second_duration < first_duration,
+        "[Test] Fitting CRS should be cached after the first call" );
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        first.size() == second.size(),
+        "[Test] Fitting CRS should not depend on the cache state" );
+}
+
+void test_fitting_crs_projected()
+{
+    const std::array extents{ nz_extent };
+    const auto infos = geode::GeographicCoordinateSystemInfo::
+        fitting_geographic_coordinate_systems( extents );
+    geode::Logger::info( "NZTM extent fits ", infos.size(), " CRSs" );
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        fits( infos, "EPSG:2193" ), "[Test] NZTM extent should fit EPSG:2193" );
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        !fits( infos, "EPSG:2154" ),
+        "[Test] NZTM extent should not fit EPSG:2154" );
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        !fits( infos, "EPSG:4326" ),
+        "[Test] NZTM extent should not fit EPSG:4326" );
+    const auto nztm = absl::c_find_if( infos, []( const auto& info ) {
+        return info.authority_code() == "EPSG:2193";
+    } );
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        nztm->name == "NZGD2000 / New Zealand Transverse Mercator 2000",
+        "[Test] Wrong fitting CRS name" );
+}
+
+void test_fitting_crs_several_extents()
+{
+    const std::array mixed_extents{ nz_extent, france_extent };
+    const auto mixed = geode::GeographicCoordinateSystemInfo::
+        fitting_geographic_coordinate_systems( mixed_extents );
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        !fits( mixed, "EPSG:2193" ) && !fits( mixed, "EPSG:2154" ),
+        "[Test] NZ and France extents should not fit a NZ or France CRS" );
+    const std::array nz_extents{ nz_extent, nz_other_extent };
+    const auto nz = geode::GeographicCoordinateSystemInfo::
+        fitting_geographic_coordinate_systems( nz_extents );
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        fits( nz, "EPSG:2193" ), "[Test] Two NZ extents should fit EPSG:2193" );
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        geode::GeographicCoordinateSystemInfo::
+            fitting_geographic_coordinate_systems( {} )
+                .empty(),
+        "[Test] No extent should fit no CRS" );
+}
+
+void test_fitting_crs_antimeridian()
+{
+    // Fiji 1986 / Fiji Map Grid: area of use from 176.81E to 178.15W
+    const std::array projected_extents{ extent_around( 1967000, 3874000, 1000 ),
+        extent_around( 2259000, 3865000, 1000 ) };
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        fits( geode::GeographicCoordinateSystemInfo::
+                  fitting_geographic_coordinate_systems( projected_extents ),
+            "EPSG:3460" ),
+        "[Test] Extents on both sides of the antimeridian should fit "
+        "EPSG:3460" );
+    // Fiji 1986, longitude and latitude in degrees
+    const std::array geographic_extents{ extent_around( 178.44, -18.14, 0.01 ),
+        extent_around( -178.8, -18.2, 0.01 ) };
+    const auto geographic = geode::GeographicCoordinateSystemInfo::
+        fitting_geographic_coordinate_systems( geographic_extents );
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        fits( geographic, "EPSG:4720" ),
+        "[Test] Extents on both sides of the antimeridian should fit "
+        "EPSG:4720" );
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        fits( geographic, "EPSG:4326" ),
+        "[Test] Degree extents should fit EPSG:4326" );
+}
+
+void test_fitting_crs_compound()
+{
+    // RGF93 v1 / Lambert-93 + NGF-IGN69 height: horizontal part EPSG:2154
+    const std::array extents{ france_extent };
+    const auto infos = geode::GeographicCoordinateSystemInfo::
+        fitting_geographic_coordinate_systems( extents );
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        fits( infos, "EPSG:2154" ) && fits( infos, "EPSG:5698" ),
+        "[Test] Lambert-93 extent should fit EPSG:5698" );
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        !fits( geode::GeographicCoordinateSystemInfo::
+                   fitting_geographic_coordinate_systems(
+                       std::array{ nz_extent } ),
+            "EPSG:5698" ),
+        "[Test] NZTM extent should not fit EPSG:5698" );
+}
+
+void test_fitting_crs_geographic()
+{
+    const std::array extents{ extent_around( 175.0, -41.0, 0.1 ) };
+    const auto infos = geode::GeographicCoordinateSystemInfo::
+        fitting_geographic_coordinate_systems( extents );
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        fits( infos, "EPSG:4167" ),
+        "[Test] NZ degree extent should fit EPSG:4167" );
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        !fits( infos, "EPSG:2193" ),
+        "[Test] NZ degree extent should not fit EPSG:2193" );
+    const auto nzgd2000 = absl::c_find_if( infos, []( const auto& info ) {
+        return info.authority_code() == "EPSG:4167";
+    } );
+    const auto wgs84 = absl::c_find_if( infos, []( const auto& info ) {
+        return info.authority_code() == "EPSG:4326";
+    } );
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        wgs84 != infos.end(), "[Test] NZ degree extent should fit EPSG:4326" );
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        nzgd2000 < wgs84, "[Test] Smallest area of use should come first" );
+}
+
+void test_fitting_crs_paris_meridian_in_grads()
+{
+    // NTF (Paris): grads from the Paris meridian, Brest at -7.585, 53.767
+    const std::array geographic_extents{ extent_around(
+        -7.585, 53.767, 0.01 ) };
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        fits( geode::GeographicCoordinateSystemInfo::
+                  fitting_geographic_coordinate_systems( geographic_extents ),
+            "EPSG:4807" ),
+        "[Test] Grad extent should fit EPSG:4807" );
+    // NTF (Paris) / Lambert zone II, around Brest
+    const std::array projected_extents{ extent_around( 94900, 2398700, 1000 ) };
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        fits( geode::GeographicCoordinateSystemInfo::
+                  fitting_geographic_coordinate_systems( projected_extents ),
+            "EPSG:27572" ),
+        "[Test] Lambert zone II extent around Brest should fit EPSG:27572" );
+    // Same system, around Madrid: south of its area of use, whose northing
+    // starts at about 1 720 000
+    const std::array spain_extents{ extent_around( 84800, 1509300, 1000 ) };
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        !fits( geode::GeographicCoordinateSystemInfo::
+                   fitting_geographic_coordinate_systems( spain_extents ),
+            "EPSG:27572" ),
+        "[Test] Lambert zone II extent around Madrid should not fit "
+        "EPSG:27572" );
+}
+
+void test_fitting_crs_us_feet()
+{
+    // NAD83 / California zone 3 (ftUS): area of use from 5 823 000 to
+    // 7 345 000 ftUS east, 1 724 000 to 2 457 000 ftUS north
+    const std::array feet_extents{ extent_around( 6000000, 2100000, 1000 ) };
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        fits( geode::GeographicCoordinateSystemInfo::
+                  fitting_geographic_coordinate_systems( feet_extents ),
+            "EPSG:2227" ),
+        "[Test] US feet extent should fit EPSG:2227" );
+    // 122W 37.5N in metres: fits the metre version of the zone (EPSG:26943)
+    // but not EPSG:2227, whose area of use is in US feet
+    const std::array metre_extents{ extent_around( 1867400, 612000, 1000 ) };
+    const auto metre_infos = geode::GeographicCoordinateSystemInfo::
+        fitting_geographic_coordinate_systems( metre_extents );
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        fits( metre_infos, "EPSG:26943" ),
+        "[Test] Metre extent should fit EPSG:26943" );
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        !fits( metre_infos, "EPSG:2227" ),
+        "[Test] Metre extent should not fit EPSG:2227" );
+}
+
+void test_fitting_crs_several_areas_of_use()
+{
+    // KKJ / Finland zone 3 (EPSG:2393) has two areas of use (its zone and
+    // the whole of Finland), both containing this extent
+    const std::array extents{ extent_around( 3500000, 7000000, 1000 ) };
+    const auto infos = geode::GeographicCoordinateSystemInfo::
+        fitting_geographic_coordinate_systems( extents );
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        absl::c_count_if( infos,
+            []( const auto& info ) {
+                return info.authority_code() == "EPSG:2393";
+            } )
+            == 1,
+        "[Test] A CRS with several areas of use should fit only once" );
+}
+
+void test_fitting_crs_other_planets()
+{
+    // Mars_2000_Equidistant_Cylindrical_sphere covers the whole of Mars
+    const std::array extents{ extent_around( 500000, 4500000, 0.5 ) };
+    geode::OpenGeodeGeosciencesExplicitException::test(
+        !fits( geode::GeographicCoordinateSystemInfo::
+                   fitting_geographic_coordinate_systems( extents ),
+            "ESRI:103885" ),
+        "[Test] A Mars CRS should never fit" );
+}
+
 int main()
 {
     try
@@ -1061,6 +1297,16 @@ int main()
         test_mesh_clone_keeps_geographic_crs();
         test_info_from_authority_code();
         test_light_regular_grid_crs();
+        test_fitting_crs_timing();
+        test_fitting_crs_projected();
+        test_fitting_crs_several_extents();
+        test_fitting_crs_antimeridian();
+        test_fitting_crs_compound();
+        test_fitting_crs_geographic();
+        test_fitting_crs_paris_meridian_in_grads();
+        test_fitting_crs_us_feet();
+        test_fitting_crs_several_areas_of_use();
+        test_fitting_crs_other_planets();
 
         geode::Logger::info( "TEST SUCCESS" );
         return 0;

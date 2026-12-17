@@ -86,6 +86,10 @@ def test_info_value_semantics():
 
 
 def test_static_methods():
+    nb_systems = len(
+        geosciences.GeographicCoordinateSystemInfo.geographic_coordinate_systems()
+    )
+    check(nb_systems > 1000, "geographic_coordinate_systems")
     for dimension in (2, 3):
         crs_class = getattr(geosciences, f"GeographicCoordinateSystem{dimension}D")
         grid_class = getattr(geosciences, f"GeographicGridCoordinateSystem{dimension}D")
@@ -97,9 +101,10 @@ def test_static_methods():
             grid_class.type_name_static().get() == "GeographicGridCoordinateSystem",
             "type_name_static of the grid system",
         )
+        # Deprecated alias of GeographicCoordinateSystemInfo's static
         check(
-            len(crs_class.geographic_coordinate_systems()) > 1000,
-            "geographic_coordinate_systems",
+            len(crs_class.geographic_coordinate_systems()) == nb_systems,
+            "deprecated geographic_coordinate_systems",
         )
 
 
