@@ -28,7 +28,7 @@ import opengeode_geosciences_py_explicit as geosciences
 if __name__ == "__main__":
     geosciences.OpenGeodeGeosciencesExplicitLibrary.initialize()
 
-    infos = geosciences.GeographicCoordinateSystem3D.geographic_coordinate_systems()
+    infos = geosciences.GeographicCoordinateSystemInfo.geographic_coordinate_systems()
     if len(infos) != 13181:
         raise ValueError("[Test] Wrong number of supported CRS")
 

@@ -743,7 +743,7 @@ void test_wire_conversion_atomicity()
 void test_crs()
 {
     const auto infos =
-        geode::GeographicCoordinateSystem3D::geographic_coordinate_systems();
+        geode::GeographicCoordinateSystemInfo::geographic_coordinate_systems();
     geode::OpenGeodeGeosciencesExplicitException::test(
         infos.size() == 13181, "Wrong number of supported CRS" );
 

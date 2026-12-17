@@ -58,6 +58,12 @@ namespace geode
         [[nodiscard]] static GeographicCoordinateSystemInfo from_authority_code(
             std::string_view authority_code );
 
+        /*!
+         * Return every coordinate system known by the PROJ database.
+         */
+        [[nodiscard]] static absl::FixedArray< GeographicCoordinateSystemInfo >
+            geographic_coordinate_systems();
+
         [[nodiscard]] std::string authority_code() const
         {
             return absl::StrCat( authority, ":", code );
@@ -118,7 +124,14 @@ namespace geode
             clone( AttributeManager& manager,
                 const uuid& attribute_id ) const override;
 
-        [[nodiscard]] static absl::FixedArray< GeographicCoordinateSystemInfo >
+        /*!
+         * @deprecated Use
+         * GeographicCoordinateSystemInfo::geographic_coordinate_systems
+         */
+        [[deprecated(
+            "Use GeographicCoordinateSystemInfo::"
+            "geographic_coordinate_systems" )]] [[nodiscard]] static absl::
+            FixedArray< GeographicCoordinateSystemInfo >
             geographic_coordinate_systems();
 
         void import_coordinates(

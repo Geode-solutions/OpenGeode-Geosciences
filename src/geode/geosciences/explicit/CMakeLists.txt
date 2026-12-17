@@ -106,5 +106,6 @@ add_geode_library(
         OpenGeode::model
     PRIVATE_DEPENDENCIES
         Async++
+        PROJ::proj
         GDAL::GDAL
 )

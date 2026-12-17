@@ -77,6 +77,23 @@ namespace geode
             name != nullptr ? name : "" };
     }
 
+    absl::FixedArray< GeographicCoordinateSystemInfo >
+        GeographicCoordinateSystemInfo::geographic_coordinate_systems()
+    {
+        int nb_crs{ 0 };
+        auto** gdal_list =
+            OSRGetCRSInfoListFromDatabase( nullptr, nullptr, &nb_crs );
+        absl::FixedArray< GeographicCoordinateSystemInfo > infos( nb_crs );
+        for( const auto i : Range{ nb_crs } )
+        {
+            const auto* gdal_crs = gdal_list[i];
+            infos[i] = { gdal_crs->pszAuthName, gdal_crs->pszCode,
+                gdal_crs->pszName };
+        }
+        OSRDestroyCRSInfoList( gdal_list );
+        return infos;
+    }
+
     template < index_t dimension >
     class GeographicCoordinateSystem< dimension >::Impl
     {
@@ -168,18 +185,7 @@ namespace geode
     absl::FixedArray< GeographicCoordinateSystemInfo >
         GeographicCoordinateSystem< dimension >::geographic_coordinate_systems()
     {
-        int nb_crs{ 0 };
-        auto** gdal_list =
-            OSRGetCRSInfoListFromDatabase( nullptr, nullptr, &nb_crs );
-        absl::FixedArray< GeographicCoordinateSystemInfo > infos( nb_crs );
-        for( const auto i : Range{ nb_crs } )
-        {
-            const auto* gdal_crs = gdal_list[i];
-            infos[i] = { gdal_crs->pszAuthName, gdal_crs->pszCode,
-                gdal_crs->pszName };
-        }
-        OSRDestroyCRSInfoList( gdal_list );
-        return infos;
+        return GeographicCoordinateSystemInfo::geographic_coordinate_systems();
     }
 
     template < index_t dimension >

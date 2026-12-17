@@ -114,8 +114,8 @@ def check_crs():
     )
     check(info.code == "27572", "from_authority_code result")
     infos = assert_gil_released(
-        "GeographicCoordinateSystem3D.geographic_coordinate_systems",
-        explicit.GeographicCoordinateSystem3D.geographic_coordinate_systems,
+        "GeographicCoordinateSystemInfo.geographic_coordinate_systems",
+        explicit.GeographicCoordinateSystemInfo.geographic_coordinate_systems,
     )
     check(len(infos) > 1000, "geographic_coordinate_systems result")
 
