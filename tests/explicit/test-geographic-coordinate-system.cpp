@@ -26,6 +26,8 @@
 #include <fstream>
 #include <iterator>
 #include <memory>
+#include <mutex>
+#include <optional>
 
 #include <absl/algorithm/container.h>
 #include <absl/strings/str_cat.h>
@@ -34,6 +36,9 @@
 #include <geode/basic/assert.hpp>
 #include <geode/basic/attribute_manager.hpp>
 #include <geode/basic/logger.hpp>
+#include <geode/basic/progress_logger_client.hpp>
+#include <geode/basic/progress_logger_manager.hpp>
+#include <geode/basic/progress_operation.hpp>
 #include <geode/basic/range.hpp>
 #include <geode/basic/timer.hpp>
 
@@ -62,9 +67,12 @@
 #include <geode/model/helpers/component_mesh_point3d.hpp>
 #include <geode/model/mixin/core/corner.hpp>
 #include <geode/model/mixin/core/line.hpp>
+#include <geode/model/mixin/core/surface.hpp>
 #include <geode/model/representation/builder/brep_builder.hpp>
+#include <geode/model/representation/builder/section_builder.hpp>
 #include <geode/model/representation/builder/wire_builder.hpp>
 #include <geode/model/representation/core/brep.hpp>
+#include <geode/model/representation/core/section.hpp>
 #include <geode/model/representation/core/wire.hpp>
 #include <geode/model/representation/io/wire_input.hpp>
 #include <geode/model/representation/io/wire_output.hpp>
@@ -77,6 +85,124 @@
 #include <geode/geosciences/explicit/representation/io/well_output.hpp>
 
 #include <geode/tests_config.hpp>
+
+namespace
+{
+    class RecordingClient : public geode::ProgressLoggerClient
+    {
+    public:
+        static std::vector< geode::ProgressOperation > take()
+        {
+            const std::lock_guard< std::mutex > locking{ mutex() };
+            auto result = std::move( operations() );
+            operations().clear();
+            return result;
+        }
+
+    private:
+        static std::mutex& mutex()
+        {
+            static std::mutex mutex;
+            return mutex;
+        }
+
+        static std::vector< geode::ProgressOperation >& operations()
+        {
+            static std::vector< geode::ProgressOperation > operations;
+            return operations;
+        }
+
+        void start( const geode::uuid& /*progress_logger_id*/,
+            geode::Logger::LEVEL /*level*/,
+            const std::string& /*message*/,
+            geode::index_t /*nb_steps*/ ) override
+        {
+        }
+
+        void update( const geode::uuid& /*progress_logger_id*/,
+            geode::Logger::LEVEL /*level*/,
+            geode::index_t /*current_step*/,
+            geode::index_t /*nb_steps*/ ) override
+        {
+        }
+
+        void completed( const geode::uuid& /*progress_logger_id*/,
+            geode::Logger::LEVEL /*level*/ ) override
+        {
+        }
+
+        void failed( const geode::uuid& /*progress_logger_id*/,
+            geode::Logger::LEVEL /*level*/ ) override
+        {
+        }
+
+        void operation_update(
+            const geode::ProgressOperation& operation ) override
+        {
+            const std::lock_guard< std::mutex > locking{ mutex() };
+            operations().push_back( operation );
+        }
+    };
+
+    class EveryOperationEvent
+    {
+    public:
+        EveryOperationEvent()
+        {
+            geode::ProgressLoggerManager::set_operation_refresh_interval(
+                absl::ZeroDuration() );
+            RecordingClient::take();
+        }
+
+        ~EveryOperationEvent()
+        {
+            geode::ProgressLoggerManager::set_operation_refresh_interval(
+                absl::Seconds( 1 ) );
+        }
+
+        EveryOperationEvent( const EveryOperationEvent& ) = delete;
+        EveryOperationEvent& operator=( const EveryOperationEvent& ) = delete;
+        EveryOperationEvent( EveryOperationEvent&& ) = delete;
+        EveryOperationEvent& operator=( EveryOperationEvent&& ) = delete;
+    };
+
+    /*
+     * Check that the recorded events hold one operation whose root has the
+     * given message, with a running snapshot listing a child logger, and
+     * a completed snapshot with fraction 1.
+     */
+    void check_progress_operation( std::string_view message )
+    {
+        const auto operations = RecordingClient::take();
+        std::optional< geode::uuid > operation_id;
+        bool has_child{ false };
+        for( const auto& operation : operations )
+        {
+            if( operation.status != geode::PROGRESS_STATUS::running
+                || operation.loggers.empty()
+                || operation.loggers.front().message != message )
+            {
+                continue;
+            }
+            operation_id = operation.id;
+            has_child = has_child || operation.loggers.size() > 1;
+        }
+        geode::OpenGeodeGeosciencesExplicitException::test(
+            operation_id.has_value(), "No progress operation named ", message );
+        geode::OpenGeodeGeosciencesExplicitException::test( has_child,
+            "Progress operation ", message,
+            " should report its phases as child loggers" );
+        const auto completed = absl::c_any_of(
+            operations, [&operation_id]( const auto& operation ) {
+                return operation.id == operation_id.value()
+                       && operation.status == geode::PROGRESS_STATUS::completed
+                       && operation.fraction == 1.;
+            } );
+        geode::OpenGeodeGeosciencesExplicitException::test( completed,
+            "Progress operation ", message,
+            " should complete with fraction 1" );
+    }
+} // namespace
 
 void test_bitsery()
 {
@@ -409,8 +535,12 @@ void test_brep_conversion()
         geode::assign_edged_curve_geographic_coordinate_system_info(
             line.mesh(), *line_builder, "lambert", { "EPSG", "27572", "II" } );
     }
-    geode::convert_brep_coordinate_reference_system(
-        brep, builder, "lambert2", { "EPSG", "27572", "II" } );
+    {
+        const EveryOperationEvent every_event;
+        geode::convert_brep_coordinate_reference_system(
+            brep, builder, "lambert2", { "EPSG", "27572", "II" } );
+        check_progress_operation( "Converting model coordinates" );
+    }
     const auto answers = lambert2_positions();
     for( const auto& corner : brep.corners() )
     {
@@ -434,6 +564,37 @@ void test_brep_conversion()
             && line.mesh().point( 1 ).inexact_equal(
                 geode::Point3D{ { 4000, 5000, 6 } } ),
         "Wrong line coordinates after BRep conversion" );
+}
+
+void test_section_conversion()
+{
+    geode::Section section;
+    geode::SectionBuilder builder{ section };
+    constexpr geode::index_t NB_CORNERS{ 4 };
+    for( const auto c : geode::Range{ NB_CORNERS } )
+    {
+        const auto& corner = section.corner( builder.add_corner() );
+        auto mesh_builder = builder.corner_mesh_builder( corner );
+        const auto value = 1000. * static_cast< double >( c + 1 );
+        mesh_builder->create_point( geode::Point2D{ { value, value } } );
+    }
+    geode::assign_section_geographic_coordinate_system_info(
+        section, builder, "lambert", { "EPSG", "27571", "I" } );
+    {
+        const EveryOperationEvent every_event;
+        geode::convert_section_coordinate_reference_system(
+            section, builder, "lambert2", { "EPSG", "27572", "II" } );
+        check_progress_operation( "Converting model coordinates" );
+    }
+    for( const auto& corner : section.corners() )
+    {
+        geode::OpenGeodeGeosciencesExplicitException::test(
+            corner.mesh()
+                    .main_coordinate_reference_system_manager()
+                    .active_coordinate_reference_system_name()
+                == "lambert2",
+            "Wrong active CRS after Section conversion" );
+    }
 }
 
 // Wire vertex w has the native 1D coordinate 10 * w and the 3D position
@@ -657,8 +818,12 @@ void test_wire_conversion( std::string_view type )
 
     const geode::GeographicCoordinateSystemInfo lambert2{ "EPSG", "27572",
         "II" };
-    geode::convert_wire_coordinate_reference_system(
-        wire, builder, "lambert2", lambert2 );
+    {
+        const EveryOperationEvent every_event;
+        geode::convert_wire_coordinate_reference_system(
+            wire, builder, "lambert2", lambert2 );
+        check_progress_operation( "Converting model coordinates" );
+    }
     check_wire_crs( wire, skipped_line.id(), "lambert2", lambert2,
         lambert2_positions(), absl::StrCat( type, " conversion" ) );
     check_native_state( wire, state, absl::StrCat( type, " conversion" ) );
@@ -1280,6 +1445,8 @@ int main()
     try
     {
         geode::OpenGeodeGeosciencesExplicitLibrary::initialize();
+        geode::ProgressLoggerManager::register_client(
+            std::make_unique< RecordingClient >() );
         test_bitsery();
         test_corrupted_info_size();
         test_crs();
@@ -1290,6 +1457,7 @@ int main()
         test_assign_validation();
         test_brep_conversion_atomicity();
         test_brep_conversion();
+        test_section_conversion();
         test_wire_conversion< geode::Wire, geode::WireBuilder >( "Wire" );
         test_wire_conversion< geode::Well, geode::WellBuilder >( "Well" );
         test_wire_without_position_3d();
