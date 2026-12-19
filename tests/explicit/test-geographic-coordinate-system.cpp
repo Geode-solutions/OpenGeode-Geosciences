@@ -36,6 +36,7 @@
 #include <geode/basic/assert.hpp>
 #include <geode/basic/attribute_manager.hpp>
 #include <geode/basic/logger.hpp>
+#include <geode/basic/progress_logger.hpp>
 #include <geode/basic/progress_logger_client.hpp>
 #include <geode/basic/progress_logger_manager.hpp>
 #include <geode/basic/progress_operation.hpp>
@@ -99,7 +100,21 @@ namespace
             return result;
         }
 
+        static std::vector< geode::uuid > take_failed()
+        {
+            const std::lock_guard< std::mutex > locking{ mutex() };
+            auto result = std::move( failed_loggers() );
+            failed_loggers().clear();
+            return result;
+        }
+
     private:
+        static std::vector< geode::uuid >& failed_loggers()
+        {
+            static std::vector< geode::uuid > loggers;
+            return loggers;
+        }
+
         static std::mutex& mutex()
         {
             static std::mutex mutex;
@@ -131,9 +146,11 @@ namespace
         {
         }
 
-        void failed( const geode::uuid& /*progress_logger_id*/,
+        void failed( const geode::uuid& progress_logger_id,
             geode::Logger::LEVEL /*level*/ ) override
         {
+            const std::lock_guard< std::mutex > locking{ mutex() };
+            failed_loggers().push_back( progress_logger_id );
         }
 
         void operation_update(
@@ -152,6 +169,7 @@ namespace
             geode::ProgressLoggerManager::set_operation_refresh_interval(
                 absl::ZeroDuration() );
             RecordingClient::take();
+            RecordingClient::take_failed();
         }
 
         ~EveryOperationEvent()
@@ -167,25 +185,38 @@ namespace
     };
 
     /*
-     * Check that the recorded events hold one operation whose root has the
-     * given message, with a running snapshot listing a child logger, and
-     * a completed snapshot with fraction 1.
+     * Check that the recorded events hold one operation, started by the test
+     * as an application would, in which the logger with the given message
+     * has a child logger in a running snapshot, that no logger failed, and
+     * that the operation completes with fraction 1.
      */
     void check_progress_operation( std::string_view message )
     {
         const auto operations = RecordingClient::take();
+        geode::OpenGeodeGeosciencesExplicitException::test(
+            RecordingClient::take_failed().empty(), "Progress operation ",
+            message, " should not end any logger as failed" );
         std::optional< geode::uuid > operation_id;
         bool has_child{ false };
         for( const auto& operation : operations )
         {
-            if( operation.status != geode::PROGRESS_STATUS::running
-                || operation.loggers.empty()
-                || operation.loggers.front().message != message )
+            if( operation.status != geode::PROGRESS_STATUS::running )
             {
                 continue;
             }
-            operation_id = operation.id;
-            has_child = has_child || operation.loggers.size() > 1;
+            for( const auto& logger : operation.loggers )
+            {
+                if( logger.message != message )
+                {
+                    continue;
+                }
+                operation_id = operation.id;
+                has_child = has_child
+                            || absl::c_any_of( operation.loggers,
+                                [&logger]( const auto& other ) {
+                                    return other.parent == logger.id;
+                                } );
+            }
         }
         geode::OpenGeodeGeosciencesExplicitException::test(
             operation_id.has_value(), "No progress operation named ", message );
@@ -201,6 +232,23 @@ namespace
         geode::OpenGeodeGeosciencesExplicitException::test( completed,
             "Progress operation ", message,
             " should complete with fraction 1" );
+    }
+
+    /*
+     * Run the conversion inside an operation root of the test, as an
+     * application does, and check the progress of the conversion.
+     */
+    template < typename Conversion >
+    void check_conversion_progress( Conversion&& conversion )
+    {
+        const EveryOperationEvent every_event;
+        {
+            geode::ProgressLogger operation{ geode::ProgressLogger::root,
+                geode::Logger::LEVEL::info, "Test operation", 1 };
+            conversion();
+            operation.increment();
+        }
+        check_progress_operation( "Converting model coordinates" );
     }
 } // namespace
 
@@ -535,12 +583,10 @@ void test_brep_conversion()
         geode::assign_edged_curve_geographic_coordinate_system_info(
             line.mesh(), *line_builder, "lambert", { "EPSG", "27572", "II" } );
     }
-    {
-        const EveryOperationEvent every_event;
+    check_conversion_progress( [&] {
         geode::convert_brep_coordinate_reference_system(
             brep, builder, "lambert2", { "EPSG", "27572", "II" } );
-        check_progress_operation( "Converting model coordinates" );
-    }
+    } );
     const auto answers = lambert2_positions();
     for( const auto& corner : brep.corners() )
     {
@@ -580,12 +626,10 @@ void test_section_conversion()
     }
     geode::assign_section_geographic_coordinate_system_info(
         section, builder, "lambert", { "EPSG", "27571", "I" } );
-    {
-        const EveryOperationEvent every_event;
+    check_conversion_progress( [&] {
         geode::convert_section_coordinate_reference_system(
             section, builder, "lambert2", { "EPSG", "27572", "II" } );
-        check_progress_operation( "Converting model coordinates" );
-    }
+    } );
     for( const auto& corner : section.corners() )
     {
         geode::OpenGeodeGeosciencesExplicitException::test(
@@ -818,12 +862,10 @@ void test_wire_conversion( std::string_view type )
 
     const geode::GeographicCoordinateSystemInfo lambert2{ "EPSG", "27572",
         "II" };
-    {
-        const EveryOperationEvent every_event;
+    check_conversion_progress( [&] {
         geode::convert_wire_coordinate_reference_system(
             wire, builder, "lambert2", lambert2 );
-        check_progress_operation( "Converting model coordinates" );
-    }
+    } );
     check_wire_crs( wire, skipped_line.id(), "lambert2", lambert2,
         lambert2_positions(), absl::StrCat( type, " conversion" ) );
     check_native_state( wire, state, absl::StrCat( type, " conversion" ) );

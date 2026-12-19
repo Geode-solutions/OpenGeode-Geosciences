@@ -593,7 +593,7 @@ namespace geode
     {
         // One step per component type. Applying the coordinates is not a
         // step: the last cancellation point must precede any model change.
-        ProgressLogger progress{ ProgressLogger::root, Logger::LEVEL::info,
+        ProgressLogger progress{ Logger::LEVEL::info,
             "Converting model coordinates", 4 };
         TransformationCache transformations{ info };
         auto corners = components_converted_coordinates< MainCRS, 3 >(
@@ -641,7 +641,7 @@ namespace geode
     {
         // One step per component type. Applying the coordinates is not a
         // step: the last cancellation point must precede any model change.
-        ProgressLogger progress{ ProgressLogger::root, Logger::LEVEL::info,
+        ProgressLogger progress{ Logger::LEVEL::info,
             "Converting model coordinates", 3 };
         TransformationCache transformations{ info };
         auto corners =
@@ -684,7 +684,7 @@ namespace geode
             wire, "convert_wire_coordinate_reference_system" );
         // One step per component type. Applying the coordinates is not a
         // step: the last cancellation point must precede any model change.
-        ProgressLogger progress{ ProgressLogger::root, Logger::LEVEL::info,
+        ProgressLogger progress{ Logger::LEVEL::info,
             "Converting model coordinates", 2 };
         TransformationCache transformations{ info };
         auto corners = components_converted_coordinates< CRS3D, 3 >(
