@@ -1000,20 +1000,34 @@ namespace
                                 "one source term per well and component";
         parameters.push_back( std::move( component ) );
 
-        ParameterDescription rate;
-        rate.name = "source_rate";
-        rate.item = SOURCE_TERM;
-        rate.group = BOUNDARY;
-        rate.value_type = NUMBER;
-        rate.default_value = 0.;
-        rate.unit = is_multiphase( simulation ) ? "" : "kg/s";
-        rate.description =
+        ParameterDescription times;
+        times.name = "source_times";
+        times.item = SOURCE_TERM;
+        times.group = BOUNDARY;
+        times.value_type = NUMBER;
+        times.mandatory = true;
+        times.is_list = true;
+        times.unit = "s";
+        times.description =
+            "Times of the rates, strictly increasing, the first one not after "
+            "the simulation start; a single one for a constant rate";
+        parameters.push_back( std::move( times ) );
+
+        ParameterDescription rates;
+        rates.name = "source_rates";
+        rates.item = SOURCE_TERM;
+        rates.group = BOUNDARY;
+        rates.value_type = NUMBER;
+        rates.mandatory = true;
+        rates.is_list = true;
+        rates.unit = is_multiphase( simulation ) ? "" : "kg/s";
+        rates.description = absl::StrCat( "Rate of the component",
             is_multiphase( simulation )
-                ? "Constant rate of the component, in kg/s, or mol/s for the "
-                  "mole flow_basis; positive injects, negative produces"
-                : "Constant rate of the component; positive injects, "
-                  "negative produces";
-        parameters.push_back( std::move( rate ) );
+                ? ", in kg/s, or mol/s for the mole flow_basis"
+                : "",
+            "; positive injects, negative produces: one value per time, each "
+            "held until the next time" );
+        parameters.push_back( std::move( rates ) );
     }
 
     void add_heat_source_parameters( Parameters& parameters )
@@ -1042,10 +1056,11 @@ namespace
         times.item = HEAT_SOURCE;
         times.group = BOUNDARY;
         times.value_type = NUMBER;
+        times.mandatory = true;
         times.is_list = true;
         times.unit = "s";
-        times.description = "Times of the powers, strictly increasing; empty "
-                            "for a constant power";
+        times.description = "Times of the powers, strictly increasing; a "
+                            "single one for a constant power";
         parameters.push_back( std::move( times ) );
 
         ParameterDescription powers;
@@ -1058,8 +1073,8 @@ namespace
         powers.unit = "W";
         powers.description =
             "Heat released in the rock (positive heats, negative cools): one "
-            "value if times is empty, otherwise one per time, linear between "
-            "times and held before the first and after the last";
+            "value per time, linear between times and held before the first "
+            "and after the last";
         parameters.push_back( std::move( powers ) );
     }
 

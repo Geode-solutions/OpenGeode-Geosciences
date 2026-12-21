@@ -24,6 +24,7 @@
 #pragma once
 
 #include <string>
+#include <vector>
 
 #include <geode/geosciences/simulation/common.hpp>
 
@@ -34,10 +35,26 @@ namespace bitsery
 
 namespace geode
 {
+    /// Rate of a source term from a given time
+    struct opengeode_geosciences_simulation_api RateStep
+    {
+        /// s
+        double time{ 0 };
+        /// kg/s, or mol/s for a mole-based multiphase flow.
+        /// Positive injects, negative produces.
+        /// Held until the time of the next step
+        double rate{ 0 };
+
+    private:
+        friend class bitsery::Access;
+        template < typename Archive >
+        void serialize( Archive& archive );
+    };
+
     /*!
-     * Constant rate of one fluid component, spread over the cells perforated
-     * by a well. Wells are located by the simulator exporter, which knows
-     * them by name.
+     * Rates of one fluid component, changing in time, spread over the cells
+     * perforated by a well. Wells are located by the simulator exporter, which
+     * knows them by name.
      */
     struct opengeode_geosciences_simulation_api SourceTerm
     {
@@ -45,9 +62,11 @@ namespace geode
         std::string well;
         /// Name of a component of the problem fluid
         std::string component;
-        /// kg/s, or mol/s for a mole-based multiphase flow.
-        /// Positive injects, negative produces.
-        double rate{ 0 };
+        /// At least one, with strictly increasing times, the first one not
+        /// after the simulation start: each rate is held until the next time,
+        /// the last one until the end (unlike HeatSource::powers, linear
+        /// between times). A single step is a constant rate
+        std::vector< RateStep > rates;
 
     private:
         friend class bitsery::Access;

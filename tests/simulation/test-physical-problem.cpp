@@ -100,6 +100,26 @@ namespace
         return std::next( items.begin(), position )->first;
     }
 
+    bool has_rates( const geode::SourceTerm& source,
+        const std::vector< geode::RateStep >& rates )
+    {
+        return absl::c_equal( source.rates, rates,
+            []( const geode::RateStep& step, const geode::RateStep& expected ) {
+                return step.time == expected.time && step.rate == expected.rate;
+            } );
+    }
+
+    bool has_powers( const geode::HeatSource& source,
+        const std::vector< geode::TimedPower >& powers )
+    {
+        return absl::c_equal( source.powers, powers,
+            []( const geode::TimedPower& value,
+                const geode::TimedPower& expected ) {
+                return value.time == expected.time
+                       && value.power == expected.power;
+            } );
+    }
+
     template < typename Action >
     bool throws_data_error( Action action )
     {
@@ -229,7 +249,7 @@ namespace
         output.restart = true;
         output.restart_frequency = 1e6;
         builder.set_output( output );
-        builder.add_source_term( { "injector", "water", 10. } );
+        builder.add_source_term( { "injector", "water", { { 0., 10. } } } );
         builder.set_solver_option( "geos", "nonlinear/newtonTol", "1e-4" );
         return problem;
     }
@@ -384,7 +404,8 @@ namespace
             problem.source_terms().size() == 1
                 && nth_item( problem.source_terms(), 0 ).well == "injector"
                 && nth_item( problem.source_terms(), 0 ).component == "water"
-                && nth_item( problem.source_terms(), 0 ).rate == 10.,
+                && has_rates(
+                    nth_item( problem.source_terms(), 0 ), { { 0., 10. } } ),
             "[Test] Wrong source term" );
     }
 
@@ -818,19 +839,21 @@ namespace
             "Restart frequency", "restart frequency" );
         check_broken_problem(
             []( auto&, auto& builder ) {
-                builder.add_source_term( { "injector", "brine", 1. } );
+                builder.add_source_term(
+                    { "injector", "brine", { { 0., 1. } } } );
             },
             "unknown component brine", "source component" );
         check_broken_problem(
             []( auto&, auto& builder ) {
-                builder.add_source_term( { "injector", "water", -1. } );
+                builder.add_source_term(
+                    { "injector", "water", { { 0., -1. } } } );
             },
             "Several source terms", "duplicated source term" );
         check_broken_problem(
             []( const auto& problem, auto& builder ) {
                 builder.remove_source_term(
                     nth_id( problem.source_terms(), 0 ) );
-                builder.add_source_term( { "", "water", 1. } );
+                builder.add_source_term( { "", "water", { { 0., 1. } } } );
             },
             "no well", "source well" );
         check_broken_problem(
@@ -908,7 +931,8 @@ namespace
             "Initial conditions require", "Mechanics initial condition" );
         check_broken_mechanics_problem(
             []( geode::PhysicalProblemBuilder& builder ) {
-                builder.add_source_term( { "injector", "water", 10. } );
+                builder.add_source_term(
+                    { "injector", "water", { { 0., 10. } } } );
             },
             "Source terms require", "Mechanics source term" );
         check_broken_mechanics_problem(
@@ -1362,9 +1386,9 @@ namespace
     {
         auto problem = thermal_single_phase_problem();
         geode::PhysicalProblemBuilder builder{ problem };
-        builder.add_heat_source( { "probe", std::nullopt, {}, { 150. } } );
+        builder.add_heat_source( { "probe", std::nullopt, { { 0., 150. } } } );
         builder.add_heat_source(
-            { "canister", block_id, { 0., 3.15e7 }, { 1837., 1545. } } );
+            { "canister", block_id, { { 0., 1837. }, { 3.15e7, 1545. } } } );
         return problem;
     }
 
@@ -1377,14 +1401,12 @@ namespace
             sources.size() == 2, "[Test] Wrong nb heat sources ", context );
         const auto& probe = nth_item( sources, 0 );
         Exception::test( probe.name == "probe" && !probe.block
-                             && probe.times.empty()
-                             && probe.powers == std::vector< double >{ 150. },
+                             && has_powers( probe, { { 0., 150. } } ),
             "[Test] Wrong point heat source ", context );
         const auto& canister = nth_item( sources, 1 );
         Exception::test(
             canister.name == "canister" && canister.block == block_id
-                && canister.times == std::vector< double >{ 0., 3.15e7 }
-                && canister.powers == std::vector< double >{ 1837., 1545. },
+                && has_powers( canister, { { 0., 1837. }, { 3.15e7, 1545. } } ),
             "[Test] Wrong Block heat source ", context );
     }
 
@@ -1405,6 +1427,76 @@ namespace
                              && nth_id( reloaded.heat_sources(), 1 )
                                     == nth_id( problem.heat_sources(), 1 ),
             "[Test] Heat source ids should be saved" );
+    }
+
+    void check_scheduled_source( const geode::PhysicalProblem& problem,
+        const geode::uuid& source_id,
+        std::string_view context )
+    {
+        const auto& source = problem.source_term( source_id );
+        Exception::test( source.well == "producer" && source.component == "oil"
+                             && has_rates( source,
+                                 { { 0., 10. }, { 30., 0. }, { 40., 5. } } ),
+            "[Test] Wrong scheduled source term ", context );
+    }
+
+    void test_source_term_schedule_serialization()
+    {
+        auto problem = dead_oil_problem( geode::uuid{}, geode::uuid{} );
+        const auto source_id =
+            geode::PhysicalProblemBuilder{ problem }.add_source_term(
+                { "producer", "oil",
+                    { { 0., 10. }, { 30., 0. }, { 40., 5. } } } );
+        const auto filename = absl::StrCat( "source_schedule.",
+            geode::PhysicalProblem::native_extension_static() );
+        geode::save_physical_problem( problem, filename );
+        const auto reloaded = geode::load_one(
+            geode::load_physical_problem( filename ), filename );
+        check_scheduled_source( reloaded, source_id, "after reload" );
+        check_scheduled_source( reloaded.clone(), source_id, "in a clone" );
+    }
+
+    geode::PhysicalProblem source_term_problem(
+        std::vector< geode::RateStep > rates )
+    {
+        auto problem = thermal_single_phase_problem();
+        geode::PhysicalProblemBuilder{ problem }.add_source_term(
+            { "well", "water", std::move( rates ) } );
+        return problem;
+    }
+
+    void check_broken_source_term(
+        std::vector< geode::RateStep > rates, std::string_view keyword )
+    {
+        const auto report =
+            definition_report( source_term_problem( std::move( rates ) ) );
+        const auto* issue = find_issue(
+            report, geode::SIMULATION_ISSUE_SEVERITY::error, keyword );
+        Exception::test( issue != nullptr && report.nb_errors() == 1,
+            "[Test] Source term: exactly one issue containing \"", keyword,
+            "\" expected in: ", report.string() );
+    }
+
+    void test_source_term_checks()
+    {
+        check_no_issue( source_term_problem( { { 0., 10. } } ) );
+        check_no_issue(
+            source_term_problem( { { 0., 10. }, { 30., 0. }, { 40., 5. } } ) );
+        // Before the start and after the end of the simulation
+        check_no_issue( source_term_problem( { { -5., 1. }, { 1e30, 2. } } ) );
+
+        constexpr auto FINITE = "times and rates must be finite";
+        constexpr auto INCREASING = "times must be strictly increasing";
+        check_broken_source_term( {}, "needs at least one rate" );
+        check_broken_source_term( { { 0., 1. }, { 0., 2. } }, INCREASING );
+        check_broken_source_term( { { 0., 1. }, { -1., 2. } }, INCREASING );
+        check_broken_source_term(
+            { { 0., 1. }, { std::numeric_limits< double >::infinity(), 2. } },
+            FINITE );
+        check_broken_source_term(
+            { { 0., std::numeric_limits< double >::quiet_NaN() } }, FINITE );
+        check_broken_source_term( { { 10., 1. } },
+            "the first time must not be after the simulation start" );
     }
 
     // Items of each kind keep their id and their order when another one is
@@ -1481,9 +1573,9 @@ namespace
 
         const auto first_source = nth_id( problem.source_terms(), 0 );
         const auto second_source =
-            builder.add_source_term( { "producer", "oil", -5. } );
+            builder.add_source_term( { "producer", "oil", { { 0., -5. } } } );
         const auto third_source =
-            builder.add_source_term( { "producer", "gas", -1. } );
+            builder.add_source_term( { "producer", "gas", { { 0., -1. } } } );
         builder.remove_source_term( second_source );
         Exception::test(
             problem.source_terms().size() == 2
@@ -1498,12 +1590,12 @@ namespace
         } ),
             "[Test] A removed source term should not be found" );
 
-        const auto first_heat =
-            builder.add_heat_source( { "first", std::nullopt, {}, { 1. } } );
-        const auto second_heat =
-            builder.add_heat_source( { "second", std::nullopt, {}, { 2. } } );
-        const auto third_heat =
-            builder.add_heat_source( { "third", std::nullopt, {}, { 3. } } );
+        const auto first_heat = builder.add_heat_source(
+            { "first", std::nullopt, { { 0., 1. } } } );
+        const auto second_heat = builder.add_heat_source(
+            { "second", std::nullopt, { { 0., 2. } } } );
+        const auto third_heat = builder.add_heat_source(
+            { "third", std::nullopt, { { 0., 3. } } } );
         builder.remove_heat_source( second_heat );
         Exception::test(
             problem.heat_sources().size() == 2
@@ -1544,7 +1636,7 @@ namespace
     void check_broken_heat_source( Modifier modifier, std::string_view keyword )
     {
         auto problem = thermal_single_phase_problem();
-        geode::HeatSource source{ "probe", std::nullopt, {}, { 150. } };
+        geode::HeatSource source{ "probe", std::nullopt, { { 0., 150. } } };
         geode::PhysicalProblemBuilder builder{ problem };
         modifier( problem, builder, source );
         builder.add_heat_source( source );
@@ -1560,7 +1652,7 @@ namespace
     {
         auto valid = thermal_single_phase_problem();
         geode::PhysicalProblemBuilder{ valid }.add_heat_source(
-            { "sink", std::nullopt, { 0., 10. }, { -5., -1. } } );
+            { "sink", std::nullopt, { { 0., -5. }, { 10., -1. } } } );
         check_no_issue( valid );
 
         check_broken_heat_source(
@@ -1582,28 +1674,22 @@ namespace
             []( auto&, auto&, auto& source ) {
                 source.powers.clear();
             },
-            "needs one power, or one power per time" );
+            "needs at least one power" );
         check_broken_heat_source(
             []( auto&, auto&, auto& source ) {
-                source.times = { 0., 1. };
-            },
-            "needs one power, or one power per time" );
-        check_broken_heat_source(
-            []( auto&, auto&, auto& source ) {
-                source.times = { 1., 1. };
-                source.powers = { 1., 2. };
+                source.powers = { { 1., 1. }, { 1., 2. } };
             },
             "times must be strictly increasing" );
         check_broken_heat_source(
             []( auto&, auto&, auto& source ) {
-                source.times = { 0.,
-                    std::numeric_limits< double >::infinity() };
-                source.powers = { 1., 2. };
+                source.powers = { { 0., 1. },
+                    { std::numeric_limits< double >::infinity(), 2. } };
             },
             "times and powers must be finite" );
         check_broken_heat_source(
             []( auto&, auto&, auto& source ) {
-                source.powers = { std::numeric_limits< double >::quiet_NaN() };
+                source.powers = { { 0.,
+                    std::numeric_limits< double >::quiet_NaN() } };
             },
             "times and powers must be finite" );
     }
@@ -1755,6 +1841,8 @@ int main()
         test_ignored_coupling_properties_warning();
         test_unregistered_type();
         test_heat_source_serialization();
+        test_source_term_schedule_serialization();
+        test_source_term_checks();
         test_item_ids();
         test_heat_source_checks();
         test_heat_source_block_region();
