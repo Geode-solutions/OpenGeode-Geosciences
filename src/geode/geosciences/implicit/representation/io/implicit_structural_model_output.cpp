@@ -67,7 +67,7 @@ namespace geode
                 ImplicitStructuralModelOutputFactory >( filename );
             return output->is_saveable( implicit_model );
         }
-        catch( ... )
+        catch( const std::exception& )
         {
             return false;
         }

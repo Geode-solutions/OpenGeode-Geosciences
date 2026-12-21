@@ -63,7 +63,7 @@ namespace geode
                 StructuralModelOutputFactory >( filename );
             return output->is_saveable( structural_model );
         }
-        catch( ... )
+        catch( const std::exception& )
         {
             return false;
         }

@@ -64,7 +64,7 @@ namespace geode
                 ImplicitCrossSectionOutputFactory >( filename );
             return output->is_saveable( section );
         }
-        catch( ... )
+        catch( const std::exception& )
         {
             return false;
         }

@@ -70,7 +70,7 @@ namespace geode
                 StratigraphicModelOutputFactory >( filename );
             return output->is_saveable( stratigraphic_model );
         }
-        catch( ... )
+        catch( const std::exception& )
         {
             return false;
         }
