@@ -38,31 +38,73 @@ namespace geode
 namespace geode
 {
     /*!
-     * Class managing modifications of a StratigraphicModel
+     * Builder of a StratigraphicModel: the only way to modify it. It also
+     * inherits the methods of ImplicitStructuralModelBuilder
      */
     class opengeode_geosciences_implicit_api StratigraphicModelBuilder
         : public ImplicitStructuralModelBuilder
     {
     public:
+        /*!
+         * Build a builder of the model
+         */
         explicit StratigraphicModelBuilder(
             StratigraphicModel& stratigraphic_model_ );
 
+        /*!
+         * Copy the components, relationships, unique vertices, geometry,
+         * geological components and physical properties of the given
+         * StratigraphicModel, its implicit information and values and its
+         * stratigraphic locations into the empty StratigraphicModel, and return
+         * the ModelCopyMapping from its uuids to the new ones. Its name is
+         * copied too if it has one
+         * @exception OpenGeodeException if the StratigraphicModel is not empty
+         * (data error)
+         */
         ModelCopyMapping copy( const StratigraphicModel& implicit_model );
 
+        /*!
+         * Rebuild the query trees on the implicit values and the stratigraphic
+         * locations
+         */
         void reinitialize_stratigraphic_query_trees();
 
+        /*!
+         * Create the implicit and the stratigraphic location attributes, if
+         * they do not exist, on the vertices of the meshes of the tetrahedral
+         * Blocks; the other Blocks are ignored
+         */
         void instantiate_stratigraphic_attribute_on_blocks();
 
+        /*!
+         * Set the stratigraphic location of the vertex of the Block; the vertex
+         * must be in its mesh
+         */
         void set_stratigraphic_location(
             const Block3D& block, index_t vertex_id, Point2D value );
 
+        /*!
+         * Set the stratigraphic location and the implicit value of the vertex
+         * of the Block from the StratigraphicPoint3D; the vertex must be in its
+         * mesh
+         */
         void set_stratigraphic_coordinates( const Block3D& block,
             index_t vertex_id,
             const StratigraphicPoint3D& value );
 
+        /*!
+         * In each Block having the stratigraphic location attribute, copy the
+         * values of the first attribute whose name matches into it, then delete
+         * the old attribute
+         */
         void import_old_stratigraphic_attribute_values_from_attribute_name(
             std::string_view attribute_name );
 
+        /*!
+         * Copy the stratigraphic location values of the vertices of the meshes
+         * of the Blocks of the other model into the copied Blocks of this one,
+         * given by the ModelCopyMapping
+         */
         void copy_stratigraphic_attribute_values(
             ModelCopyMapping& mapping, const StratigraphicModel& other_model );
 

@@ -41,10 +41,12 @@ namespace geode
 namespace geode
 {
     /*!
-     * API function for saving a CrossSection.
-     * The adequate saver is called depending on the given filename extension.
+     * Save the CrossSection in the file, whose extension selects the format,
+     * and return the list of the written files
      * @param[in] cross_section CrossSection to save.
      * @param[in] filename Path to the file where save the CrossSection.
+     * @exception OpenGeodeException if the format is not supported or the file
+     * cannot be written
      */
     std::vector< std::string >
         opengeode_geosciences_explicit_api save_cross_section(
@@ -62,6 +64,10 @@ namespace geode
         }
     };
 
+    /*!
+     * Return true if the CrossSection can be saved in the file format given by
+     * the filename
+     */
     [[nodiscard]] bool opengeode_geosciences_explicit_api
         is_cross_section_saveable(
             const CrossSection& cross_section, std::string_view filename );

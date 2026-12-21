@@ -39,6 +39,9 @@ namespace bitsery
 
 namespace geode
 {
+    /*!
+     * Phase of a fluid
+     */
     enum struct PHASE
     {
         oil,
@@ -46,13 +49,24 @@ namespace geode
         water
     };
 
+    /*!
+     * Return the name of the Phase: oil, gas or water
+     */
     [[nodiscard]] std::string_view opengeode_geosciences_simulation_api
         phase_name( PHASE phase );
 
+    /*!
+     * Component of a fluid, with its molar weight
+     */
     struct opengeode_geosciences_simulation_api FluidComponent
     {
+        /*!
+         * Name of the component
+         */
         std::string name;
-        /// kg/mol
+        /*!
+         * Molar weight in kg/mol
+         */
         double molar_weight{ 0 };
 
     private:
@@ -61,13 +75,22 @@ namespace geode
         void serialize( Archive& archive );
     };
 
+    /*!
+     * Thermal properties of a fluid
+     */
     struct opengeode_geosciences_simulation_api FluidThermalProperties
     {
-        /// J/(kg.K)
+        /*!
+         * Specific heat capacity in J/(kg.K)
+         */
         double specific_heat_capacity{ 0 };
-        /// 1/K
+        /*!
+         * Thermal expansion in 1/K
+         */
         double thermal_expansion{ 0 };
-        /// 1/K
+        /*!
+         * Viscosity temperature coefficient in 1/K
+         */
         double viscosity_temperature_coefficient{ 0 };
 
     private:
@@ -77,18 +100,26 @@ namespace geode
     };
 
     /*!
-     * Fluid description shared by every simulator.
-     * Leaf classes must never be renamed: their type name is written in
-     * saved files.
+     * Fluid description shared by every simulator. The leaf classes are
+     * SinglePhaseFluid, DeadOilFluid and Co2BrineFluid
+     *
+     * Leaf classes must never be renamed: their type name is written in saved
+     * files.
      */
     class opengeode_geosciences_simulation_api FluidModel
     {
     public:
         virtual ~FluidModel();
 
+        /*!
+         * Return the name of the type of the fluid, written in the saved files
+         */
         [[nodiscard]] virtual std::string_view type_name() const = 0;
 
-        /// Order gives the phase index of every per-phase vector
+        /*!
+         * Return the list of the Phases, whose order gives the phase index of
+         * every per-phase vector
+         */
         [[nodiscard]] absl::Span< const PHASE > phases() const
         {
             return phases_;
@@ -119,22 +150,35 @@ namespace geode
     };
 
     /*!
-     * Component carried by a phase. It is defined when the fluid has one
-     * component per phase, in the phase order (e.g. dead oil or CO2-brine).
-     * Simulator writers use it to translate phase-based data, such as boundary
-     * fluid fractions, into component indices.
+     * Return the index of the component carried by the Phase, or std::nullopt
+     * if the fluid has not one component per phase. The component index is the
+     * phase index: simulator writers use it to translate phase based data into
+     * component indices
+     *
+     * It is defined when the fluid has one component per phase, in the phase
+     * order (e.g. dead oil or CO2-brine), and translates phase-based data such
+     * as boundary fluid fractions.
      */
     [[nodiscard]] std::optional< index_t > opengeode_geosciences_simulation_api
         phase_component( const FluidModel& fluid, PHASE phase );
 
+    /*!
+     * Fluid with a single phase, described by a reference density and viscosity
+     * and its compressibility
+     */
     class opengeode_geosciences_simulation_api SinglePhaseFluid final
         : public FluidModel
     {
     public:
+        /*!
+         * Build an empty fluid
+         */
         SinglePhaseFluid();
         /*!
-         * Units: reference_density in kg/m3, reference_viscosity in Pa.s,
-         * compressibility and viscosibility in 1/Pa, reference_pressure in Pa
+         * Build a fluid from its phases and components, its reference density
+         * in kg/m3, reference viscosity in Pa.s, compressibility and
+         * viscosibility in 1/Pa, reference pressure in Pa and optional thermal
+         * properties. The values are not validated (see BRepSimulator::check)
          */
         SinglePhaseFluid( std::vector< PHASE > phases,
             std::vector< FluidComponent > components,
@@ -145,6 +189,9 @@ namespace geode
             double reference_pressure,
             std::optional< FluidThermalProperties > thermal = std::nullopt );
 
+        /*!
+         * Return the name of the type (SinglePhaseFluid)
+         */
         [[nodiscard]] static std::string_view type_name_static()
         {
             return "SinglePhaseFluid";
@@ -152,36 +199,49 @@ namespace geode
 
         [[nodiscard]] std::string_view type_name() const final;
 
-        /// kg/m3
+        /*!
+         * Return the reference density in kg/m3
+         */
         [[nodiscard]] double reference_density() const
         {
             return reference_density_;
         }
 
-        /// Pa.s
+        /*!
+         * Return the reference viscosity in Pa.s
+         */
         [[nodiscard]] double reference_viscosity() const
         {
             return reference_viscosity_;
         }
 
-        /// 1/Pa
+        /*!
+         * Return the compressibility in 1/Pa
+         */
         [[nodiscard]] double compressibility() const
         {
             return compressibility_;
         }
 
-        /// 1/Pa
+        /*!
+         * Return the viscosibility in 1/Pa
+         */
         [[nodiscard]] double viscosibility() const
         {
             return viscosibility_;
         }
 
-        /// Pa
+        /*!
+         * Return the reference pressure in Pa
+         */
         [[nodiscard]] double reference_pressure() const
         {
             return reference_pressure_;
         }
 
+        /*!
+         * Return the FluidThermalProperties, or std::nullopt if there are none
+         */
         [[nodiscard]] const std::optional< FluidThermalProperties >&
             thermal() const
         {
@@ -202,15 +262,27 @@ namespace geode
         std::optional< FluidThermalProperties > thermal_;
     };
 
-    /// Formation volume factor and viscosity of a hydrocarbon phase versus
-    /// pressure (PVDO/PVDG-like table)
+    /*!
+     * Formation volume factor and viscosity of a hydrocarbon phase versus
+     * pressure (PVDO or PVDG like table)
+     */
     struct opengeode_geosciences_simulation_api HydrocarbonPvtTable
     {
+        /*!
+         * Phase of the table (oil or gas)
+         */
         PHASE phase{ PHASE::oil };
-        /// Pa, strictly increasing
+        /*!
+         * Pressures in Pa, strictly increasing
+         */
         std::vector< double > pressures;
+        /*!
+         * Formation volume factor for each pressure
+         */
         std::vector< double > formation_volume_factors;
-        /// Pa.s
+        /*!
+         * Viscosity in Pa.s for each pressure
+         */
         std::vector< double > viscosities;
 
     private:
@@ -219,15 +291,26 @@ namespace geode
         void serialize( Archive& archive );
     };
 
-    /// Water properties (PVTW-like)
+    /*!
+     * Water properties (PVTW like)
+     */
     struct opengeode_geosciences_simulation_api WaterPvt
     {
-        /// Pa
+        /*!
+         * Reference pressure in Pa
+         */
         double reference_pressure{ 0 };
+        /*!
+         * Formation volume factor at the reference pressure
+         */
         double formation_volume_factor{ 1 };
-        /// 1/Pa
+        /*!
+         * Compressibility in 1/Pa
+         */
         double compressibility{ 0 };
-        /// Pa.s
+        /*!
+         * Viscosity in Pa.s
+         */
         double viscosity{ 0 };
 
     private:
@@ -236,15 +319,23 @@ namespace geode
         void serialize( Archive& archive );
     };
 
+    /*!
+     * Black oil fluid without dissolved gas: oil, gas and water described by
+     * PVT tables
+     */
     class opengeode_geosciences_simulation_api DeadOilFluid final
         : public FluidModel
     {
     public:
+        /*!
+         * Build an empty fluid
+         */
         DeadOilFluid();
         /*!
-         * surface_densities in kg/m3, one per phase. One hydrocarbon PVT
-         * table per oil/gas phase. water_pvt is required if and only if water
-         * is a phase.
+         * Build a fluid from its phases and components, its surface densities
+         * in kg/m3 (one per phase), one HydrocarbonPvtTable per oil or gas
+         * phase, and the WaterPvt, required if and only if water is a phase.
+         * The values are not validated (see BRepSimulator::check)
          */
         DeadOilFluid( std::vector< PHASE > phases,
             std::vector< FluidComponent > components,
@@ -252,6 +343,9 @@ namespace geode
             std::vector< HydrocarbonPvtTable > hydrocarbon_pvt,
             std::optional< WaterPvt > water_pvt = std::nullopt );
 
+        /*!
+         * Return the name of the type (DeadOilFluid)
+         */
         [[nodiscard]] static std::string_view type_name_static()
         {
             return "DeadOilFluid";
@@ -259,7 +353,9 @@ namespace geode
 
         [[nodiscard]] std::string_view type_name() const final;
 
-        /// kg/m3, one per phase
+        /*!
+         * Return the surface densities in kg/m3, one per phase
+         */
         [[nodiscard]] absl::Span< const double > surface_densities() const
         {
             return surface_densities_;
@@ -272,7 +368,9 @@ namespace geode
             return hydrocarbon_pvt_;
         }
 
-        /// Defined if and only if water is a phase
+        /*!
+         * Return the WaterPvt, or std::nullopt if water is not a phase
+         */
         [[nodiscard]] const std::optional< WaterPvt >& water_pvt() const
         {
             return water_pvt_;
@@ -289,16 +387,31 @@ namespace geode
         std::optional< WaterPvt > water_pvt_;
     };
 
+    /*!
+     * Correlation computing the properties of a CO2-brine fluid
+     */
     enum struct CO2_BRINE_CORRELATION
     {
         phillips,
         ezrokhi
     };
 
+    /*!
+     * Range of validity of a correlation, with the step of its table
+     */
     struct opengeode_geosciences_simulation_api ValidityRange
     {
+        /*!
+         * Lower bound
+         */
         double min{ 0 };
+        /*!
+         * Upper bound
+         */
         double max{ 0 };
+        /*!
+         * Step of the table
+         */
         double step{ 0 };
 
     private:
@@ -308,16 +421,25 @@ namespace geode
     };
 
     /*!
-     * CO2-brine fluid computed from correlations. Thermal behavior is part of
-     * the correlation: writers select the thermal variant when the problem is
-     * thermal.
+     * CO2-brine fluid computed from correlations. The thermal behavior is part
+     * of the correlation: the simulator writers select the thermal variant for
+     * a thermal problem
      */
     class opengeode_geosciences_simulation_api Co2BrineFluid final
         : public FluidModel
     {
     public:
+        /*!
+         * Build an empty fluid
+         */
         Co2BrineFluid();
-        /// salinity in mol/kg, pressure_range in Pa, temperature_range in K
+        /*!
+         * Build a fluid from its phases and components, the
+         * CO2_BRINE_CORRELATION, the salinity in mol/kg, the validity ranges of
+         * the pressure (Pa) and of the temperature (K) and the coefficients of
+         * the ezrokhi correlation. The values are not validated (see
+         * BRepSimulator::check)
+         */
         Co2BrineFluid( std::vector< PHASE > phases,
             std::vector< FluidComponent > components,
             CO2_BRINE_CORRELATION correlation,
@@ -327,6 +449,9 @@ namespace geode
             std::vector< double > ezrokhi_density_coefficients = {},
             std::vector< double > ezrokhi_viscosity_coefficients = {} );
 
+        /*!
+         * Return the name of the type (Co2BrineFluid)
+         */
         [[nodiscard]] static std::string_view type_name_static()
         {
             return "Co2BrineFluid";
@@ -334,35 +459,50 @@ namespace geode
 
         [[nodiscard]] std::string_view type_name() const final;
 
+        /*!
+         * Return the CO2_BRINE_CORRELATION
+         */
         [[nodiscard]] CO2_BRINE_CORRELATION correlation() const
         {
             return correlation_;
         }
 
-        /// mol/kg
+        /*!
+         * Return the salinity in mol/kg
+         */
         [[nodiscard]] double salinity() const
         {
             return salinity_;
         }
 
-        /// Pa
+        /*!
+         * Return the ValidityRange of the pressure in Pa
+         */
         [[nodiscard]] const ValidityRange& pressure_range() const
         {
             return pressure_range_;
         }
 
-        /// K
+        /*!
+         * Return the ValidityRange of the temperature in K
+         */
         [[nodiscard]] const ValidityRange& temperature_range() const
         {
             return temperature_range_;
         }
 
+        /*!
+         * Return the coefficients of the ezrokhi density correlation
+         */
         [[nodiscard]] absl::Span< const double >
             ezrokhi_density_coefficients() const
         {
             return ezrokhi_density_coefficients_;
         }
 
+        /*!
+         * Return the coefficients of the ezrokhi viscosity correlation
+         */
         [[nodiscard]] absl::Span< const double >
             ezrokhi_viscosity_coefficients() const
         {

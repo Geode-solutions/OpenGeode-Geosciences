@@ -46,7 +46,9 @@ namespace geode
 namespace geode
 {
     /*!
-     * Class managing modifications of a CrossSection
+     * Builder of a CrossSection: the only way to modify it. It also inherits
+     * the methods of SectionBuilder and of the builders of the geological
+     * components
      */
     class opengeode_geosciences_explicit_api CrossSectionBuilder
         : public SectionBuilder,
@@ -58,58 +60,152 @@ namespace geode
         OPENGEODE_DISABLE_COPY_AND_MOVE( CrossSectionBuilder );
 
     public:
+        /*!
+         * Build a builder of the cross section
+         */
         explicit CrossSectionBuilder( CrossSection& cross_section );
 
+        /*!
+         * Copy the components, relationships, unique vertices, geometry and
+         * geological components of the given CrossSection into the empty
+         * CrossSection, and return the ModelCopyMapping from its uuids to the
+         * new ones. Its name is copied too if it has one
+         * @exception OpenGeodeException if the CrossSection is not empty (data
+         * error): use ModelConcatener to add to a non-empty CrossSection
+         */
         ModelCopyMapping copy( const CrossSection& cross_section );
 
         void copy_geological_components(
             ModelCopyMapping& mapping, const CrossSection& cross_section );
 
+        /*!
+         * Create a Fault without type (no_type), add it to the cross section
+         * and return its uuid
+         */
         [[nodiscard]] const uuid& add_fault();
 
+        /*!
+         * Create a Fault of the given FAULT_TYPE, add it to the cross section
+         * and return its uuid
+         */
         [[nodiscard]] const uuid& add_fault(
             typename Fault2D::FAULT_TYPE type );
 
+        /*!
+         * Create a Fault without type (no_type) with the given uuid and add it
+         * to the cross section
+         */
         void add_fault( const uuid& fault_id );
 
+        /*!
+         * Create a Fault of the given FAULT_TYPE with the given uuid and add it
+         * to the cross section
+         */
         void add_fault(
             const uuid& fault_id, typename Fault2D::FAULT_TYPE type );
 
+        /*!
+         * Add the Line to the Fault: item-collection relation. Return the index
+         * of the relation; if the two components are already related, log a
+         * warning and return the index of the existing relation, left unchanged
+         */
         index_t add_line_in_fault( const Line2D& line, const Fault2D& fault );
 
+        /*!
+         * Remove the Fault and its relationships; its items are kept
+         */
         void remove_fault( const Fault2D& fault );
 
+        /*!
+         * Create a conformal Horizon, add it to the cross section and return
+         * its uuid
+         */
         [[nodiscard]] const uuid& add_horizon();
 
+        /*!
+         * Create a Horizon of the given CONTACT_TYPE, add it to the cross
+         * section and return its uuid
+         */
         [[nodiscard]] const uuid& add_horizon(
             typename Horizon2D::CONTACT_TYPE contact_type );
 
+        /*!
+         * Create a conformal Horizon with the given uuid and add it to the
+         * cross section
+         */
         void add_horizon( const uuid& horizon_id );
 
+        /*!
+         * Create a Horizon of the given CONTACT_TYPE with the given uuid and
+         * add it to the cross section
+         */
         void add_horizon( const uuid& horizon_id,
             typename Horizon2D::CONTACT_TYPE contact_type );
 
+        /*!
+         * Add the Line to the Horizon: item-collection relation. Return the
+         * index of the relation; if the two components are already related, log
+         * a warning and return the index of the existing relation, left
+         * unchanged
+         */
         index_t add_line_in_horizon(
             const Line2D& line, const Horizon2D& horizon );
 
+        /*!
+         * Remove the Horizon and its relationships; its items are kept
+         */
         void remove_horizon( const Horizon2D& horizon );
 
+        /*!
+         * Create a FaultBlock, add it to the cross section and return its uuid
+         */
         [[nodiscard]] const uuid& add_fault_block();
 
+        /*!
+         * Create a FaultBlock with the given uuid and add it to the cross
+         * section
+         */
         void add_fault_block( const uuid& fault_block_id );
 
+        /*!
+         * Add the Surface to the FaultBlock: item-collection relation. Return
+         * the index of the relation; if the two components are already related,
+         * log a warning and return the index of the existing relation, left
+         * unchanged
+         */
         index_t add_surface_in_fault_block(
             const Surface2D& surface, const FaultBlock2D& fault_block );
 
+        /*!
+         * Remove the FaultBlock and its relationships; its items are kept
+         */
         void remove_fault_block( const FaultBlock2D& fault_block );
 
+        /*!
+         * Create a StratigraphicUnit, add it to the cross section and return
+         * its uuid
+         */
         [[nodiscard]] const uuid& add_stratigraphic_unit();
 
+        /*!
+         * Create a StratigraphicUnit with the given uuid and add it to the
+         * cross section
+         */
         void add_stratigraphic_unit( const uuid& stratigraphic_unit_id );
 
+        /*!
+         * Add the Surface to the StratigraphicUnit: item-collection relation.
+         * Return the index of the relation; if the two components are already
+         * related, log a warning and return the index of the existing relation,
+         * left unchanged
+         */
         index_t add_surface_in_stratigraphic_unit( const Surface2D& surface,
             const StratigraphicUnit2D& stratigraphic_unit );
 
+        /*!
+         * Remove the StratigraphicUnit and its relationships; its items are
+         * kept
+         */
         void remove_stratigraphic_unit(
             const StratigraphicUnit2D& stratigraphic_unit );
 

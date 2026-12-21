@@ -46,9 +46,10 @@ namespace geode
 namespace geode
 {
     /*!
-     * A StratigraphicSection is an ImplicitCrossSection where each surface has
-     * a specific attribute to store the stratigraphic coordinates of its
-     * vertices.
+     * ImplicitCrossSection whose Surfaces also store the stratigraphic location
+     * of their vertices: a point of the stratigraphic space is the
+     * stratigraphic location (1 coordinate) and the implicit value. It is
+     * modified through StratigraphicSectionBuilder
      */
     class opengeode_geosciences_implicit_api StratigraphicSection
         : public ImplicitCrossSection
@@ -61,6 +62,9 @@ namespace geode
             "geode_associated_surface_polygon_edge";
 
         using stratigraphic_location_type = Point1D;
+        /*!
+         * Build an empty StratigraphicSection
+         */
         StratigraphicSection();
         StratigraphicSection( BITSERY );
         StratigraphicSection(
@@ -73,8 +77,18 @@ namespace geode
             const ModelGenericMapping& initial_to_section_mappings );
         ~StratigraphicSection();
 
+        /*!
+         * Return a deep copy of the section
+         */
         [[nodiscard]] StratigraphicSection clone() const;
 
+        /*!
+         * Return the component of the StratigraphicSection with the given uuid,
+         * whatever its type (mesh component, collection or geological
+         * component)
+         * @exception OpenGeodeException if the StratigraphicSection has no
+         * component with this uuid (data error)
+         */
         [[nodiscard]] const Component2D& component( const uuid& id ) const;
 
         [[nodiscard]] static constexpr std::string_view
@@ -83,30 +97,34 @@ namespace geode
             return "og_stgs";
         }
 
+        /*!
+         * Return the extension of the native file format of the section
+         * (og_stgs); OpenGeode-Geosciences registers no reader nor writer for
+         * it
+         */
         [[nodiscard]] std::string_view native_extension() const
         {
             return native_extension_static();
         }
 
         /*!
-         * Return the stratigraphic coordinates of the point at the given
-         * vertex of the given surface.
+         * Return the StratigraphicPoint2D of the vertex of the Surface; the
+         * vertex must be in its mesh
          */
         [[nodiscard]] StratigraphicPoint2D stratigraphic_coordinates(
             const Surface2D& surface, index_t vertex_id ) const;
 
         /*!
-         * Return the stratigraphic coordinates of the point, calculated
-         * in the polygon containing the given point in the given surface, if
-         * there is any.
+         * Return the StratigraphicPoint2D of the point, computed in the polygon
+         * of the Surface containing it, or std::nullopt if there is none
          */
         [[nodiscard]] std::optional< StratigraphicPoint2D >
             stratigraphic_coordinates( const Surface2D& surface,
                 const Point2D& geometric_point ) const;
 
         /*!
-         * Return the stratigraphic coordinates of the point, calculated
-         * in the given polygon of the given surface.
+         * Return the StratigraphicPoint2D of the point, computed in the given
+         * polygon of the Surface; the polygon must be in its mesh
          */
         [[nodiscard]] StratigraphicPoint2D stratigraphic_coordinates(
             const Surface2D& surface,
@@ -114,38 +132,52 @@ namespace geode
             index_t polygon_id ) const;
 
         /*!
-         * Return the geometric coordinates of the point, calculated from its
-         * stratigraphic coordinates in the polygon containing the given
-         * coordinates in the stratigraphic space in the given surface, if there
-         * is any.
+         * Return the geometric point of the StratigraphicPoint2D, computed in
+         * the polygon of the Surface containing it in the stratigraphic space,
+         * or std::nullopt if there is none
          */
         [[nodiscard]] std::optional< Point2D > geometric_coordinates(
             const Surface2D& surface,
             const StratigraphicPoint2D& stratigraphic_point ) const;
 
         /*!
-         * Return the geometric coordinates of the point, calculated from
-         * its stratigraphic coordinates in the given polygon of the given
-         * surface.
+         * Return the geometric point of the StratigraphicPoint2D, computed in
+         * the given polygon of the Surface; the polygon must be in its mesh
          */
         [[nodiscard]] Point2D geometric_coordinates( const Surface2D& surface,
             const StratigraphicPoint2D& stratigraphic_point,
             index_t polygon_id ) const;
 
         /*!
-         * Returns a surface polygon containing the given stratigraphic point,
-         * if there is any.
+         * Return the index of a polygon of the Surface containing the
+         * StratigraphicPoint2D in the stratigraphic space, or std::nullopt if
+         * there is none
          */
         [[nodiscard]] std::optional< index_t > stratigraphic_containing_polygon(
             const Surface2D& surface,
             const StratigraphicPoint2D& stratigraphic_point ) const;
 
+        /*!
+         * Return the EdgedCurve2D of the Line in the stratigraphic space of the
+         * Surface, whose edges store the associated polygon edge: one curve for
+         * a boundary of the Surface, two (one per side) for an internal Line
+         * @exception OpenGeodeException if the Line is neither a boundary nor
+         * an internal of the Surface (data error)
+         */
         [[nodiscard]] absl::InlinedVector< std::unique_ptr< EdgedCurve2D >, 2 >
             stratigraphic_line(
                 const Surface2D& surface, const Line2D& line ) const;
 
+        /*!
+         * Return the BoundingBox2D of the vertices of the Surfaces in the
+         * stratigraphic space
+         */
         [[nodiscard]] BoundingBox2D stratigraphic_bounding_box() const;
 
+        /*!
+         * Return the uuid of the stratigraphic location attribute stored in the
+         * vertex attribute manager of the meshes of the Surfaces
+         */
         [[nodiscard]] const uuid& stratigraphic_location_attribute_id() const;
 
     public:

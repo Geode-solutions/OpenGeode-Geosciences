@@ -23,7 +23,9 @@
 
 #pragma once
 
+#include "../../../docstrings.hpp"
 #include "../../index_check.hpp"
+#include <geode/bindings/python/doc.hpp>
 
 #include <geode/geometry/bounding_box.hpp>
 #include <geode/geometry/point.hpp>
@@ -40,13 +42,10 @@ namespace geode
     void define_stratigraphic_model( pybind11::module& module )
     {
         pybind11::class_< StratigraphicModel, ImplicitStructuralModel,
-            pybind11::smart_holder >( module, "StratigraphicModel",
-            "ImplicitStructuralModel whose tetrahedral Blocks also store the "
-            "stratigraphic location of their vertices: a point of the "
-            "stratigraphic space is the stratigraphic location (2 "
-            "coordinates) and the implicit value. It is modified through "
-            "StratigraphicModelBuilder" )
-            .def( pybind11::init<>(), "Build an empty StratigraphicModel" )
+            pybind11::smart_holder >(
+            module, "StratigraphicModel", DOC( StratigraphicModel ) )
+            .def( pybind11::init<>(),
+                DOC( StratigraphicModel, StratigraphicModel ) )
             .def( pybind11::init( []( const StratigraphicModel& model ) {
                 return model.clone();
             } ),
@@ -94,7 +93,7 @@ namespace geode
                 "its id, its name if it has one and its numbers of components "
                 "and of geological components" )
             .def( "clone", &StratigraphicModel::clone,
-                "Return a deep copy of the model" )
+                DOC( StratigraphicModel, clone ) )
             .def(
                 "stratigraphic_coordinates_from_vertex_id",
                 []( const StratigraphicModel& model, const Block3D& block,
@@ -105,17 +104,21 @@ namespace geode
                     return model.stratigraphic_coordinates( block, vertex_id );
                 },
                 pybind11::arg( "block" ), pybind11::arg( "vertex_id" ),
-                "Return the StratigraphicPoint3D of the vertex of the Block; "
-                "raise IndexError if the vertex is not in its mesh" )
+                DOC( StratigraphicModel,
+                    stratigraphic_coordinates__block_vertex_id ) "\n\nRaise "
+                                                                 "IndexError "
+                                                                 "if the "
+                                                                 "vertex is "
+                                                                 "not in its "
+                                                                 "mesh" )
             .def( "stratigraphic_coordinates_from_geometric_point",
                 static_cast< std::optional< StratigraphicPoint3D > (
                     StratigraphicModel::* )( const Block3D&, const Point3D& )
                         const >(
                     &StratigraphicModel::stratigraphic_coordinates ),
                 pybind11::arg( "block" ), pybind11::arg( "geometric_point" ),
-                "Return the StratigraphicPoint3D of the point, computed in "
-                "the polyhedron of the Block containing it, or None if there "
-                "is none" )
+                DOC( StratigraphicModel,
+                    stratigraphic_coordinates__block_geometric_point ) )
             .def(
                 "stratigraphic_coordinates_from_geometric_point_and_tetra_id",
                 []( const StratigraphicModel& model, const Block3D& block,
@@ -129,18 +132,16 @@ namespace geode
                 },
                 pybind11::arg( "block" ), pybind11::arg( "geometric_point" ),
                 pybind11::arg( "polyhedron_id" ),
-                "Return the StratigraphicPoint3D of the point, computed in "
-                "the given polyhedron of the Block; raise IndexError if it is "
-                "not in its mesh" )
+                DOC( StratigraphicModel,
+                    stratigraphic_coordinates__block_geometric_point_polyhedron_id ) "\n\nRaise IndexError if the polyhedron is not in its mesh" )
             .def( "geometric_coordinates_from_stratigraphic_point",
                 static_cast< std::optional< Point3D > ( StratigraphicModel::* )(
                     const Block3D&, const StratigraphicPoint3D& ) const >(
                     &StratigraphicModel::geometric_coordinates ),
                 pybind11::arg( "block" ),
                 pybind11::arg( "stratigraphic_point" ),
-                "Return the geometric point of the StratigraphicPoint3D, "
-                "computed in the polyhedron of the Block containing it in the "
-                "stratigraphic space, or None if there is none" )
+                DOC( StratigraphicModel,
+                    geometric_coordinates__block_stratigraphic_point ) )
             .def(
                 "geometric_coordinates_from_stratigraphic_point_and_tetra_id",
                 []( const StratigraphicModel& model, const Block3D& block,
@@ -156,44 +157,30 @@ namespace geode
                 pybind11::arg( "block" ),
                 pybind11::arg( "stratigraphic_point" ),
                 pybind11::arg( "polyhedron_id" ),
-                "Return the geometric point of the StratigraphicPoint3D, "
-                "computed in the given polyhedron of the Block; raise "
-                "IndexError if it is not in its mesh" )
+                DOC( StratigraphicModel,
+                    geometric_coordinates__block_stratigraphic_point_polyhedron_id ) "\n\nRaise IndexError if the polyhedron is not in its mesh" )
             .def( "stratigraphic_containing_polyhedron",
                 &StratigraphicModel::stratigraphic_containing_polyhedron,
                 pybind11::arg( "block" ),
                 pybind11::arg( "stratigraphic_point" ),
-                "Return the index of a polyhedron of the Block containing the "
-                "StratigraphicPoint3D in the stratigraphic space, or None if "
-                "there is none" )
+                DOC( StratigraphicModel, stratigraphic_containing_polyhedron ) )
             .def( "stratigraphic_surface",
                 &StratigraphicModel::stratigraphic_surface,
                 pybind11::arg( "block" ), pybind11::arg( "surface" ),
-                "Return the list of the TriangulatedSurface3D of the Surface "
-                "in the stratigraphic space of the Block, whose polygons "
-                "store the associated polyhedron facet: one surface for a "
-                "boundary of the Block, two (one per side) for an internal "
-                "Surface. Raise an error if the Surface is neither a boundary "
-                "nor an internal of the Block" )
+                DOC( StratigraphicModel, stratigraphic_surface ) )
             .def( "stratigraphic_bounding_box",
                 &StratigraphicModel::stratigraphic_bounding_box,
-                "Return the BoundingBox3D of the vertices of the tetrahedral "
-                "Blocks in the stratigraphic space" )
+                DOC( StratigraphicModel, stratigraphic_bounding_box ) )
             .def( "native_extension", &StratigraphicModel::native_extension,
-                "Return the extension of the native file format of the "
-                "model (og_stgm); OpenGeode-Geosciences registers no reader "
-                "nor writer for it" )
+                DOC( StratigraphicModel, native_extension ) )
             .def( "stratigraphic_model_component",
                 &StratigraphicModel::component, pybind11::arg( "id" ),
                 pybind11::return_value_policy::reference_internal,
-                "Return the component (mesh component, collection, fault, "
-                "horizon, fault block or stratigraphic unit) with the given "
-                "uuid; raise an error if the model has none" )
+                DOC( StratigraphicModel, component ) )
             .def( "stratigraphic_location_attribute_id",
                 &StratigraphicModel::stratigraphic_location_attribute_id,
                 pybind11::return_value_policy::reference_internal,
-                "Return the uuid of the stratigraphic location attribute "
-                "stored in the vertex attribute manager of the meshes of the "
-                "Blocks" );
+                DOC(
+                    StratigraphicModel, stratigraphic_location_attribute_id ) );
     }
 } // namespace geode

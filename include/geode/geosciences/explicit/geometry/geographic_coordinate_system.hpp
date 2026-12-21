@@ -44,24 +44,37 @@ namespace geode
 
 namespace geode
 {
+    /*!
+     * Identification of a geographic coordinate system: the authority and code
+     * (as EPSG:4326) and its name
+     */
     struct opengeode_geosciences_explicit_api GeographicCoordinateSystemInfo
     {
+        /*!
+         * Build an info from its authority (e.g. EPSG), code (e.g. 4326) and
+         * name, without checking that the system exists
+         */
         GeographicCoordinateSystemInfo( std::string authority_in,
             std::string code_in,
             std::string name_in );
+        /*!
+         * Build an info with empty fields
+         */
         GeographicCoordinateSystemInfo();
         ~GeographicCoordinateSystemInfo();
 
         /*!
-         * Create the info from an authority code like "EPSG:4326". A code
-         * without authority (e.g. "4326") is considered as an EPSG code.
-         * @exception OpenGeodeException if the code is unknown.
+         * Build the info from an authority code like EPSG:4326, whose name is
+         * read from the PROJ database; a code without authority (e.g. 4326) is
+         * an EPSG code
+         * @exception OpenGeodeException if the code is unknown (data error)
          */
         [[nodiscard]] static GeographicCoordinateSystemInfo from_authority_code(
             std::string_view authority_code );
 
         /*!
-         * Return every coordinate system known by the PROJ database.
+         * Return the GeographicCoordinateSystemInfo of every coordinate system
+         * known by the PROJ database
          */
         [[nodiscard]] static absl::FixedArray< GeographicCoordinateSystemInfo >
             geographic_coordinate_systems();
@@ -89,11 +102,17 @@ namespace geode
             fitting_geographic_coordinate_systems(
                 absl::Span< const BoundingBox2D > extents );
 
+        /*!
+         * Return the authority and the code joined by a colon, e.g. EPSG:4326
+         */
         [[nodiscard]] std::string authority_code() const
         {
             return absl::StrCat( authority, ":", code );
         }
 
+        /*!
+         * Return a readable description of the info
+         */
         [[nodiscard]] std::string string() const
         {
             return absl::StrCat( "(", authority_code(), " -> ", name, ")" );
@@ -111,11 +130,25 @@ namespace geode
                     } } } );
         }
 
+        /*!
+         * Authority of the system, e.g. EPSG
+         */
         std::string authority;
+        /*!
+         * Code of the system for its authority, e.g. 4326
+         */
         std::string code;
+        /*!
+         * Name of the system, e.g. WGS 84
+         */
         std::string name;
     };
 
+    /*!
+     * Coordinate reference system of a mesh whose points are geographic
+     * coordinates, stored in an attribute of the vertices and described by a
+     * GeographicCoordinateSystemInfo
+     */
     template < index_t dimension >
     class GeographicCoordinateSystem
         : public AttributeCoordinateReferenceSystem< dimension >
@@ -123,6 +156,11 @@ namespace geode
         friend class bitsery::Access;
 
     public:
+        /*!
+         * Build a coordinate reference system whose points are stored in an
+         * attribute of the AttributeManager (the vertex attribute manager of
+         * the mesh)
+         */
         GeographicCoordinateSystem(
             AttributeManager& manager, GeographicCoordinateSystemInfo info );
 
@@ -132,6 +170,9 @@ namespace geode
 
         ~GeographicCoordinateSystem();
 
+        /*!
+         * Return the CRSType of the geographic coordinate systems
+         */
         [[nodiscard]] static CRSType type_name_static()
         {
             return CRSType{ "GeographicCoordinateSystem" };
@@ -142,6 +183,9 @@ namespace geode
             return type_name_static();
         }
 
+        /*!
+         * Return the GeographicCoordinateSystemInfo of the system
+         */
         [[nodiscard]] const GeographicCoordinateSystemInfo& info() const;
 
         [[nodiscard]] std::unique_ptr<
@@ -159,6 +203,14 @@ namespace geode
             FixedArray< GeographicCoordinateSystemInfo >
             geographic_coordinate_systems();
 
+        /*!
+         * Set the first points of the system to the coordinates of the points
+         * of the given system, transformed from its geographic coordinate
+         * system to the one of this system. The given system must not have more
+         * points than this one.
+         * @exception OpenGeodeException if a point cannot be transformed (data
+         * error)
+         */
         void import_coordinates(
             const GeographicCoordinateSystem< dimension >& crs );
 
@@ -173,6 +225,11 @@ namespace geode
     };
     ALIAS_2D_AND_3D( GeographicCoordinateSystem );
 
+    /*!
+     * Coordinate reference system of a light regular grid whose coordinate
+     * system (origin and directions) is expressed in a geographic coordinate
+     * system
+     */
     template < index_t dimension >
     class GeographicGridCoordinateSystem
         : public GridCoordinateReferenceSystem< dimension >
@@ -180,11 +237,18 @@ namespace geode
         friend class bitsery::Access;
 
     public:
+        /*!
+         * Build a system from the coordinate system (origin and directions) of
+         * the grid and the geographic coordinate system it is expressed in
+         */
         GeographicGridCoordinateSystem(
             CoordinateSystem< dimension > coordinate_system,
             GeographicCoordinateSystemInfo info );
         ~GeographicGridCoordinateSystem();
 
+        /*!
+         * Return the CRSType of the geographic grid coordinate systems
+         */
         [[nodiscard]] static CRSType type_name_static()
         {
             return CRSType{ "GeographicGridCoordinateSystem" };
@@ -199,6 +263,9 @@ namespace geode
             GridCoordinateReferenceSystem< dimension > >
             clone() const override;
 
+        /*!
+         * Return the GeographicCoordinateSystemInfo of the system
+         */
         [[nodiscard]] const GeographicCoordinateSystemInfo& info() const;
 
     private:
@@ -233,7 +300,8 @@ namespace geode
             /*!
              * Return the transformed coordinates of all the points of the
              * given coordinate system.
-             * @exception OpenGeodeException if a point cannot be transformed.
+             * @exception OpenGeodeException if a point cannot be transformed
+             * (data error).
              */
             template < index_t dimension >
             [[nodiscard]] std::vector< Point< dimension > > transform(
@@ -241,7 +309,8 @@ namespace geode
 
             /*!
              * Return the transformed coordinates of the given points.
-             * @exception OpenGeodeException if a point cannot be transformed.
+             * @exception OpenGeodeException if a point cannot be transformed
+             * (data error).
              */
             template < index_t dimension >
             [[nodiscard]] std::vector< Point< dimension > > transform(

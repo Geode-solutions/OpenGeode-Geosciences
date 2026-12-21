@@ -49,8 +49,10 @@ namespace geode
 namespace geode
 {
     /*!
-     * A Cross Section is a Section composed of Faults and Horizons (as Lines)
-     * and FaultBlocks and StratigraphicUnits (as Surfaces).
+     * Section composed of Faults and Horizons (as Lines) and FaultBlocks and
+     * StratigraphicUnits (as Surfaces). It is modified through
+     * CrossSectionBuilder; besides its own methods it inherits those of
+     * Section, Faults2D, Horizons2D, FaultBlocks2D and StratigraphicUnits2D
      */
     class opengeode_geosciences_explicit_api CrossSection
         : public Section,
@@ -155,6 +157,9 @@ namespace geode
                 StratigraphicUnits2D > >;
         using Components = tuple_cat< MeshComponents, CollectionComponents >;
 
+        /*!
+         * Build an empty CrossSection
+         */
         CrossSection() = default;
         CrossSection( BITSERY );
         CrossSection( CrossSection&& ) noexcept = default;
@@ -163,8 +168,19 @@ namespace geode
             Section&& section,
             const ModelGenericMapping& initial_to_section_mappings );
 
+        /*!
+         * Return a deep copy of the cross section, with its geological
+         * components
+         */
         [[nodiscard]] CrossSection clone() const;
 
+        /*!
+         * Return the component of the CrossSection with the given uuid,
+         * whatever its type (mesh component, collection or geological
+         * component)
+         * @exception OpenGeodeException if the CrossSection has no component
+         * with this uuid (data error)
+         */
         [[nodiscard]] const Component2D& component( const uuid& id ) const;
 
         [[nodiscard]] static constexpr std::string_view
@@ -173,6 +189,10 @@ namespace geode
             return "og_xsctn";
         }
 
+        /*!
+         * Return the extension of the native file format of the cross section
+         * (og_xsctn)
+         */
         [[nodiscard]] std::string_view native_extension() const
         {
             return native_extension_static();

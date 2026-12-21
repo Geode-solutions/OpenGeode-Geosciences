@@ -46,7 +46,9 @@ namespace geode
 namespace geode
 {
     /*!
-     * Class managing modifications of a StructuralModel
+     * Builder of a StructuralModel: the only way to modify it. It also inherits
+     * the methods of BRepBuilder and of the builders of the geological
+     * components
      */
     class opengeode_geosciences_explicit_api StructuralModelBuilder
         : public BRepBuilder,
@@ -58,59 +60,153 @@ namespace geode
         OPENGEODE_DISABLE_COPY_AND_MOVE( StructuralModelBuilder );
 
     public:
+        /*!
+         * Build a builder of the model
+         */
         explicit StructuralModelBuilder( StructuralModel& structural_model );
 
+        /*!
+         * Copy the components, relationships, unique vertices, geometry,
+         * geological components and physical properties of the given
+         * StructuralModel into the empty StructuralModel, and return the
+         * ModelCopyMapping from its uuids to the new ones. Its name is copied
+         * too if it has one
+         * @exception OpenGeodeException if the StructuralModel is not empty
+         * (data error): use ModelConcatener to add to a non-empty
+         * StructuralModel
+         */
         ModelCopyMapping copy( const StructuralModel& structural_model );
 
         void copy_geological_components( ModelCopyMapping& mapping,
             const StructuralModel& structural_model );
 
+        /*!
+         * Create a Fault without type (no_type), add it to the model and return
+         * its uuid
+         */
         [[nodiscard]] const uuid& add_fault();
 
+        /*!
+         * Create a Fault of the given FAULT_TYPE, add it to the model and
+         * return its uuid
+         */
         [[nodiscard]] const uuid& add_fault(
             typename Fault3D::FAULT_TYPE type );
 
+        /*!
+         * Create a Fault without type (no_type) with the given uuid and add it
+         * to the model
+         */
         void add_fault( const uuid& fault_id );
 
+        /*!
+         * Create a Fault of the given FAULT_TYPE with the given uuid and add it
+         * to the model
+         */
         void add_fault(
             const uuid& fault_id, typename Fault3D::FAULT_TYPE type );
 
+        /*!
+         * Add the Surface to the Fault: item-collection relation. Return the
+         * index of the relation; if the two components are already related, log
+         * a warning and return the index of the existing relation, left
+         * unchanged
+         */
         index_t add_surface_in_fault(
             const Surface3D& surface, const Fault3D& fault );
 
+        /*!
+         * Remove the Fault and its relationships; its items are kept
+         */
         void remove_fault( const Fault3D& fault );
 
+        /*!
+         * Create a conformal Horizon, add it to the model and return its uuid
+         */
         [[nodiscard]] const uuid& add_horizon();
 
+        /*!
+         * Create a Horizon of the given CONTACT_TYPE, add it to the model and
+         * return its uuid
+         */
         [[nodiscard]] const uuid& add_horizon(
             typename Horizon3D::CONTACT_TYPE contact_type );
 
+        /*!
+         * Create a conformal Horizon with the given uuid and add it to the
+         * model
+         */
         void add_horizon( const uuid& horizon_id );
 
+        /*!
+         * Create a Horizon of the given CONTACT_TYPE with the given uuid and
+         * add it to the model
+         */
         void add_horizon( const uuid& horizon_id,
             typename Horizon3D::CONTACT_TYPE contact_type );
 
+        /*!
+         * Add the Surface to the Horizon: item-collection relation. Return the
+         * index of the relation; if the two components are already related, log
+         * a warning and return the index of the existing relation, left
+         * unchanged
+         */
         index_t add_surface_in_horizon(
             const Surface3D& surface, const Horizon3D& horizon );
 
+        /*!
+         * Remove the Horizon and its relationships; its items are kept
+         */
         void remove_horizon( const Horizon3D& horizon );
 
+        /*!
+         * Create a FaultBlock, add it to the model and return its uuid
+         */
         [[nodiscard]] const uuid& add_fault_block();
 
+        /*!
+         * Create a FaultBlock with the given uuid and add it to the model
+         */
         void add_fault_block( const uuid& fault_block_id );
 
+        /*!
+         * Add the Block to the FaultBlock: item-collection relation. Return the
+         * index of the relation; if the two components are already related, log
+         * a warning and return the index of the existing relation, left
+         * unchanged
+         */
         index_t add_block_in_fault_block(
             const Block3D& block, const FaultBlock3D& fault_block );
 
+        /*!
+         * Remove the FaultBlock and its relationships; its items are kept
+         */
         void remove_fault_block( const FaultBlock3D& fault_block );
 
+        /*!
+         * Create a StratigraphicUnit, add it to the model and return its uuid
+         */
         [[nodiscard]] const uuid& add_stratigraphic_unit();
 
+        /*!
+         * Create a StratigraphicUnit with the given uuid and add it to the
+         * model
+         */
         void add_stratigraphic_unit( const uuid& stratigraphic_unit_id );
 
+        /*!
+         * Add the Block to the StratigraphicUnit: item-collection relation.
+         * Return the index of the relation; if the two components are already
+         * related, log a warning and return the index of the existing relation,
+         * left unchanged
+         */
         index_t add_block_in_stratigraphic_unit( const Block3D& block,
             const StratigraphicUnit3D& stratigraphic_unit );
 
+        /*!
+         * Remove the StratigraphicUnit and its relationships; its items are
+         * kept
+         */
         void remove_stratigraphic_unit(
             const StratigraphicUnit3D& stratigraphic_unit );
 

@@ -43,6 +43,10 @@ namespace geode::detail
 
 namespace geode
 {
+    /*!
+     * Storage of the FaultBlock components of a model, read through the model
+     * class
+     */
     template < index_t dimension >
     class opengeode_geosciences_explicit_api FaultBlocks
     {
@@ -96,12 +100,26 @@ namespace geode
     public:
         ~FaultBlocks();
 
+        /*!
+         * Return the number of FaultBlock components of the model
+         */
         [[nodiscard]] index_t nb_fault_blocks() const;
 
+        /*!
+         * Return the number of active FaultBlock components of the model
+         */
         [[nodiscard]] index_t nb_active_fault_blocks() const;
 
+        /*!
+         * Return true if the model has a FaultBlock with the given uuid
+         */
         [[nodiscard]] bool has_fault_block( const uuid& id ) const;
 
+        /*!
+         * Return the FaultBlock with the given uuid
+         * @exception OpenGeodeException if the model has no FaultBlock with
+         * this uuid (data error)
+         */
         [[nodiscard]] const FaultBlock< dimension >& fault_block(
             const uuid& id ) const;
 

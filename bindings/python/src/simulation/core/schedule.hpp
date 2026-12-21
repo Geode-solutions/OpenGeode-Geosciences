@@ -23,6 +23,9 @@
 
 #pragma once
 
+#include "../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <geode/geosciences/simulation/core/schedule.hpp>
 
 namespace geode
@@ -30,7 +33,7 @@ namespace geode
     void define_schedule( pybind11::module& module )
     {
         pybind11::class_< Schedule > schedule_class(
-            module, "Schedule", "Simulated time interval, in seconds" );
+            module, "Schedule", DOC( Schedule ) );
         schedule_class
             .def( pybind11::init<>(), "Build a schedule with null times" )
             .def( pybind11::init( []( double start_time, double end_time,
@@ -58,16 +61,16 @@ namespace geode
                 "Return an unambiguous description of the schedule, which can "
                 "be evaluated" );
         def_readwrite_named( schedule_class, "start_time",
-            &Schedule::start_time, "Start time in seconds" );
+            &Schedule::start_time, DOC( Schedule, start_time ) );
         def_readwrite_named( schedule_class, "end_time", &Schedule::end_time,
-            "End time in seconds" );
+            DOC( Schedule, end_time ) );
         def_readwrite_named( schedule_class, "initial_time_step",
-            &Schedule::initial_time_step, "Initial time step in seconds" );
+            &Schedule::initial_time_step, DOC( Schedule, initial_time_step ) );
         def_readwrite_named( schedule_class, "max_time_step",
-            &Schedule::max_time_step, "Maximum time step in seconds, or None" );
+            &Schedule::max_time_step, DOC( Schedule, max_time_step ) );
 
-        pybind11::class_< OutputSettings > output_class( module,
-            "OutputSettings", "When the results are written, in seconds" );
+        pybind11::class_< OutputSettings > output_class(
+            module, "OutputSettings", DOC( OutputSettings ) );
         output_class
             .def( pybind11::init<>(),
                 "Build settings with binary output, without restart" )
@@ -84,16 +87,15 @@ namespace geode
                 },
                 "Return an unambiguous description of the settings" );
         def_readwrite_named( output_class, "frequency",
-            &OutputSettings::frequency,
-            "Output frequency in seconds, or None" );
+            &OutputSettings::frequency, DOC( OutputSettings, frequency ) );
         def_readwrite_named( output_class, "times", &OutputSettings::times,
-            "Output times in seconds" );
+            DOC( OutputSettings, times ) );
         def_readwrite_named( output_class, "binary", &OutputSettings::binary,
-            "True to write binary files" );
+            DOC( OutputSettings, binary ) );
         def_readwrite_named( output_class, "restart", &OutputSettings::restart,
-            "True to write a restart file at the end of the run" );
+            DOC( OutputSettings, restart ) );
         def_readwrite_named( output_class, "restart_frequency",
             &OutputSettings::restart_frequency,
-            "Frequency in seconds of the periodic restart files, or None" );
+            DOC( OutputSettings, restart_frequency ) );
     }
 } // namespace geode

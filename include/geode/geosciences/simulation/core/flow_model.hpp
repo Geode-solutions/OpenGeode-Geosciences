@@ -40,6 +40,10 @@ namespace geode
 
 namespace geode
 {
+    /*!
+     * Basis of the compositions and rates of a multiphase flow: mole fractions
+     * (mol) or mass fractions (kg)
+     */
     enum struct COMPOSITION_BASIS
     {
         mole,
@@ -47,25 +51,42 @@ namespace geode
     };
 
     /*!
-     * Flow process of the problem. Leaf classes must never be renamed: their
-     * type name is written in saved files.
+     * Flow process of a PhysicalProblem, with its fluid. The leaf classes are
+     * SinglePhaseFlow and MultiphaseFlow
+     *
+     * Leaf classes must never be renamed: their type name is written in saved
+     * files.
      */
     class opengeode_geosciences_simulation_api FlowModel
     {
     public:
         virtual ~FlowModel();
 
+        /*!
+         * Return the name of the type of the flow model, written in the saved
+         * files
+         */
         [[nodiscard]] virtual std::string_view type_name() const = 0;
 
+        /*!
+         * Return true if the fluid of the flow model is set
+         */
         [[nodiscard]] bool has_fluid() const;
 
         [[nodiscard]] const FluidModel& fluid() const;
 
-        /// Same fluid as fluid(), shared: it stays valid after set_fluid or
-        /// the destruction of the flow model
+        /*!
+         * Return the FluidModel of the flow model, shared with it: it stays
+         * valid after set_fluid or the destruction of the flow model
+         * @exception OpenGeodeException if it has none (data error)
+         */
         [[nodiscard]] std::shared_ptr< const FluidModel > shared_fluid() const;
 
-        /// The fluid is shared: do not modify it after this call
+        /*!
+         * Set the FluidModel of the flow model, which is shared: do not modify
+         * it afterwards
+         * @exception OpenGeodeException if the fluid is null (data error)
+         */
         void set_fluid( std::shared_ptr< FluidModel > fluid );
 
     protected:
@@ -83,10 +104,16 @@ namespace geode
         std::shared_ptr< FluidModel > fluid_;
     };
 
+    /*!
+     * Flow of a single fluid phase
+     */
     class opengeode_geosciences_simulation_api SinglePhaseFlow final
         : public FlowModel
     {
     public:
+        /*!
+         * Return the name of the type (SinglePhaseFlow)
+         */
         [[nodiscard]] static std::string_view type_name_static()
         {
             return "SinglePhaseFlow";
@@ -100,10 +127,16 @@ namespace geode
         void serialize( Archive& archive );
     };
 
+    /*!
+     * Flow of several fluid phases and components
+     */
     class opengeode_geosciences_simulation_api MultiphaseFlow final
         : public FlowModel
     {
     public:
+        /*!
+         * Return the name of the type (MultiphaseFlow)
+         */
         [[nodiscard]] static std::string_view type_name_static()
         {
             return "MultiphaseFlow";
@@ -111,9 +144,19 @@ namespace geode
 
         [[nodiscard]] std::string_view type_name() const final;
 
+        /*!
+         * Build a multiphase flow with a mole based composition, without fluid
+         */
         MultiphaseFlow();
+        /*!
+         * Build a multiphase flow, without fluid, whose compositions and rates
+         * use the COMPOSITION_BASIS
+         */
         explicit MultiphaseFlow( COMPOSITION_BASIS basis );
 
+        /*!
+         * Return the COMPOSITION_BASIS of the flow
+         */
         [[nodiscard]] COMPOSITION_BASIS basis() const
         {
             return basis_;

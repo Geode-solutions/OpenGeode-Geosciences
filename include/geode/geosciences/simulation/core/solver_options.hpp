@@ -38,21 +38,31 @@ namespace bitsery
 namespace geode
 {
     /*!
-     * Simulator-specific numerical settings, stored as text per simulator
-     * (e.g. simulator "geos", key "nonlinear/newtonTol", value "1e-6").
-     * Each simulator writer documents its keys.
+     * Simulator specific numerical settings, stored as text for each simulator
+     * (e.g. simulator geos, key nonlinear/newtonTol, value 1e-6). Each
+     * simulator writer documents its keys
      */
     class opengeode_geosciences_simulation_api SolverOptions
     {
     public:
+        /*!
+         * Set the value of the key of the simulator
+         */
         void set( std::string_view simulator,
             std::string_view key,
             std::string_view value );
 
+        /*!
+         * Return the value of the key of the simulator, or std::nullopt if it
+         * has none
+         */
         [[nodiscard]] std::optional< std::string_view > get(
             std::string_view simulator, std::string_view key ) const;
 
-        /// Options of the simulator, sorted by key (empty if none)
+        /*!
+         * Return the options of the simulator, sorted by key, empty if there is
+         * none
+         */
         [[nodiscard]] const std::map< std::string, std::string, std::less<> >&
             options( std::string_view simulator ) const;
 

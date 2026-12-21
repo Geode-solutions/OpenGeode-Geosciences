@@ -41,10 +41,12 @@ namespace geode
 namespace geode
 {
     /*!
-     * API function for saving a HorizonsStack.
-     * The adequate saver is called depending on the given filename extension.
+     * Save the HorizonsStack in the file, whose extension selects the format,
+     * and return the list of the written files
      * @param[in] horizons_stack HorizonsStack to save.
-     * @param[in] filename Path to the file where save the brep.
+     * @param[in] filename Path to the file where save the HorizonsStack.
+     * @exception OpenGeodeException if the format is not supported or the file
+     * cannot be written
      */
     template < index_t dimension >
     std::vector< std::string > save_horizons_stack(
@@ -62,6 +64,10 @@ namespace geode
     };
     ALIAS_2D_AND_3D( HorizonsStackOutput );
 
+    /*!
+     * Return true if the HorizonsStack can be saved in the file format given by
+     * the filename
+     */
     template < index_t dimension >
     [[nodiscard]] bool is_horizons_stack_saveable(
         const HorizonsStack< dimension >& horizons_stack,

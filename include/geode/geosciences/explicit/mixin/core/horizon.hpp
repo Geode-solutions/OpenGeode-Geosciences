@@ -52,6 +52,10 @@ namespace geode
         PASSKEY( Horizons< dimension >, HorizonsKey );
 
     public:
+        /*!
+         * Contact of a Horizon with the units around it; conformal is the
+         * default
+         */
         enum struct CONTACT_TYPE
         {
             /// Default value - Horizon is conformal to units around it
@@ -77,6 +81,9 @@ namespace geode
             return component_type_static();
         }
 
+        /*!
+         * Return the CONTACT_TYPE of the Horizon
+         */
         [[nodiscard]] CONTACT_TYPE contact_type() const;
 
     public:

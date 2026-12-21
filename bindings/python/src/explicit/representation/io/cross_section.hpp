@@ -23,6 +23,9 @@
 
 #pragma once
 
+#include "../../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <geode/bindings/python/basic/factory.hpp>
 
 #include <geode/geosciences/explicit/representation/io/cross_section_input.hpp>
@@ -35,40 +38,29 @@ namespace geode
         module.def( "save_cross_section", &save_cross_section,
             pybind11::arg( "cross_section" ), pybind11::arg( "filename" ),
             pybind11::call_guard< pybind11::gil_scoped_release >(),
-            "Save the CrossSection in the file, whose extension selects the "
-            "format, "
-            "and return the list of the written files; raise an error if the "
-            "format is not supported" );
+            DOC( save_cross_section ) );
         module.def( "load_cross_section", &load_cross_section,
             pybind11::arg( "filename" ),
             pybind11::call_guard< pybind11::gil_scoped_release >(),
-            "Load the CrossSection objects of the file, with the default data "
-            "structure, and return them as a list; raise an error if the file "
-            "cannot be read. A file can hold several objects: "
-            "opengeode.load_one(objects, filename) returns the only one" );
+            DOC( load_cross_section ) "\n\nopengeode.load(CrossSection, "
+                                      "filename) loads the only object of the "
+                                      "file directly" );
         module.def( "cross_section_object_priority",
             &cross_section_object_priority, pybind11::arg( "filename" ),
             pybind11::call_guard< pybind11::gil_scoped_release >(),
-            "Return the object priority of the input selected from the "
-            "extension of the file; raise an error if no input handles the "
-            "file" );
+            DOC( cross_section_object_priority ) );
         module.def( "is_cross_section_loadable", &is_cross_section_loadable,
             pybind11::arg( "filename" ),
             pybind11::call_guard< pybind11::gil_scoped_release >(),
-            "Return a Percentage of how well the file can be loaded as a "
-            "CrossSection, "
-            "0 if it cannot" );
+            DOC( is_cross_section_loadable ) );
         module.def( "is_cross_section_saveable", &is_cross_section_saveable,
             pybind11::arg( "cross_section" ), pybind11::arg( "filename" ),
             pybind11::call_guard< pybind11::gil_scoped_release >(),
-            "Return True if the CrossSection can be saved in the file format "
-            "given by "
-            "the filename" );
+            DOC( is_cross_section_saveable ) );
         module.def( "cross_section_additional_files",
             &cross_section_additional_files, pybind11::arg( "filename" ),
             pybind11::call_guard< pybind11::gil_scoped_release >(),
-            "Return the AdditionalFiles (mandatory and optional) used when "
-            "loading the file; raise an error if no loader handles the file" );
+            DOC( cross_section_additional_files ) );
         PYTHON_FACTORY_CLASS( CrossSectionInputFactory );
         PYTHON_FACTORY_CLASS( CrossSectionOutputFactory );
     }

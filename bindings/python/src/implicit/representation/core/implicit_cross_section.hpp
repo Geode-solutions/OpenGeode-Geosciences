@@ -23,7 +23,9 @@
 
 #pragma once
 
+#include "../../../docstrings.hpp"
 #include "../../index_check.hpp"
+#include <geode/bindings/python/doc.hpp>
 
 #include <geode/geometry/point.hpp>
 
@@ -34,13 +36,10 @@ namespace geode
     void define_implicit_cross_section( pybind11::module& module )
     {
         pybind11::class_< ImplicitCrossSection, CrossSection,
-            pybind11::smart_holder >( module, "ImplicitCrossSection",
-            "CrossSection whose Surfaces store an implicit value on their "
-            "vertices, associated with a HorizonsStack: each Horizon of the "
-            "stack has an implicit value (the Horizons present in the "
-            "cross section have the uuid of the stack). It is modified "
-            "through ImplicitCrossSectionBuilder" )
-            .def( pybind11::init<>(), "Build an empty ImplicitCrossSection" )
+            pybind11::smart_holder >(
+            module, "ImplicitCrossSection", DOC( ImplicitCrossSection ) )
+            .def( pybind11::init<>(),
+                DOC( ImplicitCrossSection, ImplicitCrossSection ) )
             .def( pybind11::init( []( const ImplicitCrossSection& section ) {
                 return section.clone();
             } ),
@@ -75,15 +74,13 @@ namespace geode
                 "type, its id, its name if it has one and its numbers of "
                 "components and of geological components" )
             .def( "clone", &ImplicitCrossSection::clone,
-                "Return a deep copy of the cross section" )
+                DOC( ImplicitCrossSection, clone ) )
             .def( "native_extension", &ImplicitCrossSection::native_extension,
-                "Return the extension of the native file format of the "
-                "cross section (og_ixsctn)" )
+                DOC( ImplicitCrossSection, native_extension ) )
             .def( "implicit_attribute_id",
                 &ImplicitCrossSection::implicit_attribute_id,
                 pybind11::return_value_policy::reference_internal,
-                "Return the uuid of the implicit attribute stored in the "
-                "vertex attribute manager of the meshes of the Surfaces" )
+                DOC( ImplicitCrossSection, implicit_attribute_id ) )
             .def(
                 "implicit_value_from_vertex_id",
                 []( const ImplicitCrossSection& section,
@@ -93,17 +90,17 @@ namespace geode
                     return section.implicit_value( surface, vertex_id );
                 },
                 pybind11::arg( "surface" ), pybind11::arg( "vertex_id" ),
-                "Return the implicit value of the vertex of the Surface; "
-                "raise IndexError if the vertex is not in its mesh" )
+                DOC( ImplicitCrossSection,
+                    implicit_value__surface_vertex_id ) "\n\nRaise IndexError "
+                                                        "if the vertex is not "
+                                                        "in its mesh" )
             .def( "implicit_value_from_geometric_point",
                 static_cast< std::optional< double > (
                     ImplicitCrossSection::* )(
                     const Surface2D&, const Point2D& ) const >(
                     &ImplicitCrossSection::implicit_value ),
                 pybind11::arg( "surface" ), pybind11::arg( "point" ),
-                "Return the implicit value at the point, computed in the "
-                "polygon of the Surface containing it, or None if there is "
-                "none" )
+                DOC( ImplicitCrossSection, implicit_value__surface_point ) )
             .def(
                 "implicit_value_from_geometric_point_and_triangle_id",
                 []( const ImplicitCrossSection& section,
@@ -116,57 +113,40 @@ namespace geode
                 },
                 pybind11::arg( "surface" ), pybind11::arg( "point" ),
                 pybind11::arg( "polygon_id" ),
-                "Return the implicit value at the point, computed in the "
-                "given polygon of the Surface; raise IndexError if it is not "
-                "in its mesh" )
+                DOC( ImplicitCrossSection,
+                    implicit_value__surface_point_polygon_id ) "\n\nRaise "
+                                                               "IndexError if "
+                                                               "the polygon is "
+                                                               "not in its "
+                                                               "mesh" )
             .def( "containing_polygon",
                 &ImplicitCrossSection::containing_polygon,
                 pybind11::arg( "surface" ), pybind11::arg( "point" ),
-                "Return the index of the polygon of the Surface containing "
-                "the point, or None if there is none" )
+                DOC( ImplicitCrossSection, containing_polygon ) )
             .def( "horizons_stack", &ImplicitCrossSection::horizons_stack,
                 pybind11::return_value_policy::reference_internal,
-                "Return the HorizonsStack2D associated with the cross "
-                "section"
-                ". It refers to the stack of the model: after "
-                "set_horizons_stack, it and the objects obtained from it "
-                "refer to freed memory and must not be used: call "
-                "horizons_stack() again" )
+                DOC( ImplicitCrossSection, horizons_stack ) )
             .def( "horizon_implicit_value",
                 &ImplicitCrossSection::horizon_implicit_value,
                 pybind11::arg( "horizon" ),
-                "Return the implicit value (isovalue) of the Horizon, or None "
-                "if none was set; raise an error if the Horizon is not in "
-                "the HorizonsStack" )
+                DOC( ImplicitCrossSection, horizon_implicit_value ) )
             .def( "implicit_value_is_above_horizon",
                 &ImplicitCrossSection::implicit_value_is_above_horizon,
                 pybind11::arg( "implicit_function_value" ),
                 pybind11::arg( "horizon" ),
-                "Return True if the implicit value is on the side of the "
-                "isovalue of the Horizon where the stack is above it (the "
-                "isovalues of the stack increase or decrease from the "
-                "bottom to the top). Raise an error if that order cannot be "
-                "found, if the Horizon has no isovalue or if the value is "
-                "NO_IMPLICIT_VALUE" )
+                DOC( ImplicitCrossSection, implicit_value_is_above_horizon ) )
             .def_static( "has_implicit_value",
                 &ImplicitCrossSection::has_implicit_value,
                 pybind11::arg( "implicit_function_value" ),
-                "Return False if the value is NO_IMPLICIT_VALUE (NaN), the "
-                "implicit value of a vertex that has none" )
+                DOC( ImplicitCrossSection, has_implicit_value ) )
             .def( "containing_stratigraphic_unit",
                 &ImplicitCrossSection::containing_stratigraphic_unit,
                 pybind11::arg( "implicit_function_value" ),
-                "Return the uuid of the StratigraphicUnit of the "
-                "HorizonsStack containing the implicit value, or None if "
-                "the value is NO_IMPLICIT_VALUE or the order of the isovalues "
-                "of the "
-                "stack cannot be found" )
+                DOC( ImplicitCrossSection, containing_stratigraphic_unit ) )
             .def( "implicit_cross_section_component",
                 &ImplicitCrossSection::component, pybind11::arg( "id" ),
                 pybind11::return_value_policy::reference_internal,
-                "Return the component (mesh component, collection, fault, "
-                "horizon, fault block or stratigraphic unit) with the given "
-                "uuid; raise an error if the cross section has none" );
+                DOC( ImplicitCrossSection, component ) );
         // Plain class attribute: a static property getter has an unnamed
         // argument, which test-py-signatures rejects
         module.attr( "ImplicitCrossSection" ).attr( "NO_IMPLICIT_VALUE" ) =

@@ -23,15 +23,17 @@
 
 #pragma once
 
+#include "../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <geode/geosciences/simulation/core/saturation_functions.hpp>
 
 namespace geode
 {
     void define_saturation_functions( pybind11::module& module )
     {
-        pybind11::class_< SaturationTable > table_class( module,
-            "SaturationTable",
-            "Sampled curve f(S) of the saturation S, linearly interpolated" );
+        pybind11::class_< SaturationTable > table_class(
+            module, "SaturationTable", DOC( SaturationTable ) );
         table_class.def( pybind11::init<>(), "Build an empty table" )
             .def( pybind11::init( []( std::vector< double > saturations,
                                       std::vector< double > values ) {
@@ -52,47 +54,42 @@ namespace geode
                 "be evaluated" );
         def_readwrite_named( table_class, "saturations",
             &SaturationTable::saturations,
-            "Saturations, strictly increasing in [0, 1]" );
+            DOC( SaturationTable, saturations ) );
         def_readwrite_named( table_class, "values", &SaturationTable::values,
-            "Value of the curve for each saturation" );
+            DOC( SaturationTable, values ) );
 
         pybind11::class_< RelativePermeability, pybind11::smart_holder >(
-            module, "RelativePermeability",
-            "Relative permeability law of a Material. The leaf classes are "
-            "BrooksCoreyRelativePermeability and TableRelativePermeability" )
+            module, "RelativePermeability", DOC( RelativePermeability ) )
             .def( "type_name", &RelativePermeability::type_name,
-                "Return the name of the type of the law, written in the saved "
-                "files" )
+                DOC( RelativePermeability, type_name ) )
             .def( "phases", &RelativePermeability::phases,
-                "Return the list of the Phases, whose order gives the phase "
-                "index of every per-phase vector" );
+                DOC( RelativePermeability, phases ) );
         pybind11::class_< BrooksCoreyRelativePermeability, RelativePermeability,
             pybind11::smart_holder >( module, "BrooksCoreyRelativePermeability",
-            "Brooks-Corey relative permeability law" )
-            .def( pybind11::init<>(), "Build an empty law" )
+            DOC( BrooksCoreyRelativePermeability ) )
+            .def( pybind11::init<>(), DOC( BrooksCoreyRelativePermeability,
+                                          BrooksCoreyRelativePermeability__ ) )
             .def( pybind11::init< std::vector< PHASE >, std::vector< double >,
                       std::vector< double >, std::vector< double > >(),
                 pybind11::arg( "phases" ),
                 pybind11::arg( "residual_saturations" ),
                 pybind11::arg( "exponents" ), pybind11::arg( "max_values" ),
-                "Build a law from its phases and one residual saturation, "
-                "exponent and maximum value per phase, in the phase order. "
-                "The values are not validated (see BRepSimulator.check)" )
+                DOC( BrooksCoreyRelativePermeability,
+                    BrooksCoreyRelativePermeability__phases_residual_saturations_exponents_max_values ) )
             .def_static( "type_name_static",
                 &BrooksCoreyRelativePermeability::type_name_static,
-                "Return the name of the type "
-                "(BrooksCoreyRelativePermeability)" )
+                DOC( BrooksCoreyRelativePermeability, type_name_static ) )
             .def( "residual_saturations",
                 &BrooksCoreyRelativePermeability::residual_saturations,
-                "Return the residual saturation of each phase" )
+                DOC( BrooksCoreyRelativePermeability, residual_saturations ) )
             .def( "exponents", &BrooksCoreyRelativePermeability::exponents,
-                "Return the exponent of each phase" )
+                DOC( BrooksCoreyRelativePermeability, exponents ) )
             .def( "max_values", &BrooksCoreyRelativePermeability::max_values,
-                "Return the maximum relative permeability of each phase" );
+                DOC( BrooksCoreyRelativePermeability, max_values ) );
 
         pybind11::class_< TwoPhaseRelativePermeabilityTable > two_phase_kr(
             module, "TwoPhaseRelativePermeabilityTable",
-            "Relative permeability curves of two phases (SWOF or SGOF like)" );
+            DOC( TwoPhaseRelativePermeabilityTable ) );
         two_phase_kr
             .def( pybind11::init<>(),
                 "Build a table of water (wetting) and oil (non wetting) with "
@@ -111,31 +108,29 @@ namespace geode
                 "Return an unambiguous description of the table" );
         def_readwrite_named( two_phase_kr, "wetting_phase",
             &TwoPhaseRelativePermeabilityTable::wetting_phase,
-            "Wetting Phase" );
+            DOC( TwoPhaseRelativePermeabilityTable, wetting_phase ) );
         def_readwrite_named( two_phase_kr, "non_wetting_phase",
             &TwoPhaseRelativePermeabilityTable::non_wetting_phase,
-            "Non wetting Phase" );
+            DOC( TwoPhaseRelativePermeabilityTable, non_wetting_phase ) );
         def_readwrite_named( two_phase_kr, "wetting_kr",
             &TwoPhaseRelativePermeabilityTable::wetting_kr,
-            "Relative permeability of the wetting phase versus its "
-            "saturation" );
+            DOC( TwoPhaseRelativePermeabilityTable, wetting_kr ) );
         def_readwrite_named( two_phase_kr, "non_wetting_kr",
             &TwoPhaseRelativePermeabilityTable::non_wetting_kr,
-            "Relative permeability of the non wetting phase versus its "
-            "saturation" );
+            DOC( TwoPhaseRelativePermeabilityTable, non_wetting_kr ) );
         pybind11::class_< TableRelativePermeability, RelativePermeability,
             pybind11::smart_holder >( module, "TableRelativePermeability",
-            "Relative permeability law given by tables" )
-            .def( pybind11::init<>(), "Build an empty law" )
+            DOC( TableRelativePermeability ) )
+            .def( pybind11::init<>(),
+                DOC( TableRelativePermeability, TableRelativePermeability__ ) )
             .def( pybind11::init< std::vector< PHASE >,
                       std::vector< TwoPhaseRelativePermeabilityTable > >(),
                 pybind11::arg( "phases" ), pybind11::arg( "tables" ),
-                "Build a law from its phases and one table for two phases, "
-                "two (water-oil and gas-oil) for three. The values are not "
-                "validated (see BRepSimulator.check)" )
+                DOC( TableRelativePermeability,
+                    TableRelativePermeability__phases_tables ) )
             .def_static( "type_name_static",
                 &TableRelativePermeability::type_name_static,
-                "Return the name of the type (TableRelativePermeability)" )
+                DOC( TableRelativePermeability, type_name_static ) )
             .def(
                 "tables",
                 []( const TableRelativePermeability& relperm ) {
@@ -146,48 +141,42 @@ namespace geode
                 },
                 "Return the TwoPhaseRelativePermeabilityTables" );
 
-        pybind11::class_< CapillaryPressure, pybind11::smart_holder >( module,
-            "CapillaryPressure",
-            "Capillary pressure law of a Material. The leaf classes are "
-            "BrooksCoreyCapillaryPressure and TableCapillaryPressure" )
+        pybind11::class_< CapillaryPressure, pybind11::smart_holder >(
+            module, "CapillaryPressure", DOC( CapillaryPressure ) )
             .def( "type_name", &CapillaryPressure::type_name,
-                "Return the name of the type of the law, written in the saved "
-                "files" )
+                DOC( CapillaryPressure, type_name ) )
             .def( "phases", &CapillaryPressure::phases,
-                "Return the list of the Phases, whose order gives the phase "
-                "index of every per-phase vector" );
+                DOC( CapillaryPressure, phases ) );
         pybind11::class_< BrooksCoreyCapillaryPressure, CapillaryPressure,
             pybind11::smart_holder >( module, "BrooksCoreyCapillaryPressure",
-            "Brooks-Corey capillary pressure law: Pc = entry_pressure * "
-            "Se^(-1/lambda)" )
-            .def( pybind11::init<>(), "Build an empty law" )
+            DOC( BrooksCoreyCapillaryPressure ) )
+            .def( pybind11::init<>(), DOC( BrooksCoreyCapillaryPressure,
+                                          BrooksCoreyCapillaryPressure__ ) )
             .def( pybind11::init< std::vector< PHASE >, std::vector< double >,
                       std::vector< double >, std::vector< double > >(),
                 pybind11::arg( "phases" ),
                 pybind11::arg( "residual_saturations" ),
                 pybind11::arg( "entry_pressures" ),
                 pybind11::arg( "pore_size_distribution_indices" ),
-                "Build a law from its phases and one residual saturation, "
-                "entry pressure (Pa) and pore size distribution index "
-                "(lambda) per phase, in the phase order. The values are not "
-                "validated (see BRepSimulator.check)" )
+                DOC( BrooksCoreyCapillaryPressure,
+                    BrooksCoreyCapillaryPressure__phases_residual_saturations_entry_pressures_pore_size_distribution_indices ) )
             .def_static( "type_name_static",
                 &BrooksCoreyCapillaryPressure::type_name_static,
-                "Return the name of the type (BrooksCoreyCapillaryPressure)" )
+                DOC( BrooksCoreyCapillaryPressure, type_name_static ) )
             .def( "residual_saturations",
                 &BrooksCoreyCapillaryPressure::residual_saturations,
-                "Return the residual saturation of each phase" )
+                DOC( BrooksCoreyCapillaryPressure, residual_saturations ) )
             .def( "entry_pressures",
                 &BrooksCoreyCapillaryPressure::entry_pressures,
-                "Return the entry pressure of each phase in Pa" )
+                DOC( BrooksCoreyCapillaryPressure, entry_pressures ) )
             .def( "pore_size_distribution_indices",
                 &BrooksCoreyCapillaryPressure::pore_size_distribution_indices,
-                "Return the pore size distribution index (lambda) of each "
-                "phase" );
+                DOC( BrooksCoreyCapillaryPressure,
+                    pore_size_distribution_indices ) );
 
         pybind11::class_< TwoPhaseCapillaryPressureTable > two_phase_pc( module,
             "TwoPhaseCapillaryPressureTable",
-            "Capillary pressure curve of two phases" );
+            DOC( TwoPhaseCapillaryPressureTable ) );
         two_phase_pc
             .def( pybind11::init<>(),
                 "Build a table of water (wetting) and oil (non wetting) with "
@@ -204,25 +193,27 @@ namespace geode
                 },
                 "Return an unambiguous description of the table" );
         def_readwrite_named( two_phase_pc, "wetting_phase",
-            &TwoPhaseCapillaryPressureTable::wetting_phase, "Wetting Phase" );
+            &TwoPhaseCapillaryPressureTable::wetting_phase,
+            DOC( TwoPhaseCapillaryPressureTable, wetting_phase ) );
         def_readwrite_named( two_phase_pc, "non_wetting_phase",
             &TwoPhaseCapillaryPressureTable::non_wetting_phase,
-            "Non wetting Phase" );
+            DOC( TwoPhaseCapillaryPressureTable, non_wetting_phase ) );
         def_readwrite_named( two_phase_pc, "pressure",
             &TwoPhaseCapillaryPressureTable::pressure,
-            "Capillary pressure in Pa versus the wetting phase saturation" );
+            DOC( TwoPhaseCapillaryPressureTable, pressure ) );
         pybind11::class_< TableCapillaryPressure, CapillaryPressure,
-            pybind11::smart_holder >( module, "TableCapillaryPressure",
-            "Capillary pressure law given by tables" )
-            .def( pybind11::init<>(), "Build an empty law" )
+            pybind11::smart_holder >(
+            module, "TableCapillaryPressure", DOC( TableCapillaryPressure ) )
+            .def( pybind11::init<>(),
+                DOC( TableCapillaryPressure, TableCapillaryPressure__ ) )
             .def( pybind11::init< std::vector< PHASE >,
                       std::vector< TwoPhaseCapillaryPressureTable > >(),
                 pybind11::arg( "phases" ), pybind11::arg( "tables" ),
-                "Build a law from its phases and its tables. The values are "
-                "not validated (see BRepSimulator.check)" )
+                DOC( TableCapillaryPressure,
+                    TableCapillaryPressure__phases_tables ) )
             .def_static( "type_name_static",
                 &TableCapillaryPressure::type_name_static,
-                "Return the name of the type (TableCapillaryPressure)" )
+                DOC( TableCapillaryPressure, type_name_static ) )
             .def(
                 "tables",
                 []( const TableCapillaryPressure& capillary_pressure ) {

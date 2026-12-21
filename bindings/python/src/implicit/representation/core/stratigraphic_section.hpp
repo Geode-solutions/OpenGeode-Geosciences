@@ -23,7 +23,9 @@
 
 #pragma once
 
+#include "../../../docstrings.hpp"
 #include "../../index_check.hpp"
+#include <geode/bindings/python/doc.hpp>
 
 #include <geode/geometry/bounding_box.hpp>
 #include <geode/geometry/point.hpp>
@@ -40,13 +42,10 @@ namespace geode
     void define_stratigraphic_section( pybind11::module& module )
     {
         pybind11::class_< StratigraphicSection, ImplicitCrossSection,
-            pybind11::smart_holder >( module, "StratigraphicSection",
-            "ImplicitCrossSection whose Surfaces also store the "
-            "stratigraphic location of their vertices: a point of the "
-            "stratigraphic space is the stratigraphic location (1 "
-            "coordinate) and the implicit value. It is modified through "
-            "StratigraphicSectionBuilder" )
-            .def( pybind11::init<>(), "Build an empty StratigraphicSection" )
+            pybind11::smart_holder >(
+            module, "StratigraphicSection", DOC( StratigraphicSection ) )
+            .def( pybind11::init<>(),
+                DOC( StratigraphicSection, StratigraphicSection ) )
             .def( pybind11::init( []( const StratigraphicSection& section ) {
                 return section.clone();
             } ),
@@ -89,7 +88,7 @@ namespace geode
                 "type, its id, its name if it has one and its numbers of "
                 "components and of geological components" )
             .def( "clone", &StratigraphicSection::clone,
-                "Return a deep copy of the section" )
+                DOC( StratigraphicSection, clone ) )
             .def(
                 "stratigraphic_coordinates_from_vertex_id",
                 []( const StratigraphicSection& section,
@@ -101,17 +100,21 @@ namespace geode
                         surface, vertex_id );
                 },
                 pybind11::arg( "surface" ), pybind11::arg( "vertex_id" ),
-                "Return the StratigraphicPoint2D of the vertex of the "
-                "Surface; raise IndexError if the vertex is not in its mesh" )
+                DOC( StratigraphicSection,
+                    stratigraphic_coordinates__surface_vertex_id ) "\n\nRaise "
+                                                                   "IndexError "
+                                                                   "if the "
+                                                                   "vertex is "
+                                                                   "not in its "
+                                                                   "mesh" )
             .def( "stratigraphic_coordinates_from_geometric_point",
                 static_cast< std::optional< StratigraphicPoint2D > (
                     StratigraphicSection::* )(
                     const Surface2D&, const Point2D& ) const >(
                     &StratigraphicSection::stratigraphic_coordinates ),
                 pybind11::arg( "surface" ), pybind11::arg( "geometric_point" ),
-                "Return the StratigraphicPoint2D of the point, computed in "
-                "the polygon of the Surface containing it, or None if there "
-                "is none" )
+                DOC( StratigraphicSection,
+                    stratigraphic_coordinates__surface_geometric_point ) )
             .def(
                 "stratigraphic_coordinates_from_geometric_point_and_triangle_"
                 "id",
@@ -127,9 +130,8 @@ namespace geode
                 },
                 pybind11::arg( "surface" ), pybind11::arg( "geometric_point" ),
                 pybind11::arg( "polygon_id" ),
-                "Return the StratigraphicPoint2D of the point, computed in "
-                "the given polygon of the Surface; raise IndexError if it is "
-                "not in its mesh" )
+                DOC( StratigraphicSection,
+                    stratigraphic_coordinates__surface_geometric_point_polygon_id ) "\n\nRaise IndexError if the polygon is not in its mesh" )
             .def( "geometric_coordinates_from_stratigraphic_point",
                 static_cast< std::optional< Point2D > (
                     StratigraphicSection::* )(
@@ -137,9 +139,8 @@ namespace geode
                     &StratigraphicSection::geometric_coordinates ),
                 pybind11::arg( "surface" ),
                 pybind11::arg( "stratigraphic_point" ),
-                "Return the geometric point of the StratigraphicPoint2D, "
-                "computed in the polygon of the Surface containing it in the "
-                "stratigraphic space, or None if there is none" )
+                DOC( StratigraphicSection,
+                    geometric_coordinates__surface_stratigraphic_point ) )
             .def(
                 "geometric_coordinates_from_stratigraphic_point_and_triangle_"
                 "id",
@@ -157,44 +158,30 @@ namespace geode
                 pybind11::arg( "surface" ),
                 pybind11::arg( "stratigraphic_point" ),
                 pybind11::arg( "polygon_id" ),
-                "Return the geometric point of the StratigraphicPoint2D, "
-                "computed in the given polygon of the Surface; raise "
-                "IndexError if it is not in its mesh" )
+                DOC( StratigraphicSection,
+                    geometric_coordinates__surface_stratigraphic_point_polygon_id ) "\n\nRaise IndexError if the polygon is not in its mesh" )
             .def( "stratigraphic_containing_polygon",
                 &StratigraphicSection::stratigraphic_containing_polygon,
                 pybind11::arg( "surface" ),
                 pybind11::arg( "stratigraphic_point" ),
-                "Return the index of a polygon of the Surface containing the "
-                "StratigraphicPoint2D in the stratigraphic space, or None if "
-                "there is none" )
+                DOC( StratigraphicSection, stratigraphic_containing_polygon ) )
             .def( "stratigraphic_line",
                 &StratigraphicSection::stratigraphic_line,
                 pybind11::arg( "surface" ), pybind11::arg( "line" ),
-                "Return the list of the EdgedCurve2D of the Line in the "
-                "stratigraphic space of the Surface, whose edges store the "
-                "associated polygon edge: one curve for a boundary of the "
-                "Surface, two "
-                "(one per side) for an internal Line. Raise an error if the "
-                "Line is neither a boundary nor an internal of the Surface" )
+                DOC( StratigraphicSection, stratigraphic_line ) )
             .def( "stratigraphic_bounding_box",
                 &StratigraphicSection::stratigraphic_bounding_box,
-                "Return the BoundingBox2D of the vertices of the Surfaces in "
-                "the stratigraphic space" )
+                DOC( StratigraphicSection, stratigraphic_bounding_box ) )
             .def( "native_extension", &StratigraphicSection::native_extension,
-                "Return the extension of the native file format of the "
-                "section (og_stgs); OpenGeode-Geosciences registers no "
-                "reader nor writer for it" )
+                DOC( StratigraphicSection, native_extension ) )
             .def( "stratigraphic_section_component",
                 &StratigraphicSection::component, pybind11::arg( "id" ),
                 pybind11::return_value_policy::reference_internal,
-                "Return the component (mesh component, collection, fault, "
-                "horizon, fault block or stratigraphic unit) with the given "
-                "uuid; raise an error if the section has none" )
+                DOC( StratigraphicSection, component ) )
             .def( "stratigraphic_location_attribute_id",
                 &StratigraphicSection::stratigraphic_location_attribute_id,
                 pybind11::return_value_policy::reference_internal,
-                "Return the uuid of the stratigraphic location attribute "
-                "stored in the vertex attribute manager of the meshes of the "
-                "Surfaces" );
+                DOC( StratigraphicSection,
+                    stratigraphic_location_attribute_id ) );
     }
 } // namespace geode

@@ -23,6 +23,9 @@
 
 #pragma once
 
+#include "../../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <geode/geosciences/implicit/representation/builder/horizons_stack_builder.hpp>
 
 #include <geode/geosciences/implicit/representation/core/horizons_stack.hpp>
@@ -35,16 +38,18 @@
         "InsertedHorizonInfo" + std::to_string( dimension ) + "D";             \
     pybind11::class_< Info##dimension > info_class##dimension( module,         \
         info_name##dimension.c_str(),                                          \
-        "Uuids of what add_horizon_in_stratigraphic_unit created: the new "    \
-        "Horizon and the StratigraphicUnits above and under it" );             \
+        DOC( HorizonsStackBuilder, InsertedHorizonInfo ) );                    \
     def_readwrite_named( info_class##dimension, "new_horizon_id",              \
-        &Info##dimension::new_horizon_id, "Uuid of the new Horizon" );         \
+        &Info##dimension::new_horizon_id,                                      \
+        DOC( HorizonsStackBuilder, InsertedHorizonInfo, new_horizon_id ) );    \
     def_readwrite_named( info_class##dimension, "strati_unit_above_id",        \
         &Info##dimension::strati_unit_above_id,                                \
-        "Uuid of the new StratigraphicUnit above the new Horizon" );           \
+        DOC( HorizonsStackBuilder, InsertedHorizonInfo,                        \
+            strati_unit_above_id ) );                                          \
     def_readwrite_named( info_class##dimension, "strati_unit_under_id",        \
         &Info##dimension::strati_unit_under_id,                                \
-        "Uuid of the new StratigraphicUnit under the new Horizon" );           \
+        DOC( HorizonsStackBuilder, InsertedHorizonInfo,                        \
+            strati_unit_under_id ) );                                          \
     info_class##dimension.def(                                                 \
         "__repr__",                                                            \
         []( const Info##dimension& info ) {                                    \
@@ -61,121 +66,102 @@
         "HorizonsStackBuilder" + std::to_string( dimension ) + "D";            \
     pybind11::class_< Builder##dimension, StratigraphicRelationshipsBuilder,   \
         HorizonsBuilder##dimension##D,                                         \
-        StratigraphicUnitsBuilder##dimension##D, IdentifierBuilder >( module,  \
-        name##dimension.c_str(),                                               \
-        "Builder of a HorizonsStack: the only way to modify it. It also "      \
-        "inherits the methods of StratigraphicRelationshipsBuilder, "          \
-        "HorizonsBuilder, StratigraphicUnitsBuilder and IdentifierBuilder" )   \
+        StratigraphicUnitsBuilder##dimension##D, IdentifierBuilder >(          \
+        module, name##dimension.c_str(), DOC( HorizonsStackBuilder ) )         \
         .def( pybind11::init< Stack##dimension& >(),                           \
             pybind11::arg( "horizons_stack" ), pybind11::keep_alive< 1, 2 >(), \
-            "Build a builder of the stack, which is kept alive by the "        \
-            "builder" )                                                        \
+            DOC( HorizonsStackBuilder,                                         \
+                HorizonsStackBuilder ) ", which is kept alive by the "         \
+                                       "builder" )                             \
         .def( "copy",                                                          \
             static_cast< ModelCopyMapping ( Builder##dimension::* )(           \
                 const Stack##dimension& ) >( &Builder##dimension::copy ),      \
             pybind11::arg( "horizons_stack" ),                                 \
             pybind11::call_guard< pybind11::gil_scoped_release >(),            \
-            "Copy the name, components, relations and top and bottom "         \
-            "horizons of horizons_stack into the empty stack and return the "  \
-            "ModelCopyMapping from its uuids to the new ones. Raise an "       \
-            "error if the stack is not empty" )                                \
+            DOC( HorizonsStackBuilder, copy__horizons_stack ) )                \
         .def( "copy",                                                          \
             static_cast< void ( Builder##dimension::* )( ModelCopyMapping&,    \
                 const Stack##dimension& ) >( &Builder##dimension::copy ),      \
             pybind11::arg( "mapping" ), pybind11::arg( "horizons_stack" ),     \
             pybind11::call_guard< pybind11::gil_scoped_release >(),            \
-            "Same as copy(horizons_stack), but the components keep the "       \
-            "uuids given by the mapping: the components without mapping get "  \
-            "a new uuid and are added to the mapping. Raise an error if the "  \
-            "stack is not empty" )                                             \
+            DOC( HorizonsStackBuilder, copy__mapping_horizons_stack ) )        \
         .def( "copy_components",                                               \
             static_cast< ModelCopyMapping ( Builder##dimension::* )(           \
                 const Stack##dimension& ) >(                                   \
                 &Builder##dimension::copy_components ),                        \
             pybind11::arg( "horizons_stack" ),                                 \
             pybind11::call_guard< pybind11::gil_scoped_release >(),            \
-            "Copy the components, without their relations, of "                \
-            "horizons_stack and return the ModelCopyMapping from its uuids "   \
-            "to the new ones" )                                                \
+            DOC( HorizonsStackBuilder, copy_components__horizons_stack ) )     \
         .def( "copy_components",                                               \
             static_cast< void ( Builder##dimension::* )(                       \
                 ModelCopyMapping&, const Stack##dimension& ) >(                \
                 &Builder##dimension::copy_components ),                        \
             pybind11::arg( "mapping" ), pybind11::arg( "horizons_stack" ),     \
             pybind11::call_guard< pybind11::gil_scoped_release >(),            \
-            "Same as copy_components(horizons_stack), but the components "     \
-            "keep the uuids given by the mapping: the components without "     \
-            "mapping get a new uuid and are added to the mapping" )            \
+            DOC( HorizonsStackBuilder,                                         \
+                copy_components__mapping_horizons_stack ) )                    \
         .def( "add_horizon",                                                   \
             static_cast< const uuid& (Builder##dimension::*) () >(             \
                 &Builder##dimension::add_horizon ),                            \
-            "Create a conformal Horizon, add it to the stack and return its "  \
-            "uuid" )                                                           \
+            DOC( HorizonsStackBuilder, add_horizon__ ) )                       \
         .def( "add_horizon",                                                   \
             static_cast< void ( Builder##dimension::* )( uuid ) >(             \
                 &Builder##dimension::add_horizon ),                            \
             pybind11::arg( "horizon_id" ),                                     \
-            "Create a conformal Horizon with the given uuid and add it to "    \
-            "the stack" )                                                      \
+            DOC( HorizonsStackBuilder, add_horizon__horizon_id ) )             \
         .def( "add_stratigraphic_unit",                                        \
             static_cast< const uuid& (Builder##dimension::*) () >(             \
                 &Builder##dimension::add_stratigraphic_unit ),                 \
-            "Create a StratigraphicUnit, add it to the stack and return its "  \
-            "uuid" )                                                           \
+            DOC( HorizonsStackBuilder, add_stratigraphic_unit__ ) )            \
         .def( "add_stratigraphic_unit",                                        \
             static_cast< void ( Builder##dimension::* )( uuid ) >(             \
                 &Builder##dimension::add_stratigraphic_unit ),                 \
             pybind11::arg( "stratigraphic_unit_id" ),                          \
-            "Create a StratigraphicUnit with the given uuid and add it to "    \
-            "the stack" )                                                      \
+            DOC( HorizonsStackBuilder,                                         \
+                add_stratigraphic_unit__stratigraphic_unit_id ) )              \
         .def( "set_horizon_above", &Builder##dimension::set_horizon_above,     \
             pybind11::arg( "horizon_above" ),                                  \
             pybind11::arg( "strati_unit_under" ),                              \
-            "Set the Horizon directly above the StratigraphicUnit. Each "      \
-            "component has at most one component directly above and one "      \
-            "under: a relation conflicting with an existing one is ignored "   \
-            "with a warning. Raise an error if the Horizon or the unit is "    \
-            "not in the stack" )                                               \
+            DOC( HorizonsStackBuilder, set_horizon_above ) )                   \
         .def( "set_horizon_under", &Builder##dimension::set_horizon_under,     \
             pybind11::arg( "horizon_under" ),                                  \
             pybind11::arg( "strati_unit_above" ),                              \
-            "Set the Horizon directly under the StratigraphicUnit. Each "      \
-            "component has at most one component directly above and one "      \
-            "under: a relation conflicting with an existing one is ignored "   \
-            "with a warning. Raise an error if the Horizon or the unit is "    \
-            "not in the stack" )                                               \
+            DOC( HorizonsStackBuilder, set_horizon_under ) )                   \
         .def( "remove_horizon", &Builder##dimension::remove_horizon,           \
             pybind11::arg( "horizon" ),                                        \
-            "Remove the Horizon and its relations; the top and bottom "        \
-            "horizons are recomputed if they were. The object passed, and "    \
-            "every other Python object of this Horizon (from horizon(), "      \
-            "horizons()...), refer to freed memory afterwards and must not "   \
-            "be used: keep its uuid instead (has_horizon)" )                   \
+            DOC( HorizonsStackBuilder,                                         \
+                remove_horizon ) ". The object passed, and every other "       \
+                                 "Python object of this Horizon (from "        \
+                                 "horizon(), horizons()...), refer to freed "  \
+                                 "memory afterwards and must not be used: "    \
+                                 "keep its uuid instead (has_horizon)" )       \
         .def( "remove_stratigraphic_unit",                                     \
             &Builder##dimension::remove_stratigraphic_unit,                    \
             pybind11::arg( "stratigraphic_unit" ),                             \
-            "Remove the StratigraphicUnit and its relations; the top and "     \
-            "bottom horizons are recomputed if they were. The object passed, " \
-            "and every other Python object of this StratigraphicUnit (from "   \
-            "stratigraphic_unit(), stratigraphic_units()...), refer to freed " \
-            "memory afterwards and must not be used: keep its uuid instead "   \
-            "(has_stratigraphic_unit)" )                                       \
+            DOC( HorizonsStackBuilder,                                         \
+                remove_stratigraphic_unit ) ". The object passed, and every "  \
+                                            "other Python object of this "     \
+                                            "StratigraphicUnit (from "         \
+                                            "stratigraphic_unit(), "           \
+                                            "stratigraphic_units()...), "      \
+                                            "refer to freed memory "           \
+                                            "afterwards and must not be "      \
+                                            "used: keep its uuid instead "     \
+                                            "(has_stratigraphic_unit)" )       \
         .def( "add_horizon_in_stratigraphic_unit",                             \
             &Builder##dimension::add_horizon_in_stratigraphic_unit,            \
             pybind11::arg( "strati_unit" ),                                    \
-            "Split the StratigraphicUnit with a new Horizon: the unit is "     \
-            "replaced by two new units, one above and one under the new "      \
-            "Horizon, which take its relations with the Horizons above and "   \
-            "under it. Return the uuids of the new Horizon and units. Raise "  \
-            "an error if the unit is not in the stack. The unit passed is "    \
-            "removed: it, and every other Python object of this "              \
-            "StratigraphicUnit, refer to freed memory afterwards and must "    \
-            "not be used" )                                                    \
+            DOC( HorizonsStackBuilder,                                         \
+                add_horizon_in_stratigraphic_unit ) "\n\nThe unit passed, "    \
+                                                    "and every other Python "  \
+                                                    "object of this "          \
+                                                    "StratigraphicUnit, "      \
+                                                    "refer to freed memory "   \
+                                                    "afterwards and must not " \
+                                                    "be used" )                \
         .def( "compute_top_and_bottom_horizons",                               \
             &Builder##dimension::compute_top_and_bottom_horizons,              \
-            "Compute the top and bottom Horizons from the relations, which "   \
-            "are needed to iterate on the stack (they are reset, with a "      \
-            "warning, if the stack has no Horizon)" )
+            DOC( HorizonsStackBuilder, compute_top_and_bottom_horizons ) )
 
 namespace geode
 {

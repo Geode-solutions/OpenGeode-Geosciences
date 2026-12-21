@@ -40,6 +40,10 @@ namespace geode::detail
 
 namespace geode
 {
+    /*!
+     * Builder of the FaultBlock components of a model, inherited by the model
+     * builders
+     */
     template < index_t dimension >
     class FaultBlocksBuilder
     {
@@ -48,9 +52,16 @@ namespace geode
 
         void load_fault_blocks( const detail::InputFiles& files );
 
+        /*!
+         * Set the name of the FaultBlock
+         */
         void set_fault_block_name(
             const FaultBlock< dimension >& fault_block, std::string_view name );
 
+        /*!
+         * Activate or deactivate the FaultBlock; inactive FaultBlocks are not
+         * returned by active_fault_blocks
+         */
         void set_fault_block_active(
             const FaultBlock< dimension >& fault_block, bool active );
 

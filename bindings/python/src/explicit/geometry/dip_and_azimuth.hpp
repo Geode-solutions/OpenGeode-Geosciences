@@ -23,6 +23,9 @@
 
 #pragma once
 
+#include "../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <geode/geometry/angle.hpp>
 #include <geode/geometry/vector.hpp>
 
@@ -33,29 +36,11 @@ namespace geode
     void define_dip_and_azimuth( pybind11::module& module )
     {
         module.def( "dip_vector", &dip_vector, pybind11::arg( "dip" ),
-            pybind11::arg( "dip_azimuth" ),
-            "Return the unit Vector3D along the line of steepest descent of a "
-            "plane of the given dip (Angle between the plane and the "
-            "horizontal, from 0 to 90 degrees) and dip azimuth (Angle of the "
-            "direction toward which the plane goes down, clockwise from the "
-            "north +Y): (sin(dip_azimuth) cos(dip), cos(dip_azimuth) cos(dip), "
-            "-sin(dip)). Moving a point of the plane by depth / sin(dip) along "
-            "it lowers the point by depth and keeps it in the plane. Angles "
-            "are not range checked" );
+            pybind11::arg( "dip_azimuth" ), DOC( dip_vector ) );
         module.def( "strike_vector", &strike_vector,
-            pybind11::arg( "dip_azimuth" ),
-            "Return the horizontal unit Vector3D along the strike of a plane "
-            "of the given dip azimuth (Angle clockwise from the north +Y), "
-            "following the right-hand rule: 90 degrees counterclockwise from "
-            "the dip azimuth, so that the plane dips to its right: "
-            "(-cos(dip_azimuth), sin(dip_azimuth), 0)" );
+            pybind11::arg( "dip_azimuth" ), DOC( strike_vector ) );
         module.def( "upward_plane_normal", &upward_plane_normal,
             pybind11::arg( "dip" ), pybind11::arg( "dip_azimuth" ),
-            "Return the unit normal Vector3D of a plane of the given dip and "
-            "dip azimuth (Angles, as in dip_vector), pointing upward and "
-            "toward the dip azimuth (the hanging wall side of a fault): "
-            "(sin(dip_azimuth) sin(dip), cos(dip_azimuth) sin(dip), "
-            "cos(dip)), the cross product of the dip vector and the strike "
-            "vector" );
+            DOC( upward_plane_normal ) );
     }
 } // namespace geode
