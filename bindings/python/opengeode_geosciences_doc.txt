@@ -25,8 +25,9 @@ Modules
   (with a stratigraphic location too).
 - simulation: PhysicalProblem, the simulator independent description of a flow,
   solid mechanics or poromechanics simulation on a model, the catalogue of the
-  simulations, and the interface of the simulators (BRepSimulator,
-  StructuralModelSimulator).
+  simulations, the interface of the simulators (BRepSimulator,
+  StructuralModelSimulator) and the openCSMP simulators checking problems
+  (BRepCsmpSimulator, StructuralModelCsmpSimulator).
 
 Building a model
 ================
@@ -130,11 +131,26 @@ supported_simulations() gives the names of the simulations a simulator runs,
 parameters(simulation) the ParameterDescriptions to fill for one of them, and
 check(model, problem) a SimulationReport with every reason why it cannot run
 the problem on the model (errors) and what it would ignore or change
-(warnings). They cannot be constructed: the simulators come with the simulator
-libraries.
+(warnings). They cannot be constructed: construct a simulator deriving from
+them.
 
     >>> issubclass(geosciences.BRepSimulator, geosciences.StructuralModelSimulator)
     False
+
+BRepCsmpSimulator and StructuralModelCsmpSimulator are the openCSMP
+simulators: they give the simulations openCSMP supports, their parameters (with
+the "csmp" solver options, group simulator_parameters) and check problems, but
+do not run openCSMP. check also refuses a problem whose simulation is not one
+of supported_simulations(). A CSMP simulator is a BRepSimulator, and its
+reports name it:
+
+    >>> csmp = geosciences.BRepCsmpSimulator()
+    >>> isinstance(csmp, geosciences.BRepSimulator)
+    True
+    >>> csmp.supported_simulations()
+    ['single_phase_flow', 'solid_mechanics', 'poromechanics']
+    >>> csmp.check(opengeode.BRep(), problem).simulator()
+    'CSMP'
 
 The opengeode_geosciencesio package provides the GEOS and OGS simulators
 (BRepGeosSimulator, StructuralModelGeosSimulator, BRepOgsSimulator and

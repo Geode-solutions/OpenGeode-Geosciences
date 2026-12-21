@@ -19,8 +19,9 @@
 # SOFTWARE.
 
 """The simulator interface: BRepSimulator and StructuralModelSimulator are
-abstract bases, bound for the simulator classes of the simulator libraries
-(none with OpenGeode-Geosciences alone)."""
+abstract bases, bound for the openCSMP simulators of this module (see
+test-py-csmp-simulator.py) and for the simulator classes of the simulator
+libraries."""
 
 import inspect
 
@@ -88,7 +89,8 @@ def test_no_constructor():
         )
         check("abstract" in message, f"{name}() message says it is abstract: {message}")
         check(
-            "opengeode_geosciencesio" in message,
+            "opengeode_geosciencesio" in message
+            and name.replace("Simulator", "CsmpSimulator") in message,
             f"{name}() message points to the simulator classes: {message}",
         )
         check(

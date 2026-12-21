@@ -48,11 +48,12 @@ namespace geode
         {
             const auto name =
                 cls.attr( "__name__" ).template cast< std::string >();
+            const auto model = name.substr(
+                0, name.size() - std::string{ "Simulator" }.size() );
             const auto message = absl::StrCat( name,
                 " cannot be constructed directly: it is abstract, construct a "
-                "simulator deriving from it (e.g. the ",
-                name.substr(
-                    0, name.size() - std::string{ "Simulator" }.size() ),
+                "simulator deriving from it (e.g. ",
+                model, "CsmpSimulator, or the ", model,
                 "GeosSimulator of opengeode_geosciencesio)" );
             const pybind11::cpp_function init(
                 [message]( pybind11::detail::value_and_holder& ) {
@@ -73,10 +74,12 @@ namespace geode
                               "PhysicalProblems on a ",
                     model,
                     ": the simulations it supports, their parameters and the "
-                    "check that it can run a problem on a model. The "
-                    "simulator libraries derive their simulators from it "
-                    "(opengeode_geosciencesio: ",
-                    name, " is the base of the GEOS and OGS simulators)" )
+                    "check that it can run a problem on a model. It is the "
+                    "base of the openCSMP simulator of this module (",
+                    model,
+                    "CsmpSimulator) and of the simulators of the simulator "
+                    "libraries (opengeode_geosciencesio: the GEOS and OGS "
+                    "simulators)" )
                     .c_str() );
             simulator
                 .def(
