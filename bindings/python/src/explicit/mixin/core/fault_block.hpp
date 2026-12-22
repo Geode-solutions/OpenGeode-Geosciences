@@ -23,14 +23,17 @@
 
 #pragma once
 
+#include "../../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <geode/geosciences/explicit/mixin/core/fault_block.hpp>
 
 #define PYTHON_FAULT_BLOCK( dimension )                                        \
     const auto name##dimension =                                               \
         "FaultBlock" + std::to_string( dimension ) + "D";                      \
     pybind11::class_< FaultBlock##dimension##D, Component##dimension##D,       \
-        pybind11::smart_holder >( module, name##dimension.c_str(),             \
-        "Geological component describing a Fault Block" )                      \
+        pybind11::smart_holder >(                                              \
+        module, name##dimension.c_str(), DOC( FaultBlock ) )                   \
         .def( "component_id", &FaultBlock##dimension##D::component_id,         \
             "Return the ComponentID of the FaultBlock (its type and its "      \
             "uuid)" )

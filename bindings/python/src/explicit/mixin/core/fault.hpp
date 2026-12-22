@@ -23,6 +23,9 @@
 
 #pragma once
 
+#include "../../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <pybind11/native_enum.h>
 
 #include <geode/geosciences/explicit/mixin/core/fault.hpp>
@@ -37,7 +40,7 @@
                                                                                \
     pybind11::native_enum< Fault##dimension##D::FAULT_TYPE >(                  \
         fault##dimension##D, "FaultType", "enum.Enum",                         \
-        "Kind of a Fault; no_type is the default, when none is defined" )      \
+        DOC( Fault, FAULT_TYPE ) )                                             \
         .value( "no_type", Fault##dimension##D::FAULT_TYPE::no_type )          \
         .value( "normal", Fault##dimension##D::FAULT_TYPE::normal )            \
         .value( "reverse", Fault##dimension##D::FAULT_TYPE::reverse )          \
@@ -48,10 +51,8 @@
                                                                                \
     fault##dimension##D                                                        \
         .def( "has_type", &Fault##dimension##D::has_type,                      \
-            "Return True if the type of the Fault is defined (not no_type)" )  \
-        .def( "type", &Fault##dimension##D::type,                              \
-            "Return the FaultType of the Fault, no_type if it is not "         \
-            "defined" )                                                        \
+            DOC( Fault, has_type ) )                                           \
+        .def( "type", &Fault##dimension##D::type, DOC( Fault, type ) )         \
         .def( "component_id", &Fault##dimension##D::component_id,              \
             "Return the ComponentID of the Fault (its type and its uuid)" )
 

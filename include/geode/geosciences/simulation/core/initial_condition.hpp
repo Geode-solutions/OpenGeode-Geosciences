@@ -41,18 +41,27 @@ namespace bitsery
 namespace geode
 {
     /*!
-     * Initial state of model regions. Leaf classes must never be renamed:
-     * their type name is written in saved files.
+     * Initial state of model regions. The leaf class is UniformInitialCondition
+     *
+     * Leaf classes must never be renamed: their type name is written in saved
+     * files.
      */
     class opengeode_geosciences_simulation_api InitialCondition
     {
     public:
         virtual ~InitialCondition();
 
+        /*!
+         * Return the name of the type of the initial condition, written in the
+         * saved files
+         */
         [[nodiscard]] virtual std::string_view type_name() const = 0;
 
-        /// Model components or collections. Empty means every region without
-        /// another initial condition.
+        /*!
+         * Return the uuids of the model components or collections of the
+         * initial condition; empty means every region without another initial
+         * condition
+         */
         [[nodiscard]] absl::Span< const uuid > regions() const
         {
             return regions_;
@@ -74,21 +83,31 @@ namespace geode
         std::vector< uuid > regions_;
     };
 
+    /*!
+     * Initial pressure, temperature and composition, uniform on its regions
+     */
     class opengeode_geosciences_simulation_api UniformInitialCondition final
         : public InitialCondition
     {
     public:
+        /*!
+         * Build an empty initial condition
+         */
         UniformInitialCondition();
         /*!
-         * Empty regions means every region without another initial condition.
-         * pressure in Pa, temperature in K, composition as global fractions
-         * in the fluid component order.
+         * Build an initial condition on the regions (empty means every region
+         * without another initial condition), from its pressure in Pa, its
+         * optional temperature in K and its composition as global fractions in
+         * the order of the components of the fluid
          */
         UniformInitialCondition( std::vector< uuid > regions,
             double pressure,
             std::optional< double > temperature = std::nullopt,
             std::vector< double > composition = {} );
 
+        /*!
+         * Return the name of the type (UniformInitialCondition)
+         */
         [[nodiscard]] static std::string_view type_name_static()
         {
             return "UniformInitialCondition";
@@ -96,19 +115,26 @@ namespace geode
 
         [[nodiscard]] std::string_view type_name() const final;
 
-        /// Pa
+        /*!
+         * Return the pressure in Pa
+         */
         [[nodiscard]] double pressure() const
         {
             return pressure_;
         }
 
-        /// K
+        /*!
+         * Return the temperature in K, or std::nullopt if there is none
+         */
         [[nodiscard]] const std::optional< double >& temperature() const
         {
             return temperature_;
         }
 
-        /// Global fractions, in the fluid component order
+        /*!
+         * Return the global fractions of the components, in the order of the
+         * components of the fluid
+         */
         [[nodiscard]] absl::Span< const double > composition() const
         {
             return composition_;

@@ -23,6 +23,9 @@
 
 #pragma once
 
+#include "../../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <geode/geometry/bounding_box.hpp>
 
 #include <geode/geosciences/explicit/representation/core/structural_model.hpp>
@@ -33,13 +36,8 @@ namespace geode
     {
         pybind11::class_< StructuralModel, BRep, Faults3D, Horizons3D,
             FaultBlocks3D, StratigraphicUnits3D, pybind11::smart_holder >(
-            module, "StructuralModel",
-            "BRep composed of Faults and Horizons (as Surfaces) and "
-            "FaultBlocks and StratigraphicUnits (as Blocks). It is modified "
-            "through StructuralModelBuilder; besides its own methods it "
-            "inherits those of BRep, Faults3D, Horizons3D, FaultBlocks3D and "
-            "StratigraphicUnits3D" )
-            .def( pybind11::init<>(), "Build an empty StructuralModel" )
+            module, "StructuralModel", DOC( StructuralModel ) )
+            .def( pybind11::init<>(), DOC( StructuralModel, StructuralModel ) )
             .def( pybind11::init( []( const StructuralModel& model ) {
                 return model.clone();
             } ),
@@ -75,8 +73,7 @@ namespace geode
                 "its id, its name if it has one and its numbers of components "
                 "and of geological components" )
             .def( "clone", &StructuralModel::clone,
-                "Return a deep copy of the model, with its geological "
-                "components" )
+                DOC( StructuralModel, clone ) )
             .def(
                 "horizon_items",
                 []( const StructuralModel& structural_model,
@@ -139,13 +136,10 @@ namespace geode
                 pybind11::return_value_policy::reference_internal,
                 "Return the Blocks of the StratigraphicUnit" )
             .def( "native_extension", &StructuralModel::native_extension,
-                "Return the extension of the native file format of the "
-                "model (og_strm)" )
+                DOC( StructuralModel, native_extension ) )
             .def( "structural_model_component", &StructuralModel::component,
                 pybind11::arg( "id" ),
                 pybind11::return_value_policy::reference_internal,
-                "Return the component (mesh component, collection, fault, "
-                "horizon, fault block or stratigraphic unit) with the given "
-                "uuid; raise an error if the model has none" );
+                DOC( StructuralModel, component ) );
     }
 } // namespace geode

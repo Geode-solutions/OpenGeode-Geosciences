@@ -38,9 +38,21 @@ namespace geode
     /// Simulated time interval, in seconds
     struct opengeode_geosciences_simulation_api Schedule
     {
+        /*!
+         * Start time in seconds
+         */
         double start_time{ 0 };
+        /*!
+         * End time in seconds
+         */
         double end_time{ 0 };
+        /*!
+         * Initial time step in seconds
+         */
         double initial_time_step{ 0 };
+        /*!
+         * Maximum time step in seconds, or std::nullopt
+         */
         std::optional< double > max_time_step;
 
     private:
@@ -49,15 +61,30 @@ namespace geode
         void serialize( Archive& archive );
     };
 
-    /// When results are written, in seconds
+    /*!
+     * When the results are written, in seconds
+     */
     struct opengeode_geosciences_simulation_api OutputSettings
     {
+        /*!
+         * Output frequency in seconds, or std::nullopt
+         */
         std::optional< double > frequency;
+        /*!
+         * Output times in seconds
+         */
         std::vector< double > times;
+        /*!
+         * true to write binary files
+         */
         bool binary{ true };
-        /// Writes a restart file at the end of the run
+        /*!
+         * true to write a restart file at the end of the run
+         */
         bool restart{ false };
-        /// Writes a restart file periodically, in seconds
+        /*!
+         * Frequency in seconds of the periodic restart files, or std::nullopt
+         */
         std::optional< double > restart_frequency;
 
     private:

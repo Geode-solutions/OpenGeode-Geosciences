@@ -32,9 +32,9 @@
 namespace geode
 {
     /*!
-     * A Stratigraphic Point represents a point in a stratigraphic space, with
-     * an implicit field value and a point of dimension-1 giving its position in
-     * the stratigraphic space.
+     * Point of the stratigraphic space: an implicit value and the position of
+     * the point in the stratigraphic space, a point of dimension - 1 (the
+     * stratigraphic location)
      */
     template < index_t dimension >
     class StratigraphicPoint
@@ -42,17 +42,27 @@ namespace geode
         static constexpr auto location_dim = dimension - 1;
 
     public:
+        /*!
+         * Build a point with a null location and a null implicit value
+         */
         StratigraphicPoint()
             : stratigraphic_location_{ Point< location_dim >() },
               implicit_value_{ 0 }
         {
         }
+        /*!
+         * Build a point from its stratigraphic location and its implicit value
+         */
         StratigraphicPoint( Point< location_dim > stratigraphic_location,
             double implicit_value )
             : stratigraphic_location_{ std::move( stratigraphic_location ) },
               implicit_value_{ implicit_value }
         {
         }
+        /*!
+         * Build a point from its coordinates: the stratigraphic location then
+         * the implicit value as the last one
+         */
         explicit StratigraphicPoint(
             const std::array< double, dimension >& values )
             : implicit_value_{ values[dimension - 1] }
@@ -62,6 +72,10 @@ namespace geode
                 stratigraphic_location_.set_value( d, values[d] );
             }
         }
+        /*!
+         * Build a point from the stratigraphic coordinates: the stratigraphic
+         * location then the implicit value as the last coordinate
+         */
         StratigraphicPoint(
             const Point< dimension >& stratigraphic_coordinates )
             : implicit_value_{ stratigraphic_coordinates.value(
@@ -74,17 +88,28 @@ namespace geode
             }
         }
 
+        /*!
+         * Return the stratigraphic location of the point (a point of dimension
+         * - 1)
+         */
         [[nodiscard]] const Point< location_dim >&
             stratigraphic_location() const
         {
             return stratigraphic_location_;
         }
 
+        /*!
+         * Return the implicit value of the point
+         */
         [[nodiscard]] double implicit_value() const
         {
             return implicit_value_;
         }
 
+        /*!
+         * Return the stratigraphic coordinates of the point: the stratigraphic
+         * location then the implicit value as the last coordinate
+         */
         [[nodiscard]] Point< dimension > stratigraphic_coordinates() const
         {
             Point< dimension > result;
@@ -96,12 +121,18 @@ namespace geode
             return result;
         }
 
+        /*!
+         * Set the stratigraphic location of the point
+         */
         void set_stratigraphic_location(
             Point< location_dim > stratigraphic_location )
         {
             stratigraphic_location_ = std::move( stratigraphic_location );
         }
 
+        /*!
+         * Set the implicit value of the point
+         */
         void set_implicit_value( double implicit_value )
         {
             implicit_value_ = implicit_value;

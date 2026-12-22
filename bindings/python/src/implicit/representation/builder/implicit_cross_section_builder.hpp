@@ -23,7 +23,9 @@
 
 #pragma once
 
+#include "../../../docstrings.hpp"
 #include "../../index_check.hpp"
+#include <geode/bindings/python/doc.hpp>
 
 #include <geode/bindings/python/model/model_vertex_check.hpp>
 
@@ -37,30 +39,22 @@ namespace geode
     {
         pybind11::class_< ImplicitCrossSectionBuilder, CrossSectionBuilder >(
             module, "ImplicitCrossSectionBuilder",
-            "Builder of an ImplicitCrossSection: the only way to modify it. It "
-            "also inherits "
-            "the methods of CrossSectionBuilder" )
+            DOC( ImplicitCrossSectionBuilder ) )
             .def( pybind11::init< ImplicitCrossSection& >(),
                 pybind11::arg( "implicit_section" ),
                 pybind11::keep_alive< 1, 2 >(), remember_model(),
-                "Build a builder of the cross section, which is kept alive by "
-                "the builder" )
+                DOC( ImplicitCrossSectionBuilder,
+                    ImplicitCrossSectionBuilder ) ", which is kept alive by "
+                                                  "the builder" )
             .def( "copy", &ImplicitCrossSectionBuilder::copy,
                 pybind11::arg( "implicit_section" ),
                 pybind11::call_guard< pybind11::gil_scoped_release >(),
-                "Copy the name, components, relationships, unique vertices, "
-                "geometry and geological components of implicit_section, its "
-                "implicit "
-                "information and values into the empty cross section, and "
-                "return the ModelCopyMapping from its uuids to the new ones. "
-                "Raise an error if the cross section is not empty" )
+                DOC( ImplicitCrossSectionBuilder, copy ) )
             .def( "instantiate_implicit_attribute_on_surfaces",
                 &ImplicitCrossSectionBuilder::
                     instantiate_implicit_attribute_on_surfaces,
-                "Create the implicit attribute, if it does not exist, on the "
-                "vertices of the meshes of the triangulated Surfaces; the "
-                "other Surfaces are "
-                "ignored" )
+                DOC( ImplicitCrossSectionBuilder,
+                    instantiate_implicit_attribute_on_surfaces ) )
             .def(
                 "set_implicit_value",
                 []( ImplicitCrossSectionBuilder& builder,
@@ -72,8 +66,9 @@ namespace geode
                 },
                 pybind11::arg( "surface" ), pybind11::arg( "vertex_id" ),
                 pybind11::arg( "value" ),
-                "Set the implicit value of the vertex of the Surface; "
-                "raise IndexError if the vertex is not in its mesh" )
+                DOC( ImplicitCrossSectionBuilder,
+                    set_implicit_value ) "\n\nRaise IndexError if the vertex "
+                                         "is not in its mesh" )
             .def(
                 "set_horizons_stack",
                 []( ImplicitCrossSectionBuilder& builder,
@@ -91,31 +86,28 @@ namespace geode
             .def( "set_horizon_implicit_value",
                 &ImplicitCrossSectionBuilder::set_horizon_implicit_value,
                 pybind11::arg( "horizon" ), pybind11::arg( "isovalue" ),
-                "Set the implicit value (isovalue) of the Horizon; raise an "
-                "error if the Horizon is not in the HorizonsStack" )
+                DOC( ImplicitCrossSectionBuilder, set_horizon_implicit_value ) )
             .def( "horizons_stack_builder",
                 &ImplicitCrossSectionBuilder::horizons_stack_builder,
                 pybind11::keep_alive< 0, 1 >(),
-                "Return the builder of the HorizonsStack of the cross section, "
-                "which keeps this builder alive" )
+                DOC( ImplicitCrossSectionBuilder,
+                    horizons_stack_builder ) ", which keeps this builder "
+                                             "alive" )
             .def( "reinitialize_implicit_query_trees",
                 &ImplicitCrossSectionBuilder::reinitialize_implicit_query_trees,
-                "Rebuild the query trees on the implicit values" )
+                DOC( ImplicitCrossSectionBuilder,
+                    reinitialize_implicit_query_trees ) )
             .def( "import_old_implicit_attribute_values_from_attribute_name",
                 &ImplicitCrossSectionBuilder::
                     import_old_implicit_attribute_values_from_attribute_name,
                 pybind11::arg( "old_implicit_attribute_name" ),
-                "In each Surface having the implicit attribute, copy the "
-                "values of "
-                "the first attribute whose name matches into the implicit "
-                "attribute, then delete the old attribute" )
+                DOC( ImplicitCrossSectionBuilder,
+                    import_old_implicit_attribute_values_from_attribute_name ) )
             .def( "import_old_implicit_attribute_values_from_attribute_id",
                 &ImplicitCrossSectionBuilder::
                     import_old_implicit_attribute_values_from_attribute_id,
                 pybind11::arg( "old_implicit_attribute_id" ),
-                "In each Surface having the implicit attribute and the old "
-                "one, "
-                "copy the values of the attribute with this uuid into the "
-                "implicit attribute, then delete the old attribute" );
+                DOC( ImplicitCrossSectionBuilder,
+                    import_old_implicit_attribute_values_from_attribute_id ) );
     }
 } // namespace geode

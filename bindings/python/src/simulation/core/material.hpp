@@ -23,6 +23,9 @@
 
 #pragma once
 
+#include "../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <geode/geosciences/simulation/core/material.hpp>
 #include <geode/geosciences/simulation/core/saturation_functions.hpp>
 
@@ -31,7 +34,7 @@ namespace geode
     void define_material( pybind11::module& module )
     {
         pybind11::class_< RockThermalProperties > thermal_class(
-            module, "RockThermalProperties", "Thermal properties of a rock" );
+            module, "RockThermalProperties", DOC( RockThermalProperties ) );
         thermal_class
             .def( pybind11::init<>(), "Build properties with null values" )
             .def(
@@ -45,16 +48,13 @@ namespace geode
                 "Return an unambiguous description of the properties" );
         def_readwrite_named( thermal_class, "volumetric_heat_capacity",
             &RockThermalProperties::volumetric_heat_capacity,
-            "Volumetric heat capacity in J/(m3.K)" );
+            DOC( RockThermalProperties, volumetric_heat_capacity ) );
         def_readwrite_named( thermal_class, "thermal_conductivity",
             &RockThermalProperties::thermal_conductivity,
-            "Thermal conductivity in W/(m.K) along x, y and z" );
+            DOC( RockThermalProperties, thermal_conductivity ) );
 
-        pybind11::class_< Material > material_class( module, "Material",
-            "Rock constants of model regions. The porosity and the "
-            "permeability varying in space are read from the "
-            "PhysicalProperties of the model; the constants of the Material "
-            "are used where there is none" );
+        pybind11::class_< Material > material_class(
+            module, "Material", DOC( Material ) );
         material_class.def( pybind11::init<>(), "Build an empty material" )
             .def(
                 "__repr__",
@@ -66,29 +66,26 @@ namespace geode
                 "Return an unambiguous description of the material: its name "
                 "and its number of regions" );
         def_readwrite_named(
-            material_class, "name", &Material::name, "Name of the material" );
+            material_class, "name", &Material::name, DOC( Material, name ) );
         def_readwrite_named( material_class, "regions", &Material::regions,
-            "Uuids of the model components or collections (Blocks, "
-            "StratigraphicUnits...) of the material; empty means every "
-            "region without another material" );
+            DOC( Material, regions ) );
         def_readwrite_named( material_class, "pore_compressibility",
-            &Material::pore_compressibility, "Pore compressibility in 1/Pa" );
+            &Material::pore_compressibility,
+            DOC( Material, pore_compressibility ) );
         def_readwrite_named( material_class, "reference_pressure",
-            &Material::reference_pressure, "Reference pressure in Pa" );
+            &Material::reference_pressure,
+            DOC( Material, reference_pressure ) );
         def_readwrite_named( material_class, "porosity", &Material::porosity,
-            "Constant porosity, or None" );
+            DOC( Material, porosity ) );
         def_readwrite_named( material_class, "permeability",
-            &Material::permeability,
-            "Constant permeability in m2 along x, y and z, or None" );
+            &Material::permeability, DOC( Material, permeability ) );
         def_readwrite_named( material_class, "relative_permeability",
             &Material::relative_permeability,
-            "RelativePermeability law, shared: do not modify it once given to "
-            "a PhysicalProblem" );
+            DOC( Material, relative_permeability ) );
         def_readwrite_named( material_class, "capillary_pressure",
             &Material::capillary_pressure,
-            "Optional CapillaryPressure law, shared: do not modify it once "
-            "given to a PhysicalProblem" );
+            DOC( Material, capillary_pressure ) );
         def_readwrite_named( material_class, "thermal", &Material::thermal,
-            "RockThermalProperties, None until properties are assigned" );
+            DOC( Material, thermal ) );
     }
 } // namespace geode

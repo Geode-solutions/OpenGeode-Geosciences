@@ -23,6 +23,9 @@
 
 #pragma once
 
+#include "../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <pybind11/native_enum.h>
 
 #include <geode/geosciences/simulation/core/flow_model.hpp>
@@ -32,49 +35,36 @@ namespace geode
 {
     void define_flow_model( pybind11::module& module )
     {
-        pybind11::native_enum< COMPOSITION_BASIS >( module, "CompositionBasis",
-            "enum.Enum",
-            "Basis of the compositions and rates of a multiphase flow: mole "
-            "fractions (mol) or mass fractions (kg)" )
+        pybind11::native_enum< COMPOSITION_BASIS >(
+            module, "CompositionBasis", "enum.Enum", DOC( COMPOSITION_BASIS ) )
             .value( "mole", COMPOSITION_BASIS::mole )
             .value( "mass", COMPOSITION_BASIS::mass )
             .finalize();
-        pybind11::class_< FlowModel, pybind11::smart_holder >( module,
-            "FlowModel",
-            "Flow process of a PhysicalProblem, with its fluid. The leaf "
-            "classes are SinglePhaseFlow and MultiphaseFlow" )
+        pybind11::class_< FlowModel, pybind11::smart_holder >(
+            module, "FlowModel", DOC( FlowModel ) )
             .def( "type_name", &FlowModel::type_name,
-                "Return the name of the type of the flow model, written in "
-                "the saved files" )
+                DOC( FlowModel, type_name ) )
             .def( "has_fluid", &FlowModel::has_fluid,
-                "Return True if the fluid of the flow model is set" )
+                DOC( FlowModel, has_fluid ) )
             .def( "fluid", &FlowModel::shared_fluid,
-                "Return the FluidModel of the flow model, shared with it: it "
-                "stays valid after set_fluid or the destruction of the flow "
-                "model. Raise an error if it has none" )
+                DOC( FlowModel, shared_fluid ) )
             .def( "set_fluid", &FlowModel::set_fluid, pybind11::arg( "fluid" ),
-                "Set the FluidModel of the flow model, which is shared: do "
-                "not modify it afterwards. Raise an error if the fluid is "
-                "None" );
+                DOC( FlowModel, set_fluid ) );
         pybind11::class_< SinglePhaseFlow, FlowModel, pybind11::smart_holder >(
-            module, "SinglePhaseFlow", "Flow of a single fluid phase" )
+            module, "SinglePhaseFlow", DOC( SinglePhaseFlow ) )
             .def(
                 pybind11::init<>(), "Build a single phase flow, without fluid" )
             .def_static( "type_name_static", &SinglePhaseFlow::type_name_static,
-                "Return the name of the type (SinglePhaseFlow)" );
+                DOC( SinglePhaseFlow, type_name_static ) );
         pybind11::class_< MultiphaseFlow, FlowModel, pybind11::smart_holder >(
-            module, "MultiphaseFlow",
-            "Flow of several fluid phases and components" )
-            .def( pybind11::init<>(),
-                "Build a multiphase flow with a mole based composition, "
-                "without fluid" )
+            module, "MultiphaseFlow", DOC( MultiphaseFlow ) )
+            .def( pybind11::init<>(), DOC( MultiphaseFlow, MultiphaseFlow__ ) )
             .def( pybind11::init< COMPOSITION_BASIS >(),
                 pybind11::arg( "basis" ),
-                "Build a multiphase flow, without fluid, whose compositions "
-                "and rates use the CompositionBasis" )
+                DOC( MultiphaseFlow, MultiphaseFlow__basis ) )
             .def_static( "type_name_static", &MultiphaseFlow::type_name_static,
-                "Return the name of the type (MultiphaseFlow)" )
-            .def( "basis", &MultiphaseFlow::basis,
-                "Return the CompositionBasis of the flow" );
+                DOC( MultiphaseFlow, type_name_static ) )
+            .def(
+                "basis", &MultiphaseFlow::basis, DOC( MultiphaseFlow, basis ) );
     }
 } // namespace geode

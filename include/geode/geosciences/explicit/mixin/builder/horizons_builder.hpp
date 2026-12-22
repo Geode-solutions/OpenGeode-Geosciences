@@ -40,6 +40,10 @@ namespace geode::detail
 
 namespace geode
 {
+    /*!
+     * Builder of the Horizon components of a model, inherited by the model
+     * builders
+     */
     template < index_t dimension >
     class HorizonsBuilder
     {
@@ -50,12 +54,22 @@ namespace geode
 
         void load_horizons( const detail::InputFiles& files );
 
+        /*!
+         * Set the CONTACT_TYPE of the Horizon
+         */
         void set_horizon_contact_type(
             const Horizon< dimension >& horizon, CONTACT_TYPE contact_type );
 
+        /*!
+         * Set the name of the Horizon
+         */
         void set_horizon_name(
             const Horizon< dimension >& horizon, std::string_view name );
 
+        /*!
+         * Activate or deactivate the Horizon; inactive Horizons are not
+         * returned by active_horizons
+         */
         void set_horizon_active(
             const Horizon< dimension >& horizon, bool active );
 

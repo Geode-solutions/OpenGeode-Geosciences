@@ -35,14 +35,20 @@ namespace bitsery
 
 namespace geode
 {
-    /// Rate of a source term from a given time
+    /*!
+     * Rate of a SourceTerm from a given time, held until the time of the next
+     * step
+     */
     struct opengeode_geosciences_simulation_api RateStep
     {
-        /// s
+        /*!
+         * Time in s
+         */
         double time{ 0 };
-        /// kg/s, or mol/s for a mole-based multiphase flow.
-        /// Positive injects, negative produces.
-        /// Held until the time of the next step
+        /*!
+         * Rate in kg/s, or mol/s for a mole based multiphase flow; positive
+         * injects, negative produces
+         */
         double rate{ 0 };
 
     private:
@@ -53,19 +59,23 @@ namespace geode
 
     /*!
      * Rates of one fluid component, changing in time, spread over the cells
-     * perforated by a well. Wells are located by the simulator exporter, which
-     * knows them by name.
+     * perforated by a well. The wells are located by the simulator exporter,
+     * which knows them by name
      */
     struct opengeode_geosciences_simulation_api SourceTerm
     {
         /// Name of the well perforations receiving the source
         std::string well;
-        /// Name of a component of the problem fluid
+        /*!
+         * Name of a component of the fluid of the problem
+         */
         std::string component;
-        /// At least one, with strictly increasing times, the first one not
-        /// after the simulation start: each rate is held until the next time,
-        /// the last one until the end (unlike HeatSource::powers, linear
-        /// between times). A single step is a constant rate
+        /*!
+         * List of RateStep: at least one, with strictly increasing times, the
+         * first one not after the simulation start. Each rate is held until the
+         * next time, the last one until the end (unlike HeatSource::powers,
+         * linear between times). A single step is a constant rate
+         */
         std::vector< RateStep > rates;
 
     private:

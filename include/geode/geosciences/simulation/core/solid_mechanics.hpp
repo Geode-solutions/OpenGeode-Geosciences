@@ -32,6 +32,9 @@ namespace bitsery
 
 namespace geode
 {
+    /*!
+     * Constitutive law of the solid
+     */
     enum struct SOLID_MECHANICS_LAW
     {
         linear_elastic_isotropic
@@ -39,8 +42,10 @@ namespace geode
 
     /*!
      * Sign of the stresses and normal tractions stored in the model
-     * (initial_stress, initial_shear_stress, boundary_normal_traction) and
-     * of the computed stresses.
+     * (initial_stress, initial_shear_stress, boundary_normal_traction) and of
+     * the computed stresses: compression_positive for geomechanics (pressures
+     * and overburden loads are positive), tension_positive for continuum
+     * mechanics, as in GEOS
      */
     enum struct STRESS_SIGN_CONVENTION
     {
@@ -51,19 +56,27 @@ namespace geode
     };
 
     /*!
-     * Set when the problem solves quasi-static solid mechanics.
-     * Elastic moduli and density are the bulk_modulus, shear_modulus and
-     * density PhysicalProperties of the model.
-     * With a flow model, the problem is poromechanics: the model also gives
-     * the biot_coefficient, the grain_density instead of the density and,
-     * for a thermal problem, the thermal_expansion_coefficient. The
-     * initial_stress is then the total stress.
+     * Set when a PhysicalProblem solves quasi-static solid mechanics. With a
+     * flow model, the problem is poromechanics. The elastic moduli and the
+     * density are the bulk_modulus, shear_modulus and density
+     * PhysicalProperties of the model
+     *
+     * For poromechanics, the model also gives the biot_coefficient, the
+     * grain_density instead of the density and, for a thermal problem, the
+     * thermal_expansion_coefficient. The initial_stress is then the total
+     * stress.
      */
     struct opengeode_geosciences_simulation_api SolidMechanics
     {
+        /*!
+         * SOLID_MECHANICS_LAW of the solid
+         */
         SOLID_MECHANICS_LAW law{
             SOLID_MECHANICS_LAW::linear_elastic_isotropic
         };
+        /*!
+         * STRESS_SIGN_CONVENTION of the stresses
+         */
         STRESS_SIGN_CONVENTION sign_convention{
             STRESS_SIGN_CONVENTION::compression_positive
         };

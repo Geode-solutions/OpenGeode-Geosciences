@@ -44,9 +44,11 @@ namespace geode
 namespace geode
 {
     /*!
-     * A HorizonsStack is a set of Horizons and StratigraphicUnits,
-     * linked by relations defining how they are stacked (which unit is above
-     * and under which horizon, and inversely).
+     * Set of Horizons and StratigraphicUnits linked by the relations defining
+     * how they are stacked (which unit is above or under which horizon). It is
+     * modified through HorizonsStackBuilder; besides its own methods it
+     * inherits those of StratigraphicRelationships, Horizons and
+     * StratigraphicUnits
      */
     template < index_t dimension >
     class HorizonsStack : public StratigraphicRelationships,
@@ -134,6 +136,9 @@ namespace geode
                 StratigraphicUnits< dimension > > >;
         using Components = tuple_cat< MeshComponents, CollectionComponents >;
 
+        /*!
+         * Build an empty HorizonsStack
+         */
         HorizonsStack();
         HorizonsStack( BITSERY );
         HorizonsStack( HorizonsStack< dimension >&& horizons_stack ) noexcept;
@@ -142,8 +147,16 @@ namespace geode
         HorizonsStack< dimension >& operator=(
             HorizonsStack< dimension >&& other ) noexcept;
 
+        /*!
+         * Return a deep copy of the stack
+         */
         [[nodiscard]] HorizonsStack< dimension > clone() const;
 
+        /*!
+         * Return the Horizon or StratigraphicUnit with the given uuid
+         * @exception OpenGeodeException if the stack has no component with this
+         * uuid (data error)
+         */
         [[nodiscard]] const Component< dimension >& component(
             const uuid& id ) const;
 
@@ -154,13 +167,25 @@ namespace geode
             return extension;
         }
 
+        /*!
+         * Return the extension of the native file format of the stack (og_hst2d
+         * or og_hst3d)
+         */
         [[nodiscard]] std::string_view native_extension() const
         {
             return native_extension_static();
         }
 
+        /*!
+         * Return the uuid of the top Horizon, or std::nullopt if it is not
+         * computed (compute_top_and_bottom_horizons of the builder)
+         */
         [[nodiscard]] std::optional< uuid > top_horizon() const;
 
+        /*!
+         * Return the uuid of the bottom Horizon, or std::nullopt if it is not
+         * computed (compute_top_and_bottom_horizons of the builder)
+         */
         [[nodiscard]] std::optional< uuid > bottom_horizon() const;
 
         [[nodiscard]] HorizonOrderedRange bottom_to_top_horizons() const;
@@ -171,10 +196,27 @@ namespace geode
 
         [[nodiscard]] StratigraphicUnitOrderedRange top_to_bottom_units() const;
 
+        /*!
+         * Return true if the contact above the Horizon is conformal or an
+         * erosion, or if the Horizon above the StratigraphicUnit is conformal
+         * or a baselap
+         * @exception OpenGeodeException if the component is not in the stack,
+         * or if the unit has no Horizon above (data error)
+         */
         [[nodiscard]] bool is_conformal_above( const uuid& component ) const;
 
+        /*!
+         * Return true if the contact under the Horizon is conformal or a
+         * baselap, or if the Horizon under the StratigraphicUnit is conformal
+         * or an erosion
+         * @exception OpenGeodeException if the component is not in the stack,
+         * or if the unit has no Horizon under (data error)
+         */
         [[nodiscard]] bool is_conformal_under( const uuid& component ) const;
 
+        /*!
+         * Return a readable description of the stack
+         */
         [[nodiscard]] std::string string() const;
 
     public:

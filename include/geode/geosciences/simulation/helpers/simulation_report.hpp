@@ -43,8 +43,8 @@ namespace geode
 namespace geode
 {
     /*!
-     * An error prevents the simulation. A warning points to data the
-     * simulation ignores or that is probably wrong, the simulation can run.
+     * Severity of an issue: an error prevents the simulation, a warning points
+     * to data the simulation ignores or that is probably wrong
      */
     enum struct SIMULATION_ISSUE_SEVERITY : std::uint8_t
     {
@@ -52,7 +52,13 @@ namespace geode
         warning
     };
 
-    /// Part of the check that found an issue, in report order
+    /*!
+     * Part of the check that found an issue, in report order: problem (fluid,
+     * materials, initial conditions, schedule, without the model), regions (the
+     * Blocks covered by the materials and the initial conditions), mesh (the
+     * component meshes), properties (the physical properties of the model) and
+     * simulator (what the simulator does not support or ignores)
+     */
     enum struct SIMULATION_CHECK_STAGE : std::uint8_t
     {
         /// Fluid, materials, initial conditions, schedule... (no model)
@@ -67,7 +73,10 @@ namespace geode
         simulator
     };
 
-    /// Type of the mesh elements of a SimulationIssueLocation
+    /*!
+     * Type of the mesh elements of a SimulationIssueLocation; none when the
+     * issue is about the component, not some of its elements
+     */
     enum struct SIMULATION_ELEMENT_TYPE : std::uint8_t
     {
         /// The issue is about the component, not some of its elements
@@ -83,20 +92,40 @@ namespace geode
         /// Component type, name (if any) and elements, on one line
         [[nodiscard]] std::string string() const;
 
+        /*!
+         * ComponentID of the component of the issue
+         */
         ComponentID component;
-        /// Component name, empty if it has none
+        /*!
+         * Name of the component, empty if it has none
+         */
         std::string name;
+        /*!
+         * SIMULATION_ELEMENT_TYPE of the elements
+         */
         SIMULATION_ELEMENT_TYPE element_type{ SIMULATION_ELEMENT_TYPE::none };
-        /// Every element involved, empty if all_elements
+        /*!
+         * Indices of the elements involved, empty if all_elements
+         */
         std::vector< index_t > elements;
-        /// Every element of this type is involved, they are not listed
+        /*!
+         * true if every element of this type is involved, they are not listed
+         */
         bool all_elements{ false };
-        /// Number of elements of this type in the component mesh
+        /*!
+         * Number of elements of this type in the mesh of the component
+         */
         index_t nb_elements{ 0 };
-        /// Optional precision, e.g. "no attribute" or "first value -1"
+        /*!
+         * Optional precision, e.g. no attribute or first value -1
+         */
         std::string detail;
     };
 
+    /*!
+     * Issue found when checking that a simulator can simulate a problem on a
+     * model: its severity, stage, subject, message, optional fix and locations
+     */
     struct opengeode_geosciences_simulation_api SimulationIssue
     {
         SimulationIssue() = default;
@@ -105,48 +134,88 @@ namespace geode
             std::string subject_in,
             std::string message_in );
 
-        /// Add a location on the whole component
+        /*!
+         * Add a location on the whole Component3D and return it
+         */
         SimulationIssueLocation& add_location( const Component3D& component );
 
+        /*!
+         * Return true if the issue is an error
+         */
         [[nodiscard]] bool is_error() const;
 
         /// The issue, its locations and its fix, one per line
         [[nodiscard]] std::string string() const;
 
+        /*!
+         * SIMULATION_ISSUE_SEVERITY of the issue
+         */
         SIMULATION_ISSUE_SEVERITY severity{ SIMULATION_ISSUE_SEVERITY::error };
+        /*!
+         * SIMULATION_CHECK_STAGE that found the issue
+         */
         SIMULATION_CHECK_STAGE stage{ SIMULATION_CHECK_STAGE::problem };
         /*!
-         * What the issue is about: a problem item (e.g. Material "Sand",
-         * Initial condition #1), a physical property name...
+         * What the issue is about: a problem item (e.g. Material Sand, Initial
+         * condition #1), a physical property name...
          */
         std::string subject;
+        /*!
+         * Message of the issue
+         */
         std::string message;
-        /// How to solve the issue, empty if not obvious
+        /*!
+         * How to solve the issue, empty if it is not obvious
+         */
         std::string fix;
+        /*!
+         * SimulationIssueLocations of the issue
+         */
         std::vector< SimulationIssueLocation > locations;
     };
 
     /*!
-     * Every issue found when checking that a simulator can simulate a
-     * problem on a model. The problem is simulable if there is no error.
+     * Every issue found when checking that a simulator can simulate a problem
+     * on a model; the problem is simulable if there is no error
      */
     class opengeode_geosciences_simulation_api SimulationReport
     {
     public:
-        /// Empty for the simulator independent checks
+        /*!
+         * Return the name of the simulator that checked, e.g. GEOS; empty for
+         * the simulator independent checks
+         */
         [[nodiscard]] std::string_view simulator() const;
 
-        /// Set by each simulator checker, e.g. "GEOS"
+        /*!
+         * Set the name of the simulator that checked, e.g. GEOS: set by each
+         * simulator checker
+         */
         void set_simulator( std::string simulator );
 
+        /*!
+         * Return the name of the model, empty if not set
+         */
         [[nodiscard]] std::string_view model_name() const;
 
+        /*!
+         * Set the name of the model
+         */
         void set_model_name( std::string model_name );
 
+        /*!
+         * Return true if the report has no error
+         */
         [[nodiscard]] bool is_simulable() const;
 
+        /*!
+         * Return the number of errors
+         */
         [[nodiscard]] index_t nb_errors() const;
 
+        /*!
+         * Return the number of warnings
+         */
         [[nodiscard]] index_t nb_warnings() const;
 
         [[nodiscard]] const std::vector< SimulationIssue >& issues() const;
@@ -182,6 +251,10 @@ namespace geode
                 stage, std::move( subject ), absl::StrCat( message... ) } );
         }
 
+        /*!
+         * Add an issue with its severity, stage, subject and message, and
+         * optionally how to fix it and its locations
+         */
         void add_issue( SimulationIssue issue );
 
     private:
@@ -190,7 +263,10 @@ namespace geode
         std::vector< SimulationIssue > issues_;
     };
 
-    /// Title of the stage in reports, e.g. "Region assignment"
+    /*!
+     * Return the title of the SIMULATION_CHECK_STAGE in the reports, e.g.
+     * Region assignment
+     */
     [[nodiscard]] std::string_view opengeode_geosciences_simulation_api
         simulation_check_stage_string( SIMULATION_CHECK_STAGE stage );
 } // namespace geode

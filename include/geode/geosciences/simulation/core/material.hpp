@@ -46,11 +46,18 @@ namespace geode
 
 namespace geode
 {
+    /*!
+     * Thermal properties of a rock
+     */
     struct opengeode_geosciences_simulation_api RockThermalProperties
     {
-        /// J/(m3.K)
+        /*!
+         * Volumetric heat capacity in J/(m3.K)
+         */
         double volumetric_heat_capacity{ 0 };
-        /// W/(m.K), along x, y and z
+        /*!
+         * Thermal conductivity in W/(m.K) along x, y and z
+         */
         std::array< double, 3 > thermal_conductivity{ 0, 0, 0 };
 
     private:
@@ -60,28 +67,51 @@ namespace geode
     };
 
     /*!
-     * Rock constants of model regions. Spatially varying porosity and
-     * permeability are read from the model PhysicalProperties; the constants
-     * here are used only where no such property exists.
+     * Rock constants of model regions. The porosity and the permeability
+     * varying in space are read from the PhysicalProperties of the model; the
+     * constants of the Material are used where there is none
      */
     struct opengeode_geosciences_simulation_api Material
     {
+        /*!
+         * Name of the material
+         */
         std::string name;
-        /// Model components or collections (Blocks, StratigraphicUnits...).
-        /// Empty means every region without another material.
+        /*!
+         * Uuids of the model components or collections (Blocks,
+         * StratigraphicUnits...) of the material; empty means every region
+         * without another material
+         */
         std::vector< uuid > regions;
-        /// 1/Pa
+        /*!
+         * Pore compressibility in 1/Pa
+         */
         double pore_compressibility{ 0 };
-        /// Pa
+        /*!
+         * Reference pressure in Pa
+         */
         double reference_pressure{ 0 };
+        /*!
+         * Constant porosity, or std::nullopt
+         */
         std::optional< double > porosity;
-        /// m2, along x, y and z
+        /*!
+         * Constant permeability in m2 along x, y and z, or std::nullopt
+         */
         std::optional< std::array< double, 3 > > permeability;
-        /// Shared, must not be modified once given to a PhysicalProblem
+        /*!
+         * RelativePermeability law, shared: do not modify it once given to a
+         * PhysicalProblem
+         */
         std::shared_ptr< RelativePermeability > relative_permeability;
-        /// Optional, shared, must not be modified once given to a
-        /// PhysicalProblem
+        /*!
+         * Optional CapillaryPressure law, shared: do not modify it once given
+         * to a PhysicalProblem
+         */
         std::shared_ptr< CapillaryPressure > capillary_pressure;
+        /*!
+         * RockThermalProperties, std::nullopt until properties are assigned
+         */
         std::optional< RockThermalProperties > thermal;
 
     private:

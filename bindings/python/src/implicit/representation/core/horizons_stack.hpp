@@ -23,6 +23,9 @@
 
 #pragma once
 
+#include "../../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <geode/geometry/point.hpp>
 
 #include <geode/geosciences/implicit/representation/core/horizons_stack.hpp>
@@ -48,13 +51,9 @@
         "HorizonsStack" + std::to_string( dimension ) + "D";                   \
     pybind11::class_< HorizonsStack##dimension##D, StratigraphicRelationships, \
         Horizons##dimension##D, StratigraphicUnits##dimension##D, Identifier,  \
-        pybind11::smart_holder >( module, name##dimension.c_str(),             \
-        "Set of Horizons and StratigraphicUnits linked by the relations "      \
-        "defining how they are stacked (which unit is above or under which "   \
-        "horizon). It is modified through HorizonsStackBuilder; besides its "  \
-        "own methods it inherits those of StratigraphicRelationships, "        \
-        "Horizons and StratigraphicUnits" )                                    \
-        .def( pybind11::init<>(), "Build an empty HorizonsStack" )             \
+        pybind11::smart_holder >(                                              \
+        module, name##dimension.c_str(), DOC( HorizonsStack ) )                \
+        .def( pybind11::init<>(), DOC( HorizonsStack, HorizonsStack ) )        \
         .def( pybind11::init( []( const HorizonsStack##dimension##D& stack ) { \
             return stack.clone();                                              \
         } ),                                                                   \
@@ -62,7 +61,7 @@
             "Build a HorizonsStack by cloning the stack: a deep copy of its "  \
             "components, relations and identifier" )                           \
         .def( "clone", &HorizonsStack##dimension##D::clone,                    \
-            "Return a deep copy of the stack" )                                \
+            DOC( HorizonsStack, clone ) )                                      \
         .def(                                                                  \
             "__repr__",                                                        \
             []( const HorizonsStack##dimension##D& stack ) {                   \
@@ -77,31 +76,22 @@
             "id, its name if it has one and its numbers of horizons and "      \
             "stratigraphic units" )                                            \
         .def( "string", &HorizonsStack##dimension##D::string,                  \
-            "Return a readable description of the stack" )                     \
+            DOC( HorizonsStack, string ) )                                     \
         .def( "native_extension",                                              \
             &HorizonsStack##dimension##D::native_extension,                    \
-            "Return the extension of the native file format of the stack "     \
-            "(og_hst2d or og_hst3d)" )                                         \
+            DOC( HorizonsStack, native_extension ) )                           \
         .def( "top_horizon", &HorizonsStack##dimension##D::top_horizon,        \
-            "Return the uuid of the top Horizon, or None if it is not "        \
-            "computed (compute_top_and_bottom_horizons of the builder)" )      \
+            DOC( HorizonsStack, top_horizon ) )                                \
         .def( "bottom_horizon", &HorizonsStack##dimension##D::bottom_horizon,  \
-            "Return the uuid of the bottom Horizon, or None if it is not "     \
-            "computed (compute_top_and_bottom_horizons of the builder)" )      \
+            DOC( HorizonsStack, bottom_horizon ) )                             \
         .def( "is_conformal_above",                                            \
             &HorizonsStack##dimension##D::is_conformal_above,                  \
             pybind11::arg( "component" ),                                      \
-            "Return True if the contact above the Horizon is conformal or "    \
-            "an erosion, or if the Horizon above the StratigraphicUnit is "    \
-            "conformal or a baselap. Raise an error if the component is not "  \
-            "in the stack, or if the unit has no Horizon above" )              \
+            DOC( HorizonsStack, is_conformal_above ) )                         \
         .def( "is_conformal_under",                                            \
             &HorizonsStack##dimension##D::is_conformal_under,                  \
             pybind11::arg( "component" ),                                      \
-            "Return True if the contact under the Horizon is conformal or "    \
-            "a baselap, or if the Horizon under the StratigraphicUnit is "     \
-            "conformal or an erosion. Raise an error if the component is "     \
-            "not in the stack, or if the unit has no Horizon under" )          \
+            DOC( HorizonsStack, is_conformal_under ) )                         \
             PYTHON_HORIZONS_STACK_RANGE( dimension, bottom_to_top_horizons,    \
                 Horizon, "Horizons", "the bottom to the top" )                 \
                 PYTHON_HORIZONS_STACK_RANGE( dimension, bottom_to_top_units,   \
@@ -116,8 +106,7 @@
         .def( "horizon_stack_component",                                       \
             &HorizonsStack< dimension >::component, pybind11::arg( "id" ),     \
             pybind11::return_value_policy::reference_internal,                 \
-            "Return the Horizon or StratigraphicUnit with the given uuid; "    \
-            "raise an error if the stack has none" )
+            DOC( HorizonsStack, component ) )
 
 namespace geode
 {

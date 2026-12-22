@@ -40,11 +40,13 @@ namespace geode
 namespace geode
 {
     /*!
-     * API function for saving an ImplicitStructuralModel.
-     * The adequate saver is called depending on the given filename extension.
+     * Save the ImplicitStructuralModel in the file, whose extension selects the
+     * format, and return the list of the written files
      * @param[in] implicit_model ImplicitStructuralModel to save.
      * @param[in] filename Path to the file where save the
      * ImplicitStructuralModel.
+     * @exception OpenGeodeException if the format is not supported or the file
+     * cannot be written
      */
     std::vector< std::string >
         opengeode_geosciences_implicit_api save_implicit_structural_model(
@@ -64,6 +66,10 @@ namespace geode
         }
     };
 
+    /*!
+     * Return true if the ImplicitStructuralModel can be saved in the file
+     * format given by the filename
+     */
     [[nodiscard]] bool opengeode_geosciences_implicit_api
         is_implicit_structural_model_saveable(
             const ImplicitStructuralModel& implicit_model,

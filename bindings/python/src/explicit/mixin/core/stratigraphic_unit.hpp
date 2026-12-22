@@ -23,15 +23,17 @@
 
 #pragma once
 
+#include "../../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <geode/geosciences/explicit/mixin/core/stratigraphic_unit.hpp>
 
 #define PYTHON_STRATIGRAPHIC_UNIT( dimension )                                 \
     const auto name##dimension =                                               \
         "StratigraphicUnit" + std::to_string( dimension ) + "D";               \
     pybind11::class_< StratigraphicUnit##dimension##D,                         \
-        Component##dimension##D, pybind11::smart_holder >( module,             \
-        name##dimension.c_str(),                                               \
-        "Geological component describing a StratigraphicUnit" )                \
+        Component##dimension##D, pybind11::smart_holder >(                     \
+        module, name##dimension.c_str(), DOC( StratigraphicUnit ) )            \
         .def( "component_id", &StratigraphicUnit##dimension##D::component_id,  \
             "Return the ComponentID of the StratigraphicUnit (its type and "   \
             "its uuid)" )

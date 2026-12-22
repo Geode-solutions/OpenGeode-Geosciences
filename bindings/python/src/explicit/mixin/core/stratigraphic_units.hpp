@@ -23,6 +23,9 @@
 
 #pragma once
 
+#include "../../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <geode/geosciences/explicit/mixin/core/stratigraphic_unit.hpp>
 #include <geode/geosciences/explicit/mixin/core/stratigraphic_units.hpp>
 
@@ -30,29 +33,23 @@
     const auto name##dimension =                                               \
         "StratigraphicUnits" + std::to_string( dimension ) + "D";              \
     pybind11::class_< StratigraphicUnits##dimension##D,                        \
-        pybind11::smart_holder >( module, name##dimension.c_str(),             \
-        "Storage of the StratigraphicUnit components of a model, read "        \
-        "through the "                                                         \
-        "model class" )                                                        \
+        pybind11::smart_holder >(                                              \
+        module, name##dimension.c_str(), DOC( StratigraphicUnits ) )           \
         .def( "nb_stratigraphic_units",                                        \
             &StratigraphicUnits##dimension##D::nb_stratigraphic_units,         \
-            "Return the number of StratigraphicUnit components of the model" ) \
+            DOC( StratigraphicUnits, nb_stratigraphic_units ) )                \
         .def( "nb_active_stratigraphic_units",                                 \
             &StratigraphicUnits##dimension##D::nb_active_stratigraphic_units,  \
-            "Return the number of active StratigraphicUnit components of the " \
-            "model" )                                                          \
+            DOC( StratigraphicUnits, nb_active_stratigraphic_units ) )         \
         .def( "has_stratigraphic_unit",                                        \
             &StratigraphicUnits##dimension##D::has_stratigraphic_unit,         \
             pybind11::arg( "id" ),                                             \
-            "Return True if the model has a StratigraphicUnit with the given " \
-            "uuid" )                                                           \
+            DOC( StratigraphicUnits, has_stratigraphic_unit ) )                \
         .def( "stratigraphic_unit",                                            \
             &StratigraphicUnits##dimension##D::stratigraphic_unit,             \
             pybind11::arg( "id" ),                                             \
             pybind11::return_value_policy::reference_internal,                 \
-            "Return the StratigraphicUnit with the given uuid; raise an "      \
-            "error if the "                                                    \
-            "model has none" )                                                 \
+            DOC( StratigraphicUnits, stratigraphic_unit ) )                    \
         .def(                                                                  \
             "stratigraphic_units",                                             \
             []( const StratigraphicUnits##dimension##D& self ) {               \

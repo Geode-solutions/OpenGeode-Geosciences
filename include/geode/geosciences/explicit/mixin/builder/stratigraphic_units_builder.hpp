@@ -40,6 +40,10 @@ namespace geode::detail
 
 namespace geode
 {
+    /*!
+     * Builder of the StratigraphicUnit components of a model, inherited by the
+     * model builders
+     */
     template < index_t dimension >
     class StratigraphicUnitsBuilder
     {
@@ -48,10 +52,17 @@ namespace geode
 
         void load_stratigraphic_units( const detail::InputFiles& files );
 
+        /*!
+         * Set the name of the StratigraphicUnit
+         */
         void set_stratigraphic_unit_name(
             const StratigraphicUnit< dimension >& stratigraphic_unit,
             std::string_view name );
 
+        /*!
+         * Activate or deactivate the StratigraphicUnit; inactive
+         * StratigraphicUnits are not returned by active_stratigraphic_units
+         */
         void set_stratigraphic_unit_active(
             const StratigraphicUnit< dimension >& stratigraphic_unit,
             bool active );

@@ -23,15 +23,17 @@
 
 #pragma once
 
+#include "../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <geode/geosciences/simulation/core/thermal_parameters.hpp>
 
 namespace geode
 {
     void define_thermal_parameters( pybind11::module& module )
     {
-        pybind11::class_< ThermalParameters > thermal_class( module,
-            "ThermalParameters",
-            "Set when a PhysicalProblem solves the energy equation" );
+        pybind11::class_< ThermalParameters > thermal_class(
+            module, "ThermalParameters", DOC( ThermalParameters ) );
         thermal_class
             .def( pybind11::init<>(), "Build parameters with a null "
                                       "reference temperature" )
@@ -51,6 +53,6 @@ namespace geode
                 "can be evaluated" );
         def_readwrite_named( thermal_class, "reference_temperature",
             &ThermalParameters::reference_temperature,
-            "Reference temperature in K" );
+            DOC( ThermalParameters, reference_temperature ) );
     }
 } // namespace geode

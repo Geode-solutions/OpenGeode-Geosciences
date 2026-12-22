@@ -23,6 +23,9 @@
 
 #pragma once
 
+#include "../../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <geode/geosciences/implicit/representation/core/detail/helpers.hpp>
 
 #include <geode/basic/uuid.hpp>
@@ -74,54 +77,33 @@ namespace geode
                         double ) >( &rescale_implicit_value ),
                     pybind11::arg( "model" ), pybind11::arg( "scaling_factor" ),
                     nogil,
-                    "Multiply by scaling_factor the implicit value of every "
-                    "vertex of the meshes of the Blocks having the implicit "
-                    "attribute" )
+                    DOC(
+                        detail, rescale_implicit_value__model_scaling_factor ) )
                 .def( "rescale_model_implicit_value_to_bbox_scale",
                     static_cast< void ( * )( StratigraphicModel& ) >(
                         &rescale_implicit_value_to_bbox_scale ),
                     pybind11::arg( "model" ), nogil,
-                    "Multiply the implicit values by (stratigraphic x size * "
-                    "model z size) / (model x size * stratigraphic z size), "
-                    "the sizes being those of the bounding boxes, so that the "
-                    "implicit axis has the scale of the geometry. Log a "
-                    "warning and keep the values if the bounding boxes are "
-                    "degenerate" )
+                    DOC( detail, rescale_implicit_value_to_bbox_scale__model ) )
                 .def( "rescale_section_implicit_value",
                     static_cast< void ( * )( ImplicitCrossSection&, double ) >(
                         &rescale_implicit_value ),
                     pybind11::arg( "section" ),
                     pybind11::arg( "scaling_factor" ), nogil,
-                    "Multiply by scaling_factor the implicit value of every "
-                    "vertex of the meshes of the Surfaces having the implicit "
-                    "attribute" )
+                    DOC( detail,
+                        rescale_implicit_value__section_scaling_factor ) )
                 .def( "rescale_section_implicit_value_to_bbox_scale",
                     static_cast< void ( * )( StratigraphicSection& ) >(
                         &rescale_implicit_value_to_bbox_scale ),
                     pybind11::arg( "section" ), nogil,
-                    "Multiply the implicit values by (stratigraphic x size * "
-                    "section y size) / (section x size * stratigraphic y "
-                    "size), the sizes being those of the bounding boxes, so "
-                    "that the implicit axis has the scale of the geometry. "
-                    "Log a warning and keep the values if the bounding boxes "
-                    "are degenerate" )
+                    DOC( detail,
+                        rescale_implicit_value_to_bbox_scale__section ) )
                 .def( "save_stratigraphic_surfaces",
                     &save_stratigraphic_surfaces, pybind11::arg( "section" ),
                     pybind11::arg( "prefix" ), nogil,
-                    "Save the Surfaces of the section in the stratigraphic "
-                    "space: for each Surface, the clone of its mesh, whose "
-                    "points are replaced by the stratigraphic coordinates and "
-                    "the original ones kept in the vertex attribute "
-                    "geode_xyz, is saved in the file prefix + index + "
-                    ".og_tsf2d. The meshes must be TriangulatedSurface2D" )
+                    DOC( detail, save_stratigraphic_surfaces ) )
                 .def( "save_stratigraphic_blocks", &save_stratigraphic_blocks,
                     pybind11::arg( "model" ), pybind11::arg( "prefix" ), nogil,
-                    "Save the Blocks of the model in the stratigraphic space: "
-                    "for each Block, the clone of its mesh, whose points are "
-                    "replaced by the stratigraphic coordinates and the "
-                    "original ones kept in the vertex attribute geode_xyz, is "
-                    "saved in the file prefix + index + .og_tso3d. The "
-                    "meshes must be TetrahedralSolid3D" )
+                    DOC( detail, save_stratigraphic_blocks ) )
                 .def( "horizons_stack_from_top_to_bottom_names2D",
                     &horizons_stack_from_top_to_bottom_names< 2 >,
                     pybind11::arg( "horizons_names" ),

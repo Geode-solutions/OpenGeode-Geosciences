@@ -23,15 +23,17 @@
 
 #pragma once
 
+#include "../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <geode/geosciences/simulation/core/source_term.hpp>
 
 namespace geode
 {
     void define_source_term( pybind11::module& module )
     {
-        pybind11::class_< RateStep > step_class( module, "RateStep",
-            "Rate of a SourceTerm from a given time, held until the time of "
-            "the next step" );
+        pybind11::class_< RateStep > step_class(
+            module, "RateStep", DOC( RateStep ) );
         step_class
             .def( pybind11::init<>(), "Build a null rate from the time 0" )
             .def( pybind11::init( []( double time, double rate ) {
@@ -48,15 +50,13 @@ namespace geode
                 },
                 "Return an unambiguous description of the rate, which can be "
                 "evaluated" );
-        def_readwrite_named( step_class, "time", &RateStep::time, "Time in s" );
-        def_readwrite_named( step_class, "rate", &RateStep::rate,
-            "Rate in kg/s, or mol/s for a mole based multiphase flow; "
-            "positive injects, negative produces" );
+        def_readwrite_named(
+            step_class, "time", &RateStep::time, DOC( RateStep, time ) );
+        def_readwrite_named(
+            step_class, "rate", &RateStep::rate, DOC( RateStep, rate ) );
 
-        pybind11::class_< SourceTerm > term_class( module, "SourceTerm",
-            "Rates of one fluid component, changing in time, spread over the "
-            "cells perforated by a well. The wells are located by the "
-            "simulator exporter, which knows them by name" );
+        pybind11::class_< SourceTerm > term_class(
+            module, "SourceTerm", DOC( SourceTerm ) );
         term_class.def( pybind11::init<>(), "Build a source term with no rate" )
             .def( pybind11::init( []( std::string well, std::string component,
                                       std::vector< RateStep > rates ) {
@@ -78,15 +78,11 @@ namespace geode
                 },
                 "Return an unambiguous description of the source term, which "
                 "can be evaluated" );
-        def_readwrite_named( term_class, "well", &SourceTerm::well,
-            "Name of the well perforations receiving the source" );
+        def_readwrite_named(
+            term_class, "well", &SourceTerm::well, DOC( SourceTerm, well ) );
         def_readwrite_named( term_class, "component", &SourceTerm::component,
-            "Name of a component of the fluid of the problem" );
-        def_readwrite_named( term_class, "rates", &SourceTerm::rates,
-            "List of RateStep: at least one, with strictly increasing times, "
-            "the first one not after the simulation start. Each rate is held "
-            "until the next time, the last one until the end (unlike "
-            "HeatSource.powers, linear between times). A single step is a "
-            "constant rate" );
+            DOC( SourceTerm, component ) );
+        def_readwrite_named(
+            term_class, "rates", &SourceTerm::rates, DOC( SourceTerm, rates ) );
     }
 } // namespace geode

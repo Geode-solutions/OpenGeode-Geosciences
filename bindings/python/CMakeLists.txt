@@ -20,6 +20,8 @@
 
 add_subdirectory(src)
 
+add_geode_python_docstrings()
+
 add_geode_python_wheel(
     NAME "OpenGeode-Geosciences"
     DESCRIPTION 

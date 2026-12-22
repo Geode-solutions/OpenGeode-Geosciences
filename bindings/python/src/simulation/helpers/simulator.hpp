@@ -23,6 +23,9 @@
 
 #pragma once
 
+#include "../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <string>
 #include <vector>
 
@@ -90,22 +93,11 @@ namespace geode
                     "simulations())" )
                 .def( "parameters", &SimulatorType::parameters,
                     pybind11::arg( "simulation" ),
-                    "Return the ParameterDescriptions of the simulation (a "
-                    "SimulationDescription, see simulation_description), in "
-                    "the wizard order: the PhysicalProblem fields and the "
-                    "model physical properties the simulation reads, as the "
-                    "simulator restricts them, then its solver options (group "
-                    "simulator_parameters), if any. Whether the simulator "
-                    "supports the simulation is not checked: see "
-                    "supported_simulations" )
+                    DOC( Simulator, parameters ) )
                 .def( "check", &SimulatorType::check, pybind11::arg( "model" ),
                     pybind11::arg( "problem" ),
                     pybind11::call_guard< pybind11::gil_scoped_release >(),
-                    "Return the SimulationReport of every reason why the "
-                    "simulator cannot run the problem on the model (errors) "
-                    "and of what it would ignore or change (warnings). Data "
-                    "issues are reported, not raised. Each call returns a new "
-                    "report" );
+                    DOC( Simulator, check ) );
             document_abstract_constructor( simulator );
         }
     } // namespace detail

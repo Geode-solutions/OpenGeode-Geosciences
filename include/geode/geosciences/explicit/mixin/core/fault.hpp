@@ -52,6 +52,9 @@ namespace geode
         PASSKEY( FaultsBuilder< dimension >, FaultsBuilderKey );
 
     public:
+        /*!
+         * Kind of a Fault; no_type is the default, when none is defined
+         */
         enum struct FAULT_TYPE
         {
             /// Default value - No fault type defined
@@ -77,8 +80,14 @@ namespace geode
             return component_type_static();
         }
 
+        /*!
+         * Return true if the type of the Fault is defined (not no_type)
+         */
         [[nodiscard]] bool has_type() const;
 
+        /*!
+         * Return the FAULT_TYPE of the Fault, no_type if it is not defined
+         */
         [[nodiscard]] FAULT_TYPE type() const;
 
     public:
