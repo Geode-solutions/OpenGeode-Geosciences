@@ -30,7 +30,6 @@
 
 #include <absl/algorithm/container.h>
 #include <absl/container/flat_hash_map.h>
-#include <absl/container/flat_hash_set.h>
 #include <absl/container/inlined_vector.h>
 #include <absl/strings/str_cat.h>
 
@@ -117,8 +116,11 @@ namespace
                 if( geode::detail::is_csmp_boundary_surface( model_, surface ) )
                 {
                     check_boundary_polygons( surface );
-                    check_boundary_facets( surface );
                 }
+            }
+            for( const auto& block : model_.blocks() )
+            {
+                check_boundary_facets( block );
             }
             report_located( SIMULATION_CHECK_STAGE::mesh, "Blocks",
                 "polyhedra which are not tetrahedra, pyramids, prisms or "
@@ -428,8 +430,6 @@ namespace
             {
                 add_error( "Solver options", error );
             }
-            const auto& output = problem_.output();
-            if( !output.binary || output.restart || output.restart_frequency )
             for( const auto& warning : options.warnings )
             {
                 add_warning( "Solver options", warning );
@@ -438,6 +438,8 @@ namespace
 
         void check_ignored_output()
         {
+            const auto& output = problem_.output();
+            if( !output.binary || output.restart || output.restart_frequency )
             {
                 add_warning(
                     "Output", "format and restarts are ignored by CSMP" );
@@ -494,35 +496,89 @@ namespace
         }
 
         // CSMP boundary elements must be faces of the volume elements
-        void check_boundary_facets( const geode::Surface3D& surface )
+        void check_boundary_facets( const geode::Block3D& block )
         {
-            const auto& mesh = surface.mesh();
-            for( const auto& block : model_.incidences( surface ) )
+            // Boundary polygons, true once found among the Block facets
+            absl::flat_hash_map< CsmpFacetVertices, bool > boundary_polygons;
+            for( const auto& surface : model_.boundaries( block ) )
             {
-                const auto& facets = block_facets( block );
-                std::vector< geode::index_t > outside;
-                for( const auto polygon : geode::Range{ mesh.nb_polygons() } )
-                {
-                    if( !facets.contains( sorted_unique_vertices(
-                            surface, mesh.polygon_vertices( polygon ) ) ) )
-                    {
-                        outside.push_back( polygon );
-                    }
-                }
-                if( outside.empty() )
+                if( !geode::detail::is_csmp_boundary_surface(
+                        model_, surface ) )
                 {
                     continue;
                 }
-                auto& location = outside_facets_.emplace_back(
-                    component_location( surface ) );
-                location.element_type = geode::SIMULATION_ELEMENT_TYPE::polygon;
-                location.elements = std::move( outside );
-                location.nb_elements = mesh.nb_polygons();
-                location.detail = absl::StrCat( "not facets of Block ",
-                    block.name()
-                        ? absl::StrCat( "\"", block.name().value(), "\"" )
-                        : block.id().string() );
+                const auto& mesh = surface.mesh();
+                for( const auto polygon : geode::Range{ mesh.nb_polygons() } )
+                {
+                    boundary_polygons.try_emplace(
+                        sorted_unique_vertices(
+                            surface, mesh.polygon_vertices( polygon ) ),
+                        false );
+                }
             }
+            if( boundary_polygons.empty() )
+            {
+                return;
+            }
+            find_block_facets( block, boundary_polygons );
+            for( const auto& surface : model_.boundaries( block ) )
+            {
+                if( geode::detail::is_csmp_boundary_surface( model_, surface ) )
+                {
+                    report_outside_facets( surface, block, boundary_polygons );
+                }
+            }
+        }
+
+        void find_block_facets( const geode::Block3D& block,
+            absl::flat_hash_map< CsmpFacetVertices, bool >& boundary_polygons )
+            const
+        {
+            const auto& mesh = block.mesh();
+            for( const auto polyhedron : geode::Range{ mesh.nb_polyhedra() } )
+            {
+                for( const auto facet :
+                    geode::LRange{ mesh.nb_polyhedron_facets( polyhedron ) } )
+                {
+                    const auto polygon =
+                        boundary_polygons.find( sorted_unique_vertices(
+                            block, mesh.polyhedron_facet_vertices(
+                                       { polyhedron, facet } ) ) );
+                    if( polygon != boundary_polygons.end() )
+                    {
+                        polygon->second = true;
+                    }
+                }
+            }
+        }
+
+        void report_outside_facets( const geode::Surface3D& surface,
+            const geode::Block3D& block,
+            const absl::flat_hash_map< CsmpFacetVertices, bool >&
+                boundary_polygons )
+        {
+            const auto& mesh = surface.mesh();
+            std::vector< geode::index_t > outside;
+            for( const auto polygon : geode::Range{ mesh.nb_polygons() } )
+            {
+                if( !boundary_polygons.at( sorted_unique_vertices(
+                        surface, mesh.polygon_vertices( polygon ) ) ) )
+                {
+                    outside.push_back( polygon );
+                }
+            }
+            if( outside.empty() )
+            {
+                return;
+            }
+            auto& location =
+                outside_facets_.emplace_back( component_location( surface ) );
+            location.element_type = geode::SIMULATION_ELEMENT_TYPE::polygon;
+            location.elements = std::move( outside );
+            location.nb_elements = mesh.nb_polygons();
+            location.detail = absl::StrCat( "not facets of Block ",
+                block.name() ? absl::StrCat( "\"", block.name().value(), "\"" )
+                             : block.id().string() );
         }
 
         template < typename Vertices >
@@ -538,28 +594,6 @@ namespace
             }
             absl::c_sort( unique_vertices );
             return unique_vertices;
-        }
-
-        const absl::flat_hash_set< CsmpFacetVertices >& block_facets(
-            const geode::Block3D& block )
-        {
-            auto [facets, inserted] = block_facets_.try_emplace( block.id() );
-            if( !inserted )
-            {
-                return facets->second;
-            }
-            const auto& mesh = block.mesh();
-            for( const auto polyhedron : geode::Range{ mesh.nb_polyhedra() } )
-            {
-                for( const auto facet :
-                    geode::LRange{ mesh.nb_polyhedron_facets( polyhedron ) } )
-                {
-                    facets->second.insert( sorted_unique_vertices(
-                        block, mesh.polyhedron_facet_vertices(
-                                   { polyhedron, facet } ) ) );
-                }
-            }
-            return facets->second;
         }
 
         // Every imposed pressure needs the composition of the fluid entering
@@ -635,6 +669,15 @@ namespace
                 model_.physical_property_info( property ).attribute_id );
         }
 
+        [[nodiscard]] bool has_problem_error() const
+        {
+            return absl::c_any_of(
+                report_.issues( SIMULATION_CHECK_STAGE::problem ),
+                []( const geode::SimulationIssue* issue ) {
+                    return issue->is_error();
+                } );
+        }
+
         // Total compressibility of the initial state, pores included
         [[nodiscard]] bool is_multiphase_incompressible() const
         {
@@ -675,15 +718,6 @@ namespace
                 has_meshed_block = true;
                 const auto saturations = pvt.saturations(
                     uniform->composition(), uniform->pressure() );
-        [[nodiscard]] bool has_problem_error() const
-        {
-            return absl::c_any_of(
-                report_.issues( SIMULATION_CHECK_STAGE::problem ),
-                []( const geode::SimulationIssue* issue ) {
-                    return issue->is_error();
-                } );
-        }
-
                 auto compressibility =
                     problem_.material( material->second ).pore_compressibility;
                 for( const auto phase : geode::Indices{ saturations } )
@@ -735,9 +769,6 @@ namespace
         const geode::PhysicalProblem& problem_;
         const geode::BRep& model_;
         geode::SimulationReport& report_;
-        absl::flat_hash_map< geode::uuid,
-            absl::flat_hash_set< CsmpFacetVertices > >
-            block_facets_;
         std::vector< geode::SimulationIssueLocation > invalid_elements_;
         std::vector< geode::SimulationIssueLocation > invalid_polygons_;
         std::vector< geode::SimulationIssueLocation > outside_facets_;
