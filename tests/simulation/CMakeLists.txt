@@ -54,3 +54,30 @@ add_geode_test(
         ${PROJECT_NAME}::explicit
         ${PROJECT_NAME}::simulation
 )
+
+add_geode_test(
+    SOURCE "test-csmp-dead-oil.cpp"
+    DEPENDENCIES
+        OpenGeode::basic
+        ${PROJECT_NAME}::simulation
+)
+
+add_geode_test(
+    SOURCE "test-csmp-mesh.cpp"
+    DEPENDENCIES
+        OpenGeode::basic
+        OpenGeode::geometry
+        OpenGeode::mesh
+        ${PROJECT_NAME}::simulation
+)
+
+add_geode_test(
+    SOURCE "test-csmp-simulator.cpp"
+    DEPENDENCIES
+        OpenGeode::basic
+        OpenGeode::geometry
+        OpenGeode::mesh
+        OpenGeode::model
+        ${PROJECT_NAME}::explicit
+        ${PROJECT_NAME}::simulation
+)
