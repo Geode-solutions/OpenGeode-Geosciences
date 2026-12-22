@@ -32,6 +32,7 @@
 
 #include <geode/geosciences/simulation/core/physical_problem.hpp>
 #include <geode/geosciences/simulation/core/solver_options.hpp>
+#include <geode/geosciences/simulation/helpers/internal/simulation_checker_helpers.hpp>
 
 namespace
 {
@@ -66,6 +67,7 @@ namespace
                 problem_.solver_options().options( "csmp" ) )
             {
                 read_option( key, value );
+                check_ignored_option( key );
             }
             return std::move( report_ );
         }
@@ -135,6 +137,27 @@ namespace
                 report_.errors.push_back( absl::StrCat(
                     "Unknown CSMP solver option \"", key, "\"" ) );
             }
+        }
+
+        void check_ignored_option( std::string_view key )
+        {
+            if( ( key == COUPLING_KEY || key == TOLERANCE_KEY
+                    || key == MAX_ITERATIONS_KEY )
+                && !( problem_.has_flow() && problem_.solid_mechanics() ) )
+            {
+                add_warning( key, "without flow and mechanics coupling" );
+            }
+            else if( key == CFL_KEY
+                     && !geode::internal::is_multiphase( problem_ ) )
+            {
+                add_warning( key, "without multiphase flow" );
+            }
+        }
+
+        void add_warning( std::string_view key, std::string_view reason )
+        {
+            report_.warnings.push_back(
+                absl::StrCat( "\"", key, "\" is ignored by CSMP ", reason ) );
         }
 
         void add_error( std::string_view key,

@@ -105,10 +105,8 @@ namespace
                 check_problem_type();
                 check_ignored_fields();
             }
-            else
-            {
-                check_ignored_solver_and_output();
-            }
+            check_solver_options();
+            check_ignored_output();
         }
 
         void check_mesh()
@@ -421,18 +419,25 @@ namespace
                         "temperature is ignored by CSMP" );
                 }
             }
-            check_ignored_solver_and_output();
         }
 
-        void check_ignored_solver_and_output()
+        void check_solver_options()
         {
-            for( const auto& error :
-                geode::detail::read_csmp_options( problem_ ).errors )
+            const auto options = geode::detail::read_csmp_options( problem_ );
+            for( const auto& error : options.errors )
             {
                 add_error( "Solver options", error );
             }
             const auto& output = problem_.output();
             if( !output.binary || output.restart || output.restart_frequency )
+            for( const auto& warning : options.warnings )
+            {
+                add_warning( "Solver options", warning );
+            }
+        }
+
+        void check_ignored_output()
+        {
             {
                 add_warning(
                     "Output", "format and restarts are ignored by CSMP" );

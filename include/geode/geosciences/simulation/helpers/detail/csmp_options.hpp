@@ -51,8 +51,8 @@ namespace geode::detail
         // Time step factor between two steps, up to the maximum time step
         double time_step_growth_factor{ 2 };
         CSMP_COUPLING coupling{ CSMP_COUPLING::monolithic };
-        // Fixed-stress convergence: relative change of pressure and
-        // displacement between two iterations
+        // Fixed-stress convergence: relative change of the pressure between
+        // two iterations
         double coupling_tolerance{ 1e-8 };
         index_t coupling_max_iterations{ 100 };
         // Multiphase transport sub-step, as a fraction of the explicit
@@ -64,9 +64,14 @@ namespace geode::detail
     {
         CsmpOptions options;
         std::vector< std::string > errors;
+        /// Options the simulation of the problem does not read
+        std::vector< std::string > warnings;
     };
 
-    /// Options of the problem, with an error per unknown key or bad value
+    /*!
+     * Options of the problem, with an error per unknown key or bad value and a
+     * warning per option its simulation ignores
+     */
     [[nodiscard]] CsmpOptionsReport opengeode_geosciences_simulation_api
         read_csmp_options( const PhysicalProblem& problem );
 } // namespace geode::detail

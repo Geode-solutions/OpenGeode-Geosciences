@@ -31,6 +31,7 @@
 #include <vector>
 
 #include <absl/strings/match.h>
+#include <absl/strings/str_cat.h>
 
 #include <geode/basic/logger.hpp>
 #include <geode/basic/variable_attribute.hpp>
@@ -900,6 +901,46 @@ namespace
             { geode::PHASE::oil, { 1e6, 2e7 }, {}, {} }, "at least 2 rows" );
     }
 
+    void check_ignored_option( const geode::BRep& model,
+        geode::PhysicalProblem problem,
+        std::string_view key,
+        std::string_view value,
+        bool ignored )
+    {
+        geode::PhysicalProblemBuilder{ problem }.set_solver_option(
+            "csmp", key, value );
+        const auto report = csmp_check( model, problem );
+        const auto warned = absl::StrContains( report.string(),
+            absl::StrCat( "warning: Solver options: \"", key, "\"" ) );
+        Exception::test( warned == ignored, "[Test] CSMP solver option ", key,
+            ignored ? " should" : " should not",
+            " be reported as ignored: ", report.string() );
+    }
+
+    void test_ignored_solver_options()
+    {
+        const auto flow = flow_model();
+        for( const auto& [key, value] :
+            { std::pair{ "coupling", "fixed_stress" },
+                std::pair{ "coupling/tolerance", "1e-6" },
+                std::pair{ "coupling/max_iterations", "10" },
+                std::pair{ "transport/cfl", "0.3" } } )
+        {
+            check_ignored_option(
+                flow, compressible_problem(), key, value, true );
+        }
+        check_ignored_option( flow, compressible_problem(),
+            "time_step/growth_factor", "1.5", false );
+        const auto box = poroelastic_box();
+        check_ignored_option( box, poromechanics_problem( POROSITY, 0. ),
+            "coupling", "fixed_stress", false );
+        check_ignored_option( box, poromechanics_problem( POROSITY, 0. ),
+            "transport/cfl", "0.3", true );
+        check_ignored_option( oil_water_box(),
+            oil_water_problem( oil_water_fluid( oil_table() ) ),
+            "transport/cfl", "0.3", false );
+    }
+
     void test_invalid_table_phases()
     {
         auto model = oil_water_box();
@@ -994,6 +1035,7 @@ int main()
         test_unsupported_simulation();
         test_invalid_fluids();
         test_inconsistent_dead_oil();
+        test_ignored_solver_options();
         test_invalid_table_phases();
         test_invalid_multiphase_boundaries();
         test_singular_closed_problem();

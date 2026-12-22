@@ -38,6 +38,7 @@
 
 #include <geode/geosciences/explicit/representation/core/structural_model.hpp>
 #include <geode/geosciences/simulation/core/physical_problem.hpp>
+#include <geode/geosciences/simulation/helpers/detail/csmp_options.hpp>
 #include <geode/geosciences/simulation/helpers/internal/csmp_simulation_checker.hpp>
 #include <geode/geosciences/simulation/helpers/simulation_catalog.hpp>
 
@@ -62,7 +63,8 @@ namespace
     geode::ParameterDescription csmp_growth_factor_parameter()
     {
         auto parameter = csmp_solver_option( "time_step/growth_factor",
-            geode::PARAMETER_VALUE_TYPE::number, 2.,
+            geode::PARAMETER_VALUE_TYPE::number,
+            geode::detail::CsmpOptions{}.time_step_growth_factor,
             "Time step factor between two steps, the time step growing from "
             "the initial time step up to the maximum time step (1 for a "
             "constant time step)" );
@@ -72,13 +74,15 @@ namespace
 
     geode::ParameterDescription csmp_coupling_parameter()
     {
+        const geode::detail::CsmpOptions defaults;
         auto tolerance = csmp_solver_option( "coupling/tolerance",
-            geode::PARAMETER_VALUE_TYPE::number, 1e-8,
+            geode::PARAMETER_VALUE_TYPE::number, defaults.coupling_tolerance,
             "Fixed-stress convergence: relative change of the pressure "
             "between two iterations" );
         tolerance.minimum = geode::ParameterBound{ 0., false };
         auto max_iterations = csmp_solver_option( "coupling/max_iterations",
-            geode::PARAMETER_VALUE_TYPE::integer, std::int64_t{ 100 },
+            geode::PARAMETER_VALUE_TYPE::integer,
+            static_cast< std::int64_t >( defaults.coupling_max_iterations ),
             "Fixed-stress iterations per time step" );
         max_iterations.minimum = geode::ParameterBound{ 1., true };
 
