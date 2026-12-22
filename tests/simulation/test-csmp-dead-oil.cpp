@@ -121,6 +121,20 @@ namespace
             pvt.viscosity( 1, PRESSURE ), WATER_VISCOSITY, "water viscosity" );
     }
 
+    void test_pvt_outliving_fluid()
+    {
+        auto fluid = oil_water_fluid( oil_table(), 4e-10 );
+        const geode::detail::DeadOilPvt pvt{ *fluid,
+            geode::COMPOSITION_BASIS::mass };
+        const auto factor = pvt.formation_volume_factor( 0, INITIAL_PRESSURE );
+        const auto viscosity = pvt.viscosity( 0, INITIAL_PRESSURE );
+        fluid.reset();
+        check_value( pvt.formation_volume_factor( 0, INITIAL_PRESSURE ), factor,
+            "oil formation volume factor without the fluid" );
+        check_value( pvt.viscosity( 0, INITIAL_PRESSURE ), viscosity,
+            "oil viscosity without the fluid" );
+    }
+
     void check_saturations(
         geode::COMPOSITION_BASIS basis, double oil_weight, double water_weight )
     {
@@ -353,6 +367,7 @@ int main()
     {
         geode::OpenGeodeGeosciencesSimulationLibrary::initialize();
         test_dead_oil_properties();
+        test_pvt_outliving_fluid();
         test_saturations_from_composition();
         test_geos_wetting_phase();
         test_linear_table_value();

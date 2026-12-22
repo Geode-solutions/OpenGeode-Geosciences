@@ -23,6 +23,7 @@
 
 #pragma once
 
+#include <optional>
 #include <vector>
 
 #include <absl/types/span.h>
@@ -47,6 +48,8 @@ namespace geode::detail
      * tables (constant beyond the table), water formation volume factor
      * B0 exp(-c (p - p_ref)) and constant viscosity.
      * Phases are indexed in the fluid phase order.
+     * The fluid must be valid (no error of the simulation checks on it), its
+     * data is copied.
      */
     class opengeode_geosciences_simulation_api DeadOilPvt
     {
@@ -90,7 +93,8 @@ namespace geode::detail
             double surface_density;
             // Molar weight on the mole basis, 1 on the mass basis
             double fraction_weight;
-            const HydrocarbonPvtTable* table{ nullptr };
+            // No table for water
+            std::optional< HydrocarbonPvtTable > table;
         };
 
         [[nodiscard]] double formation_volume_factor_derivative(

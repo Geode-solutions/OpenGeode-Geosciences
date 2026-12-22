@@ -634,7 +634,8 @@ namespace
         [[nodiscard]] bool is_multiphase_incompressible() const
         {
             const auto* dead_oil = dead_oil_fluid();
-            if( dead_oil == nullptr )
+            // The PVT of an invalid fluid, already reported, is undefined
+            if( dead_oil == nullptr || has_problem_error() )
             {
                 return false;
             }
@@ -669,6 +670,15 @@ namespace
                 has_meshed_block = true;
                 const auto saturations = pvt.saturations(
                     uniform->composition(), uniform->pressure() );
+        [[nodiscard]] bool has_problem_error() const
+        {
+            return absl::c_any_of(
+                report_.issues( SIMULATION_CHECK_STAGE::problem ),
+                []( const geode::SimulationIssue* issue ) {
+                    return issue->is_error();
+                } );
+        }
+
                 auto compressibility =
                     problem_.material( material->second ).pore_compressibility;
                 for( const auto phase : geode::Indices{ saturations } )

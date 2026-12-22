@@ -867,6 +867,39 @@ namespace
         check_refused( model, problem, "needs two fluid phases" );
     }
 
+    void check_refused_fluid( std::vector< geode::FluidComponent > components,
+        std::vector< double > surface_densities,
+        geode::HydrocarbonPvtTable oil_pvt,
+        std::string_view fragment )
+    {
+        // Closed boundaries: the check reads the fluid compressibility
+        check_refused( oil_water_box(),
+            oil_water_problem( std::make_shared< geode::DeadOilFluid >(
+                std::vector< geode::PHASE >{
+                    geode::PHASE::oil, geode::PHASE::water },
+                std::move( components ), std::move( surface_densities ),
+                std::vector< geode::HydrocarbonPvtTable >{
+                    std::move( oil_pvt ) },
+                geode::WaterPvt{ 1e7, 1.02, 0., 5e-4 } ) ),
+            fragment );
+    }
+
+    // Invalid fluids are reported, without computing their properties
+    void test_inconsistent_dead_oil()
+    {
+        const std::vector< geode::FluidComponent > components{ { "oil", 0.2 },
+            { "water", 0.018 } };
+        const std::vector< double > densities{ 800., 1000. };
+        check_refused_fluid( { { "oil", 0.2 } }, densities, oil_table(),
+            "one component per phase" );
+        check_refused_fluid(
+            components, {}, oil_table(), "one positive surface density" );
+        check_refused_fluid( components, densities,
+            { geode::PHASE::oil, {}, {}, {} }, "at least 2 rows" );
+        check_refused_fluid( components, densities,
+            { geode::PHASE::oil, { 1e6, 2e7 }, {}, {} }, "at least 2 rows" );
+    }
+
     void test_invalid_table_phases()
     {
         auto model = oil_water_box();
@@ -960,6 +993,7 @@ int main()
         test_invalid_poromechanics();
         test_unsupported_simulation();
         test_invalid_fluids();
+        test_inconsistent_dead_oil();
         test_invalid_table_phases();
         test_invalid_multiphase_boundaries();
         test_singular_closed_problem();

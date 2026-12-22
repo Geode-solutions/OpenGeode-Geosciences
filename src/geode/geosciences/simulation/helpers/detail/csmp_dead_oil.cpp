@@ -60,7 +60,7 @@ namespace geode::detail
             {
                 if( table.phase == pvt.phase )
                 {
-                    pvt.table = &table;
+                    pvt.table = table;
                 }
             }
         }
@@ -69,7 +69,7 @@ namespace geode::detail
     double DeadOilPvt::formation_volume_factor(
         index_t phase, double pressure ) const
     {
-        if( const auto* table = phases_[phase].table )
+        if( const auto& table = phases_[phase].table )
         {
             return linear_table_value(
                 table->pressures, table->formation_volume_factors, pressure )
@@ -83,7 +83,7 @@ namespace geode::detail
     double DeadOilPvt::formation_volume_factor_derivative(
         index_t phase, double pressure ) const
     {
-        if( const auto* table = phases_[phase].table )
+        if( const auto& table = phases_[phase].table )
         {
             return linear_table_value(
                 table->pressures, table->formation_volume_factors, pressure )
@@ -101,7 +101,7 @@ namespace geode::detail
 
     double DeadOilPvt::viscosity( index_t phase, double pressure ) const
     {
-        if( const auto* table = phases_[phase].table )
+        if( const auto& table = phases_[phase].table )
         {
             return linear_table_value(
                 table->pressures, table->viscosities, pressure )
