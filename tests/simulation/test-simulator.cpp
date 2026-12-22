@@ -47,11 +47,11 @@ namespace
     class DummySimulator final : public geode::Simulator< Model >
     {
     public:
-        [[nodiscard]] absl::Span< const std::string_view >
+        [[nodiscard]] absl::Span< const geode::SIMULATION >
             supported_simulations() const override
         {
-            static constexpr std::array< std::string_view, 1 > SUPPORTED{
-                "single_phase_flow"
+            static constexpr std::array SUPPORTED{
+                geode::SIMULATION::single_phase_flow
             };
             return SUPPORTED;
         }
@@ -97,18 +97,20 @@ namespace
         const geode::BRepSimulator& simulator = dummy;
         const auto supported = simulator.supported_simulations();
         Exception::test(
-            supported.size() == 1 && supported.front() == "single_phase_flow",
+            supported.size() == 1
+                && supported.front() == geode::SIMULATION::single_phase_flow,
             "[Test] Dummy should only support single_phase_flow" );
-        const auto parameters = simulator.parameters(
-            geode::simulation_description( "single_phase_flow" ) );
+        const auto parameters =
+            simulator.parameters( geode::simulation_description(
+                geode::SIMULATION::single_phase_flow ) );
         Exception::test( !parameters.empty(),
             "[Test] Dummy parameters should keep the default ones" );
         Exception::test( !has_parameter( parameters, "gravity" ),
             "[Test] Dummy parameters should not have gravity" );
         Exception::test(
-            has_parameter(
-                simulator.geode::BRepSimulator::parameters(
-                    geode::simulation_description( "single_phase_flow" ) ),
+            has_parameter( simulator.geode::BRepSimulator::parameters(
+                               geode::simulation_description(
+                                   geode::SIMULATION::single_phase_flow ) ),
                 "gravity" ),
             "[Test] Default parameters should have gravity" );
         const geode::BRep brep;
@@ -129,7 +131,7 @@ namespace
             "[Test] Dummy StructuralModel check should report one warning" );
         Exception::test( !simulator
                              .parameters( geode::simulation_description(
-                                 "single_phase_flow" ) )
+                                 geode::SIMULATION::single_phase_flow ) )
                              .empty(),
             "[Test] StructuralModel parameters should not be empty" );
     }

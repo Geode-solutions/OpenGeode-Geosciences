@@ -113,21 +113,21 @@ A PhysicalProblem describes a simulation independently of any simulator. The
 catalogue lists the simulations a problem can describe, and tells which one a
 problem describes:
 
-    >>> [simulation.name for simulation in geosciences.simulations()][:3]
+    >>> [simulation.type.name for simulation in geosciences.simulations()][:3]
     ['single_phase_flow', 'thermal_single_phase_flow', 'multiphase_flow']
-    >>> geosciences.simulation_description("poromechanics")
-    SimulationDescription(name='poromechanics', flow=SimulationFlow.single_phase, thermal=False, mechanics=True)
+    >>> geosciences.simulation_description(geosciences.Simulation.poromechanics)
+    SimulationDescription(type=Simulation.poromechanics, flow=SimulationFlow.single_phase, thermal=False, mechanics=True)
     >>> problem = geosciences.PhysicalProblem()
     >>> problem_builder = geosciences.PhysicalProblemBuilder(problem)
     >>> problem_builder.set_solid_mechanics(
     ...     geosciences.SolidMechanics(geosciences.SolidMechanicsLaw.linear_elastic_isotropic)
     ... )
     >>> geosciences.simulation_of(problem)
-    'solid_mechanics'
+    <Simulation.solid_mechanics: 4>
 
 BRepSimulator and StructuralModelSimulator are the abstract interface of the
 simulators running a problem on a BRep or a StructuralModel:
-supported_simulations() gives the names of the simulations a simulator runs,
+supported_simulations() gives the Simulations a simulator runs,
 parameters(simulation) the ParameterDescriptions to fill for one of them, and
 check(model, problem) a SimulationReport with every reason why it cannot run
 the problem on the model (errors) and what it would ignore or change
@@ -147,7 +147,7 @@ reports name it:
     >>> csmp = geosciences.BRepCsmpSimulator()
     >>> isinstance(csmp, geosciences.BRepSimulator)
     True
-    >>> csmp.supported_simulations()
+    >>> [simulation.name for simulation in csmp.supported_simulations()]
     ['single_phase_flow', 'solid_mechanics', 'poromechanics']
     >>> csmp.check(opengeode.BRep(), problem).simulator()
     'CSMP'

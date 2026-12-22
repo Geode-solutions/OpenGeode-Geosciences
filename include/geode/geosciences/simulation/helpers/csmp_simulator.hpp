@@ -23,7 +23,6 @@
 
 #pragma once
 
-#include <string_view>
 #include <vector>
 
 #include <absl/types/span.h>
@@ -62,7 +61,7 @@ namespace geode
         CsmpSimulator& operator=( CsmpSimulator&& ) = default;
 
         /// single_phase_flow, solid_mechanics and poromechanics
-        [[nodiscard]] absl::Span< const std::string_view >
+        [[nodiscard]] absl::Span< const SIMULATION >
             supported_simulations() const final;
 
         /*!
