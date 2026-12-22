@@ -120,9 +120,6 @@ namespace geode
                     []( const SimulationDescription& description ) {
                         return python_call_repr( "SimulationDescription",
                             { "type=" + enum_repr( description.type ),
-                                "name="
-                                    + python_repr(
-                                        std::string{ description.name } ),
                                 "flow=" + enum_repr( description.flow ),
                                 "thermal=" + python_repr( description.thermal ),
                                 "mechanics="
@@ -131,8 +128,6 @@ namespace geode
                     "Return an unambiguous description of the simulation" )
                 .def_readonly( "type", &SimulationDescription::type,
                     DOC( SimulationDescription, type ) )
-                .def_readonly( "name", &SimulationDescription::name,
-                    DOC( SimulationDescription, name ) )
                 .def_readonly( "flow", &SimulationDescription::flow,
                     DOC( SimulationDescription, flow ) )
                 .def_readonly( "thermal", &SimulationDescription::thermal,

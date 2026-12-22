@@ -108,15 +108,20 @@ namespace
             const auto& simulation = simulations[position];
             const auto& expected = EXPECTED_SIMULATIONS[position];
             Exception::test( simulation.type == expected.type
-                                 && simulation.name == expected.name,
+                                 && geode::simulation_name( simulation.type )
+                                        == expected.name,
                 "[Test] Simulation ", position, " should be ", expected.name,
-                ", not ", simulation.name );
+                ", not ", geode::simulation_name( simulation.type ) );
             Exception::test( simulation.flow == expected.flow
                                  && simulation.thermal == expected.thermal
                                  && simulation.mechanics == expected.mechanics,
-                "[Test] Wrong physics for ", simulation.name );
-            Exception::test( names.insert( simulation.name ).second,
-                "[Test] Duplicated simulation ", simulation.name );
+                "[Test] Wrong physics for ",
+                geode::simulation_name( simulation.type ) );
+            Exception::test(
+                names.insert( geode::simulation_name( simulation.type ) )
+                    .second,
+                "[Test] Duplicated simulation ",
+                geode::simulation_name( simulation.type ) );
         }
     }
 
@@ -127,7 +132,8 @@ namespace
             const auto& simulation =
                 geode::simulation_description( expected.type );
             Exception::test( simulation.type == expected.type
-                                 && simulation.name == expected.name
+                                 && geode::simulation_name( simulation.type )
+                                        == expected.name
                                  && simulation.flow == expected.flow
                                  && simulation.thermal == expected.thermal
                                  && simulation.mechanics == expected.mechanics,
@@ -210,8 +216,7 @@ namespace
         const auto simulation = geode::simulation_of( problem );
         Exception::test( !simulation.has_value(), "[Test] ", what,
             " should have no simulation, not ",
-            simulation ? geode::simulation_description( *simulation ).name
-                       : "" );
+            simulation ? geode::simulation_name( *simulation ) : "" );
     }
 
     void test_simulation_of_each_kind()
@@ -222,8 +227,7 @@ namespace
             const auto simulation = geode::simulation_of( problem );
             Exception::test( simulation == expected.type,
                 "[Test] Problem should be ", expected.name, ", not ",
-                simulation ? geode::simulation_description( *simulation ).name
-                           : "none" );
+                simulation ? geode::simulation_name( *simulation ) : "none" );
         }
     }
 
@@ -479,14 +483,14 @@ namespace
         for( const auto* parameter : all )
         {
             Exception::test( names.insert( parameter->name ).second, "[Test] ",
-                simulation.name, " has parameter ", parameter->name,
-                " several times" );
+                geode::simulation_name( simulation.type ), " has parameter ",
+                parameter->name, " several times" );
             check_parameter( *parameter );
             if( absl::c_linear_search( OPTION_NAMES, parameter->name ) )
             {
                 Exception::test( !parameter->options.empty(), "[Test] ",
                     parameter->name, " should have options in ",
-                    simulation.name );
+                    geode::simulation_name( simulation.type ) );
             }
         }
     }
@@ -506,8 +510,8 @@ namespace
         bool expected )
     {
         Exception::test( has_name( all, name ) == expected, "[Test] ",
-            simulation.name, expected ? " should" : " should not", " have ",
-            name );
+            geode::simulation_name( simulation.type ),
+            expected ? " should" : " should not", " have ", name );
     }
 
     void check_fluid_options( const geode::SimulationDescription& simulation,
@@ -515,7 +519,8 @@ namespace
     {
         const auto* fluid = find( parameters, "fluid_type" );
         Exception::test( fluid != nullptr && fluid->mandatory, "[Test] ",
-            simulation.name, " should have a mandatory fluid.type" );
+            geode::simulation_name( simulation.type ),
+            " should have a mandatory fluid.type" );
         Exception::test(
             find( parameters, "fluid_reference_density" ) == nullptr,
             "[Test] fluid.reference_density should be nested" );
@@ -528,7 +533,7 @@ namespace
                                  && find( single_phase->parameters,
                                         "fluid_reference_density" )
                                         != nullptr,
-                "[Test] ", simulation.name,
+                "[Test] ", geode::simulation_name( simulation.type ),
                 " should only have the SinglePhaseFluid option, with its "
                 "reference density" );
             return;
@@ -536,7 +541,7 @@ namespace
         Exception::test(
             single_phase == nullptr && dead_oil != nullptr
                 && find_option( *fluid, "Co2BrineFluid" ) != nullptr,
-            "[Test] ", simulation.name,
+            "[Test] ", geode::simulation_name( simulation.type ),
             " should have the DeadOilFluid and Co2BrineFluid options" );
         for( const std::string_view column :
             { "pressures", "formation_volume_factors", "viscosities" } )
@@ -859,8 +864,8 @@ namespace
                 const auto* parameter = find( parameters, name );
                 Exception::test( ( parameter != nullptr )
                                      == is_read( expected.reader, simulation ),
-                    "[Test] ", simulation.name, " should list ", name,
-                    " only if it reads it" );
+                    "[Test] ", geode::simulation_name( simulation.type ),
+                    " should list ", name, " only if it reads it" );
                 if( parameter == nullptr )
                 {
                     continue;
@@ -875,7 +880,7 @@ namespace
                         && parameter->value_type == expected.value_type
                         && parameter->mandatory == expected.mandatory,
                     "[Test] Wrong target, type or requirement of ", name,
-                    " in ", simulation.name );
+                    " in ", geode::simulation_name( simulation.type ) );
                 check_range( parameters, name, *expected.range );
             }
             Exception::test( listed, "[Test] ",
@@ -1143,7 +1148,8 @@ namespace
                 continue;
             }
             Exception::test( times != nullptr && rates != nullptr, "[Test] ",
-                simulation.name, " has source times and rates" );
+                geode::simulation_name( simulation.type ),
+                " has source times and rates" );
             Exception::test( times->is_list && rates->is_list,
                 "[Test] The source times and rates are lists" );
             Exception::test( times->mandatory && rates->mandatory,

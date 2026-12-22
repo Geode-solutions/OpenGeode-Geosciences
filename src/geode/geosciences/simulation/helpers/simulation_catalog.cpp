@@ -44,28 +44,23 @@ namespace
 
     constexpr std::array SIMULATIONS{
         SimulationDescription{ SIMULATION::single_phase_flow,
-            "single_phase_flow", SIMULATION_FLOW::single_phase, false, false },
+            SIMULATION_FLOW::single_phase, false, false },
         SimulationDescription{ SIMULATION::thermal_single_phase_flow,
-            "thermal_single_phase_flow", SIMULATION_FLOW::single_phase, true,
-            false },
-        SimulationDescription{ SIMULATION::multiphase_flow, "multiphase_flow",
+            SIMULATION_FLOW::single_phase, true, false },
+        SimulationDescription{ SIMULATION::multiphase_flow,
             SIMULATION_FLOW::multiphase, false, false },
         SimulationDescription{ SIMULATION::thermal_multiphase_flow,
-            "thermal_multiphase_flow", SIMULATION_FLOW::multiphase, true,
-            false },
-        SimulationDescription{ SIMULATION::solid_mechanics, "solid_mechanics",
-            SIMULATION_FLOW::none, false, true },
-        SimulationDescription{ SIMULATION::poromechanics, "poromechanics",
+            SIMULATION_FLOW::multiphase, true, false },
+        SimulationDescription{
+            SIMULATION::solid_mechanics, SIMULATION_FLOW::none, false, true },
+        SimulationDescription{ SIMULATION::poromechanics,
             SIMULATION_FLOW::single_phase, false, true },
         SimulationDescription{ SIMULATION::thermal_poromechanics,
-            "thermal_poromechanics", SIMULATION_FLOW::single_phase, true,
-            true },
+            SIMULATION_FLOW::single_phase, true, true },
         SimulationDescription{ SIMULATION::multiphase_poromechanics,
-            "multiphase_poromechanics", SIMULATION_FLOW::multiphase, false,
-            true },
+            SIMULATION_FLOW::multiphase, false, true },
         SimulationDescription{ SIMULATION::thermal_multiphase_poromechanics,
-            "thermal_multiphase_poromechanics", SIMULATION_FLOW::multiphase,
-            true, true },
+            SIMULATION_FLOW::multiphase, true, true },
     };
 
     SIMULATION_FLOW problem_flow( const geode::PhysicalProblem& problem )
@@ -133,6 +128,32 @@ namespace geode
     absl::Span< const SimulationDescription > simulations()
     {
         return SIMULATIONS;
+    }
+
+    std::string_view simulation_name( SIMULATION simulation )
+    {
+        switch( simulation )
+        {
+            case SIMULATION::single_phase_flow:
+                return "single_phase_flow";
+            case SIMULATION::thermal_single_phase_flow:
+                return "thermal_single_phase_flow";
+            case SIMULATION::multiphase_flow:
+                return "multiphase_flow";
+            case SIMULATION::thermal_multiphase_flow:
+                return "thermal_multiphase_flow";
+            case SIMULATION::solid_mechanics:
+                return "solid_mechanics";
+            case SIMULATION::poromechanics:
+                return "poromechanics";
+            case SIMULATION::thermal_poromechanics:
+                return "thermal_poromechanics";
+            case SIMULATION::multiphase_poromechanics:
+                return "multiphase_poromechanics";
+            case SIMULATION::thermal_multiphase_poromechanics:
+                return "thermal_multiphase_poromechanics";
+        }
+        return "";
     }
 
     const SimulationDescription& simulation_description( SIMULATION simulation )

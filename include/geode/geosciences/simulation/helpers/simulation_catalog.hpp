@@ -83,10 +83,6 @@ namespace geode
          */
         SIMULATION type;
         /*!
-         * Name of the SIMULATION value, shown to users, e.g. poromechanics
-         */
-        std::string_view name;
-        /*!
          * SIMULATION_FLOW of the simulation
          */
         SIMULATION_FLOW flow;
@@ -103,6 +99,10 @@ namespace geode
     /// The 9 simulations: flows, then solid mechanics, then poromechanics
     [[nodiscard]] absl::Span< const SimulationDescription >
         opengeode_geosciences_simulation_api simulations();
+
+    /// Return the name of the simulation, e.g. poromechanics
+    [[nodiscard]] std::string_view opengeode_geosciences_simulation_api
+        simulation_name( SIMULATION simulation );
 
     /// Return the SimulationDescription of the simulation
     [[nodiscard]] opengeode_geosciences_simulation_api const SimulationDescription&

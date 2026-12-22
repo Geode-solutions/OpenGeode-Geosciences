@@ -113,10 +113,10 @@ A PhysicalProblem describes a simulation independently of any simulator. The
 catalogue lists the simulations a problem can describe, and tells which one a
 problem describes:
 
-    >>> [simulation.name for simulation in geosciences.simulations()][:3]
+    >>> [simulation.type.name for simulation in geosciences.simulations()][:3]
     ['single_phase_flow', 'thermal_single_phase_flow', 'multiphase_flow']
     >>> geosciences.simulation_description(geosciences.Simulation.poromechanics)
-    SimulationDescription(type=Simulation.poromechanics, name='poromechanics', flow=SimulationFlow.single_phase, thermal=False, mechanics=True)
+    SimulationDescription(type=Simulation.poromechanics, flow=SimulationFlow.single_phase, thermal=False, mechanics=True)
     >>> problem = geosciences.PhysicalProblem()
     >>> problem_builder = geosciences.PhysicalProblemBuilder(problem)
     >>> problem_builder.set_solid_mechanics(

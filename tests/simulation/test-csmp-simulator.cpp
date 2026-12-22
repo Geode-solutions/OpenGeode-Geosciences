@@ -208,7 +208,8 @@ namespace
             {
                 Exception::test(
                     parameter.item != geode::PARAMETER_ITEM::source_term,
-                    "[Test] CSMP parameters of ", simulation.name,
+                    "[Test] CSMP parameters of ",
+                    geode::simulation_name( simulation.type ),
                     " should not have the source term parameter ",
                     parameter.name );
             }
@@ -227,7 +228,7 @@ namespace
                     == coupled,
                 "[Test] coupling should only be a parameter of coupled flow "
                 "and mechanics: ",
-                simulation.name );
+                geode::simulation_name( simulation.type ) );
         }
         const auto single_phase_flow = geode::simulation_description(
             geode::SIMULATION::single_phase_flow );

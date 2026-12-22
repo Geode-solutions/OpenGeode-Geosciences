@@ -207,7 +207,7 @@ def test_parameters():
                     parameter.item != simulation.ParameterItem.source_term
                     for parameter in parameters
                 ),
-                f"{name}: no source term parameter for {description.name}",
+                f"{name}: no source term parameter for {description.type.name}",
             )
             growth = search_parameter(parameters, "time_step/growth_factor")
             check(
@@ -217,7 +217,7 @@ def test_parameters():
                 and growth.default_value == 2.0
                 and growth.minimum.value == 1.0
                 and growth.minimum.inclusive,
-                f"{name}: time_step/growth_factor of {description.name}",
+                f"{name}: time_step/growth_factor of {description.type.name}",
             )
             coupled = (
                 description.flow != simulation.SimulationFlow.none
@@ -225,7 +225,7 @@ def test_parameters():
             )
             check(
                 (search_parameter(parameters, "coupling") is not None) == coupled,
-                f"{name}: coupling only with flow and mechanics ({description.name})",
+                f"{name}: coupling only with flow and mechanics ({description.type.name})",
             )
         poromechanics = simulator.parameters(
             simulation.simulation_description(simulation.Simulation.poromechanics)

@@ -148,12 +148,11 @@ namespace geode
             && !absl::c_linear_search( supported_simulations(), *simulation ) )
         {
             report.add_error( SIMULATION_CHECK_STAGE::simulator, "Simulation",
-                simulation_description( *simulation ).name,
+                simulation_name( *simulation ),
                 " is not supported by CSMP yet, only ",
                 absl::StrJoin( supported_simulations(), ", ",
                     []( std::string* output, SIMULATION supported ) {
-                        output->append(
-                            simulation_description( supported ).name );
+                        output->append( simulation_name( supported ) );
                     } ),
                 " are" );
         }

@@ -100,21 +100,22 @@ def test_simulations():
     check(isinstance(descriptions, list), "simulations returns a list")
     check(len(descriptions) == 9, "9 simulations")
     for description, (name, flow, thermal, mechanics) in zip(descriptions, SIMULATIONS):
-        check(description.name == name, f"simulation name {description.name}")
-        check(description.type is simulation.Simulation[name], f"{name} type")
+        check(
+            description.type is simulation.Simulation[name],
+            f"simulation {description.type.name} instead of {name}",
+        )
         check(description.flow == simulation.SimulationFlow[flow], f"{name} flow")
         check(description.thermal is thermal, f"{name} thermal")
         check(description.mechanics is mechanics, f"{name} mechanics")
         found = simulation.simulation_description(simulation=description.type)
         check(
-            (found.type, found.name, found.flow, found.thermal, found.mechanics)
-            == (description.type, description.name, description.flow, thermal, mechanics),
+            (found.type, found.flow, found.thermal, found.mechanics)
+            == (description.type, description.flow, thermal, mechanics),
             f"simulation_description({name})",
         )
     check(
         repr(simulation.simulation_description(simulation.Simulation.thermal_poromechanics))
         == "SimulationDescription(type=Simulation.thermal_poromechanics, "
-        "name='thermal_poromechanics', "
         "flow=SimulationFlow.single_phase, thermal=True, mechanics=True)",
         repr(simulation.simulation_description(simulation.Simulation.thermal_poromechanics)),
     )
@@ -194,7 +195,7 @@ def test_simulation_of():
 
 
 READ_ONLY_FIELDS = {
-    simulation.SimulationDescription: ["type", "name", "flow", "thermal", "mechanics"],
+    simulation.SimulationDescription: ["type", "flow", "thermal", "mechanics"],
     simulation.ParameterBound: ["value", "inclusive"],
     simulation.ParameterOption: ["value", "parameters"],
     simulation.ParameterDescription: [
