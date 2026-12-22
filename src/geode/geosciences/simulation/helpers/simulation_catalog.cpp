@@ -31,7 +31,6 @@
 #include <variant>
 
 #include <absl/algorithm/container.h>
-#include <absl/strings/str_join.h>
 
 #include <geode/geosciences/simulation/core/flow_model.hpp>
 #include <geode/geosciences/simulation/core/physical_problem.hpp>
@@ -39,37 +38,35 @@
 
 namespace
 {
+    using geode::SIMULATION;
     using geode::SIMULATION_FLOW;
     using geode::SimulationDescription;
 
     constexpr std::array SIMULATIONS{
-        SimulationDescription{
+        SimulationDescription{ SIMULATION::single_phase_flow,
             "single_phase_flow", SIMULATION_FLOW::single_phase, false, false },
-        SimulationDescription{ "thermal_single_phase_flow",
-            SIMULATION_FLOW::single_phase, true, false },
-        SimulationDescription{
-            "multiphase_flow", SIMULATION_FLOW::multiphase, false, false },
-        SimulationDescription{ "thermal_multiphase_flow",
-            SIMULATION_FLOW::multiphase, true, false },
-        SimulationDescription{
-            "solid_mechanics", SIMULATION_FLOW::none, false, true },
-        SimulationDescription{
-            "poromechanics", SIMULATION_FLOW::single_phase, false, true },
-        SimulationDescription{ "thermal_poromechanics",
-            SIMULATION_FLOW::single_phase, true, true },
-        SimulationDescription{ "multiphase_poromechanics",
-            SIMULATION_FLOW::multiphase, false, true },
-        SimulationDescription{ "thermal_multiphase_poromechanics",
-            SIMULATION_FLOW::multiphase, true, true },
+        SimulationDescription{ SIMULATION::thermal_single_phase_flow,
+            "thermal_single_phase_flow", SIMULATION_FLOW::single_phase, true,
+            false },
+        SimulationDescription{ SIMULATION::multiphase_flow, "multiphase_flow",
+            SIMULATION_FLOW::multiphase, false, false },
+        SimulationDescription{ SIMULATION::thermal_multiphase_flow,
+            "thermal_multiphase_flow", SIMULATION_FLOW::multiphase, true,
+            false },
+        SimulationDescription{ SIMULATION::solid_mechanics, "solid_mechanics",
+            SIMULATION_FLOW::none, false, true },
+        SimulationDescription{ SIMULATION::poromechanics, "poromechanics",
+            SIMULATION_FLOW::single_phase, false, true },
+        SimulationDescription{ SIMULATION::thermal_poromechanics,
+            "thermal_poromechanics", SIMULATION_FLOW::single_phase, true,
+            true },
+        SimulationDescription{ SIMULATION::multiphase_poromechanics,
+            "multiphase_poromechanics", SIMULATION_FLOW::multiphase, false,
+            true },
+        SimulationDescription{ SIMULATION::thermal_multiphase_poromechanics,
+            "thermal_multiphase_poromechanics", SIMULATION_FLOW::multiphase,
+            true, true },
     };
-
-    std::string simulation_names()
-    {
-        return absl::StrJoin( SIMULATIONS, ", ",
-            []( std::string* output, const SimulationDescription& simulation ) {
-                output->append( simulation.name );
-            } );
-    }
 
     SIMULATION_FLOW problem_flow( const geode::PhysicalProblem& problem )
     {
@@ -138,23 +135,22 @@ namespace geode
         return SIMULATIONS;
     }
 
-    const SimulationDescription& simulation_description( std::string_view name )
+    const SimulationDescription& simulation_description( SIMULATION simulation )
     {
-        for( const auto& simulation : SIMULATIONS )
+        for( const auto& description : SIMULATIONS )
         {
-            if( simulation.name == name )
+            if( description.type == simulation )
             {
-                return simulation;
+                return description;
             }
         }
         throw OpenGeodeGeosciencesSimulationException{ nullptr,
-            OpenGeodeException::TYPE::data,
-            "[simulation] Unknown simulation \"", name,
-            "\", valid ones: ", simulation_names() };
+            OpenGeodeException::TYPE::internal,
+            "[simulation_description] Unknown simulation ",
+            static_cast< index_t >( simulation ) };
     }
 
-    std::optional< std::string_view > simulation_of(
-        const PhysicalProblem& problem )
+    std::optional< SIMULATION > simulation_of( const PhysicalProblem& problem )
     {
         if( problem.has_flow() && !problem.flow().has_fluid() )
         {
@@ -168,7 +164,7 @@ namespace geode
             if( simulation.flow == flow && simulation.thermal == thermal
                 && simulation.mechanics == mechanics )
             {
-                return simulation.name;
+                return simulation.type;
             }
         }
         return std::nullopt;

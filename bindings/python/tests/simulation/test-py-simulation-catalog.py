@@ -60,6 +60,7 @@ def check_raises(function, error, message):
 
 def test_enums():
     expected = {
+        simulation.Simulation: [name for name, *_ in SIMULATIONS],
         simulation.SimulationFlow: ["none", "single_phase", "multiphase"],
         simulation.ParameterGroup: [
             "physical_properties",
@@ -100,25 +101,27 @@ def test_simulations():
     check(len(descriptions) == 9, "9 simulations")
     for description, (name, flow, thermal, mechanics) in zip(descriptions, SIMULATIONS):
         check(description.name == name, f"simulation name {description.name}")
+        check(description.type is simulation.Simulation[name], f"{name} type")
         check(description.flow == simulation.SimulationFlow[flow], f"{name} flow")
         check(description.thermal is thermal, f"{name} thermal")
         check(description.mechanics is mechanics, f"{name} mechanics")
-        found = simulation.simulation_description(name=name)
+        found = simulation.simulation_description(simulation=description.type)
         check(
-            (found.name, found.flow, found.thermal, found.mechanics)
-            == (description.name, description.flow, thermal, mechanics),
+            (found.type, found.name, found.flow, found.thermal, found.mechanics)
+            == (description.type, description.name, description.flow, thermal, mechanics),
             f"simulation_description({name})",
         )
     check(
-        repr(simulation.simulation_description("thermal_poromechanics"))
-        == "SimulationDescription(name='thermal_poromechanics', "
+        repr(simulation.simulation_description(simulation.Simulation.thermal_poromechanics))
+        == "SimulationDescription(type=Simulation.thermal_poromechanics, "
+        "name='thermal_poromechanics', "
         "flow=SimulationFlow.single_phase, thermal=True, mechanics=True)",
-        repr(simulation.simulation_description("thermal_poromechanics")),
+        repr(simulation.simulation_description(simulation.Simulation.thermal_poromechanics)),
     )
     check_raises(
-        lambda: simulation.simulation_description("nope"),
-        opengeode.OpenGeodeDataError,
-        "simulation of an unknown name",
+        lambda: simulation.simulation_description("poromechanics"),
+        TypeError,
+        "simulation_description of a string",
     )
 
 
@@ -155,7 +158,7 @@ def problem_with(flow=None, fluid=True, thermal=False, mechanics=False):
 def test_simulation_of():
     check(
         simulation.simulation_of(problem=problem_with(simulation.SinglePhaseFlow()))
-        == "single_phase_flow",
+        is simulation.Simulation.single_phase_flow,
         "simulation_of a single phase problem",
     )
     check(
@@ -163,20 +166,20 @@ def test_simulation_of():
         "simulation_of an empty problem",
     )
     cases = [
-        (problem_with(simulation.SinglePhaseFlow(), thermal=True), "thermal_single_phase_flow"),
+        (problem_with(simulation.SinglePhaseFlow(), thermal=True), simulation.Simulation.thermal_single_phase_flow),
         (
             problem_with(simulation.MultiphaseFlow(simulation.CompositionBasis.mass)),
-            "multiphase_flow",
+            simulation.Simulation.multiphase_flow,
         ),
-        (problem_with(mechanics=True), "solid_mechanics"),
-        (problem_with(simulation.SinglePhaseFlow(), mechanics=True), "poromechanics"),
+        (problem_with(mechanics=True), simulation.Simulation.solid_mechanics),
+        (problem_with(simulation.SinglePhaseFlow(), mechanics=True), simulation.Simulation.poromechanics),
         (
             problem_with(
                 simulation.MultiphaseFlow(simulation.CompositionBasis.mole),
                 thermal=True,
                 mechanics=True,
             ),
-            "thermal_multiphase_poromechanics",
+            simulation.Simulation.thermal_multiphase_poromechanics,
         ),
         # A flow without fluid, or thermal parameters without flow
         (problem_with(simulation.SinglePhaseFlow(), fluid=False), None),
@@ -191,7 +194,7 @@ def test_simulation_of():
 
 
 READ_ONLY_FIELDS = {
-    simulation.SimulationDescription: ["name", "flow", "thermal", "mechanics"],
+    simulation.SimulationDescription: ["type", "name", "flow", "thermal", "mechanics"],
     simulation.ParameterBound: ["value", "inclusive"],
     simulation.ParameterOption: ["value", "parameters"],
     simulation.ParameterDescription: [

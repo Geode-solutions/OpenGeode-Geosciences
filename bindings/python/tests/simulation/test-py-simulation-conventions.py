@@ -59,6 +59,17 @@ def test_enums():
             "simulator",
         ],
         simulation.SimulationElementType: ["none", "vertex", "polygon", "polyhedron"],
+        simulation.Simulation: [
+            "single_phase_flow",
+            "thermal_single_phase_flow",
+            "multiphase_flow",
+            "thermal_multiphase_flow",
+            "solid_mechanics",
+            "poromechanics",
+            "thermal_poromechanics",
+            "multiphase_poromechanics",
+            "thermal_multiphase_poromechanics",
+        ],
         simulation.SimulationFlow: ["none", "single_phase", "multiphase"],
         simulation.ParameterGroup: [
             "physical_properties",

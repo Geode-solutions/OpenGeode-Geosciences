@@ -88,12 +88,11 @@ namespace geode
                 .def(
                     "supported_simulations",
                     []( const SimulatorType& self ) {
-                        const auto names = self.supported_simulations();
-                        return std::vector< std::string >(
-                            names.begin(), names.end() );
+                        const auto simulations = self.supported_simulations();
+                        return std::vector< SIMULATION >(
+                            simulations.begin(), simulations.end() );
                     },
-                    "Return the names of the simulations it can run (see "
-                    "simulations())" )
+                    DOC( Simulator, supported_simulations ) )
                 .def( "parameters", &SimulatorType::parameters,
                     pybind11::arg( "simulation" ),
                     DOC( Simulator, parameters ) )

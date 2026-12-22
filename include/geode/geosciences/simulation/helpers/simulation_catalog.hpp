@@ -43,6 +43,23 @@ namespace geode
 namespace geode
 {
     /*!
+     * Simulation a PhysicalProblem can describe, see simulation_description()
+     * for its physics
+     */
+    enum struct SIMULATION : std::uint8_t
+    {
+        single_phase_flow,
+        thermal_single_phase_flow,
+        multiphase_flow,
+        thermal_multiphase_flow,
+        solid_mechanics,
+        poromechanics,
+        thermal_poromechanics,
+        multiphase_poromechanics,
+        thermal_multiphase_poromechanics
+    };
+
+    /*!
      * Flow of a simulation: none, single_phase (any flow model but
      * MultiphaseFlow) or multiphase (MultiphaseFlow)
      */
@@ -62,7 +79,11 @@ namespace geode
     struct SimulationDescription
     {
         /*!
-         * Key used by code and shown to users, e.g. poromechanics
+         * SIMULATION described
+         */
+        SIMULATION type;
+        /*!
+         * Name of the SIMULATION value, shown to users, e.g. poromechanics
          */
         std::string_view name;
         /*!
@@ -83,17 +104,17 @@ namespace geode
     [[nodiscard]] absl::Span< const SimulationDescription >
         opengeode_geosciences_simulation_api simulations();
 
-    /// Throws a data error if no simulation has this name
+    /// Return the SimulationDescription of the simulation
     [[nodiscard]] opengeode_geosciences_simulation_api const SimulationDescription&
-        simulation_description( std::string_view name );
+        simulation_description( SIMULATION simulation );
 
     /*!
-     * Return the name of the simulation the PhysicalProblem describes, from its
+     * Return the simulation the PhysicalProblem describes, from its
      * flow model (MultiphaseFlow or not), thermal parameters and solid
      * mechanics. std::nullopt without flow nor solid mechanics, with a flow
      * model without fluid, or with thermal parameters without flow
      */
-    [[nodiscard]] std::optional< std::string_view >
+    [[nodiscard]] std::optional< SIMULATION >
         opengeode_geosciences_simulation_api simulation_of(
             const PhysicalProblem& problem );
 

@@ -45,6 +45,23 @@ namespace geode
 
         void define_simulation_catalog_enums( pybind11::module& module )
         {
+            pybind11::native_enum< SIMULATION >(
+                module, "Simulation", "enum.Enum", DOC( SIMULATION ) )
+                .value( "single_phase_flow", SIMULATION::single_phase_flow )
+                .value( "thermal_single_phase_flow",
+                    SIMULATION::thermal_single_phase_flow )
+                .value( "multiphase_flow", SIMULATION::multiphase_flow )
+                .value( "thermal_multiphase_flow",
+                    SIMULATION::thermal_multiphase_flow )
+                .value( "solid_mechanics", SIMULATION::solid_mechanics )
+                .value( "poromechanics", SIMULATION::poromechanics )
+                .value(
+                    "thermal_poromechanics", SIMULATION::thermal_poromechanics )
+                .value( "multiphase_poromechanics",
+                    SIMULATION::multiphase_poromechanics )
+                .value( "thermal_multiphase_poromechanics",
+                    SIMULATION::thermal_multiphase_poromechanics )
+                .finalize();
             pybind11::native_enum< SIMULATION_FLOW >(
                 module, "SimulationFlow", "enum.Enum", DOC( SIMULATION_FLOW ) )
                 .value( "none", SIMULATION_FLOW::none )
@@ -102,7 +119,8 @@ namespace geode
                     "__repr__",
                     []( const SimulationDescription& description ) {
                         return python_call_repr( "SimulationDescription",
-                            { "name="
+                            { "type=" + enum_repr( description.type ),
+                                "name="
                                     + python_repr(
                                         std::string{ description.name } ),
                                 "flow=" + enum_repr( description.flow ),
@@ -111,6 +129,8 @@ namespace geode
                                     + python_repr( description.mechanics ) } );
                     },
                     "Return an unambiguous description of the simulation" )
+                .def_readonly( "type", &SimulationDescription::type,
+                    DOC( SimulationDescription, type ) )
                 .def_readonly( "name", &SimulationDescription::name,
                     DOC( SimulationDescription, name ) )
                 .def_readonly( "flow", &SimulationDescription::flow,
@@ -225,14 +245,8 @@ namespace geode
             },
             "Return the 9 SimulationDescriptions: flows, then solid "
             "mechanics, then poromechanics" );
-        module.def(
-            "simulation_description",
-            []( std::string_view name ) {
-                return simulation_description( name );
-            },
-            pybind11::arg( "name" ),
-            "Return the SimulationDescription of this name; raise an "
-            "OpenGeodeDataError if no simulation has this name" );
+        module.def( "simulation_description", &simulation_description,
+            pybind11::arg( "simulation" ), DOC( simulation_description ) );
         module.def( "simulation_of", &simulation_of, pybind11::arg( "problem" ),
             DOC( simulation_of ) );
     }

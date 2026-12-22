@@ -27,7 +27,6 @@
 #include <array>
 #include <cstdint>
 #include <string>
-#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -110,12 +109,11 @@ namespace geode
     CsmpSimulator< Model >::~CsmpSimulator() = default;
 
     template < typename Model >
-    absl::Span< const std::string_view >
+    absl::Span< const SIMULATION >
         CsmpSimulator< Model >::supported_simulations() const
     {
-        static constexpr std::array< std::string_view, 3 > SUPPORTED{
-            "single_phase_flow", "solid_mechanics", "poromechanics"
-        };
+        static constexpr std::array SUPPORTED{ SIMULATION::single_phase_flow,
+            SIMULATION::solid_mechanics, SIMULATION::poromechanics };
         return SUPPORTED;
     }
 
@@ -150,8 +148,14 @@ namespace geode
             && !absl::c_linear_search( supported_simulations(), *simulation ) )
         {
             report.add_error( SIMULATION_CHECK_STAGE::simulator, "Simulation",
-                *simulation, " is not supported by CSMP yet, only ",
-                absl::StrJoin( supported_simulations(), ", " ), " are" );
+                simulation_description( *simulation ).name,
+                " is not supported by CSMP yet, only ",
+                absl::StrJoin( supported_simulations(), ", ",
+                    []( std::string* output, SIMULATION supported ) {
+                        output->append(
+                            simulation_description( supported ).name );
+                    } ),
+                " are" );
         }
         return report;
     }

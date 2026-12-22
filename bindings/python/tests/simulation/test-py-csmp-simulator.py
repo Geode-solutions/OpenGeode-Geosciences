@@ -35,7 +35,11 @@ SIMULATORS = {
         explicit.StructuralModel,
     ),
 }
-SUPPORTED = ["single_phase_flow", "solid_mechanics", "poromechanics"]
+SUPPORTED = [
+    simulation.Simulation.single_phase_flow,
+    simulation.Simulation.solid_mechanics,
+    simulation.Simulation.poromechanics,
+]
 
 
 def check(condition, message):
@@ -224,7 +228,7 @@ def test_parameters():
                 f"{name}: coupling only with flow and mechanics ({description.name})",
             )
         poromechanics = simulator.parameters(
-            simulation.simulation_description("poromechanics")
+            simulation.simulation_description(simulation.Simulation.poromechanics)
         )
         coupling = search_parameter(poromechanics, "coupling")
         check(
@@ -254,7 +258,7 @@ def test_refused_source_term():
         simulation.SourceTerm("injector", "water", [simulation.RateStep(0.0, 1.0)])
     )
     check(
-        simulation.simulation_of(problem) == "single_phase_flow",
+        simulation.simulation_of(problem) is simulation.Simulation.single_phase_flow,
         "the source term problem is a single_phase_flow",
     )
     report = simulation.BRepCsmpSimulator().check(
@@ -278,7 +282,7 @@ def test_refused_thermal():
 def test_unsupported_simulation():
     problem = dead_oil_problem()
     check(
-        simulation.simulation_of(problem) == "multiphase_flow",
+        simulation.simulation_of(problem) is simulation.Simulation.multiphase_flow,
         "the dead oil problem is a multiphase_flow",
     )
     report = simulation.BRepCsmpSimulator().check(opengeode.BRep(), problem)
@@ -286,7 +290,7 @@ def test_unsupported_simulation():
         report,
         "Simulation",
         "multiphase_flow is not supported by CSMP yet, only "
-        + ", ".join(SUPPORTED),
+        + ", ".join(supported.name for supported in SUPPORTED),
         "multiphase_flow",
     )
 

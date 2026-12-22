@@ -108,11 +108,11 @@ namespace
     class DummySimulator final : public geode::BRepSimulator
     {
     public:
-        [[nodiscard]] absl::Span< const std::string_view >
+        [[nodiscard]] absl::Span< const geode::SIMULATION >
             supported_simulations() const override
         {
-            static constexpr std::array< std::string_view, 1 > SUPPORTED{
-                "single_phase_flow"
+            static constexpr std::array SUPPORTED{
+                geode::SIMULATION::single_phase_flow
             };
             return SUPPORTED;
         }
