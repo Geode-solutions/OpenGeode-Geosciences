@@ -43,6 +43,7 @@
 
 #include "builder/physical_problem_builder.hpp"
 
+#include "helpers/csmp_simulator.hpp"
 #include "helpers/simulation_catalog.hpp"
 #include "helpers/simulation_report.hpp"
 #include "helpers/simulator.hpp"
@@ -63,8 +64,10 @@ PYBIND11_MODULE( opengeode_geosciences_py_simulation, module )
         "the interface of the simulators (BRepSimulator, "
         "StructuralModelSimulator: supported simulations, parameters and "
         "the check that a simulator can run a problem on a model, giving a "
-        "SimulationReport), whose implementations come with the simulator "
-        "libraries. Imports the explicit extension module "
+        "SimulationReport) and the openCSMP simulators checking problems "
+        "(BRepCsmpSimulator, StructuralModelCsmpSimulator); the other "
+        "simulators come with the simulator libraries. Imports the explicit "
+        "extension module "
         "(opengeode_geosciences_py_explicit). Call "
         "OpenGeodeGeosciencesSimulationLibrary.initialize() before using the "
         "module.";
@@ -97,6 +100,7 @@ PYBIND11_MODULE( opengeode_geosciences_py_simulation, module )
     geode::define_simulation_report( module );
     geode::define_simulation_catalog( module );
     geode::define_simulator( module );
+    geode::define_csmp_simulator( module );
 
     geode::define_physical_problem_io( module );
     geode::document_missing_constructors( module );

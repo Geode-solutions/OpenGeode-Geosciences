@@ -36,6 +36,7 @@ add_geode_python_binding(
         "core/solver_options.hpp"
         "core/source_term.hpp"
         "core/thermal_parameters.hpp"
+        "helpers/csmp_simulator.hpp"
         "helpers/simulation_catalog.hpp"
         "helpers/simulation_report.hpp"
         "helpers/simulator.hpp"
