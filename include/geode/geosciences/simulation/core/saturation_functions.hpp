@@ -38,11 +38,18 @@ namespace bitsery
 
 namespace geode
 {
-    /// Sampled curve f(S), linearly interpolated
+    /*!
+     * Sampled curve f(S) of the saturation S, linearly interpolated
+     */
     struct opengeode_geosciences_simulation_api SaturationTable
     {
-        /// Strictly increasing, in [0, 1]
+        /*!
+         * Saturations, strictly increasing in [0, 1]
+         */
         std::vector< double > saturations;
+        /*!
+         * Value of the curve for each saturation
+         */
         std::vector< double > values;
 
     private:
@@ -52,17 +59,26 @@ namespace geode
     };
 
     /*!
-     * Relative permeability law. Leaf classes must never be renamed: their
-     * type name is written in saved files.
+     * Relative permeability law of a Material. The leaf classes are
+     * BrooksCoreyRelativePermeability and TableRelativePermeability
+     *
+     * Leaf classes must never be renamed: their type name is written in saved
+     * files.
      */
     class opengeode_geosciences_simulation_api RelativePermeability
     {
     public:
         virtual ~RelativePermeability();
 
+        /*!
+         * Return the name of the type of the law, written in the saved files
+         */
         [[nodiscard]] virtual std::string_view type_name() const = 0;
 
-        /// Order gives the phase index of every per-phase vector
+        /*!
+         * Return the list of the Phases, whose order gives the phase index of
+         * every per-phase vector
+         */
         [[nodiscard]] absl::Span< const PHASE > phases() const
         {
             return phases_;
@@ -84,17 +100,30 @@ namespace geode
         std::vector< PHASE > phases_;
     };
 
+    /*!
+     * Brooks-Corey relative permeability law
+     */
     class opengeode_geosciences_simulation_api BrooksCoreyRelativePermeability
         final : public RelativePermeability
     {
     public:
+        /*!
+         * Build an empty law
+         */
         BrooksCoreyRelativePermeability();
-        /// One value per phase in each vector, in the phase order
+        /*!
+         * Build a law from its phases and one residual saturation, exponent and
+         * maximum value per phase, in the phase order. The values are not
+         * validated (see BRepSimulator::check)
+         */
         BrooksCoreyRelativePermeability( std::vector< PHASE > phases,
             std::vector< double > residual_saturations,
             std::vector< double > exponents,
             std::vector< double > max_values );
 
+        /*!
+         * Return the name of the type (BrooksCoreyRelativePermeability)
+         */
         [[nodiscard]] static std::string_view type_name_static()
         {
             return "BrooksCoreyRelativePermeability";
@@ -102,17 +131,25 @@ namespace geode
 
         [[nodiscard]] std::string_view type_name() const final;
 
-        /// One value per phase
+        /*!
+         * Return the residual saturation of each phase
+         */
         [[nodiscard]] absl::Span< const double > residual_saturations() const
         {
             return residual_saturations_;
         }
 
+        /*!
+         * Return the exponent of each phase
+         */
         [[nodiscard]] absl::Span< const double > exponents() const
         {
             return exponents_;
         }
 
+        /*!
+         * Return the maximum relative permeability of each phase
+         */
         [[nodiscard]] absl::Span< const double > max_values() const
         {
             return max_values_;
@@ -129,15 +166,27 @@ namespace geode
         std::vector< double > max_values_;
     };
 
-    /// Two-phase relative permeability curves (SWOF/SGOF-like)
+    /*!
+     * Relative permeability curves of two phases (SWOF or SGOF like)
+     */
     struct
         opengeode_geosciences_simulation_api TwoPhaseRelativePermeabilityTable
     {
+        /*!
+         * Wetting Phase
+         */
         PHASE wetting_phase{ PHASE::water };
+        /*!
+         * Non wetting Phase
+         */
         PHASE non_wetting_phase{ PHASE::oil };
-        /// kr of the wetting phase versus its saturation
+        /*!
+         * Relative permeability of the wetting phase versus its saturation
+         */
         SaturationTable wetting_kr;
-        /// kr of the non-wetting phase versus its saturation
+        /*!
+         * Relative permeability of the non wetting phase versus its saturation
+         */
         SaturationTable non_wetting_kr;
 
     private:
@@ -146,15 +195,28 @@ namespace geode
         void serialize( Archive& archive );
     };
 
+    /*!
+     * Relative permeability law given by tables
+     */
     class opengeode_geosciences_simulation_api TableRelativePermeability final
         : public RelativePermeability
     {
     public:
+        /*!
+         * Build an empty law
+         */
         TableRelativePermeability();
-        /// One table for two phases, two (water-oil and gas-oil) for three
+        /*!
+         * Build a law from its phases and one table for two phases, two
+         * (water-oil and gas-oil) for three. The values are not validated (see
+         * BRepSimulator::check)
+         */
         TableRelativePermeability( std::vector< PHASE > phases,
             std::vector< TwoPhaseRelativePermeabilityTable > tables );
 
+        /*!
+         * Return the name of the type (TableRelativePermeability)
+         */
         [[nodiscard]] static std::string_view type_name_static()
         {
             return "TableRelativePermeability";
@@ -179,17 +241,26 @@ namespace geode
     };
 
     /*!
-     * Capillary pressure law. Leaf classes must never be renamed: their type
-     * name is written in saved files.
+     * Capillary pressure law of a Material. The leaf classes are
+     * BrooksCoreyCapillaryPressure and TableCapillaryPressure
+     *
+     * Leaf classes must never be renamed: their type name is written in saved
+     * files.
      */
     class opengeode_geosciences_simulation_api CapillaryPressure
     {
     public:
         virtual ~CapillaryPressure();
 
+        /*!
+         * Return the name of the type of the law, written in the saved files
+         */
         [[nodiscard]] virtual std::string_view type_name() const = 0;
 
-        /// Order gives the phase index of every per-phase vector
+        /*!
+         * Return the list of the Phases, whose order gives the phase index of
+         * every per-phase vector
+         */
         [[nodiscard]] absl::Span< const PHASE > phases() const
         {
             return phases_;
@@ -211,21 +282,31 @@ namespace geode
         std::vector< PHASE > phases_;
     };
 
-    /// Pc = entry_pressure * Se^(-1/lambda)
+    /*!
+     * Brooks-Corey capillary pressure law: Pc = entry_pressure * Se^(-1/lambda)
+     */
     class opengeode_geosciences_simulation_api BrooksCoreyCapillaryPressure
         final : public CapillaryPressure
     {
     public:
+        /*!
+         * Build an empty law
+         */
         BrooksCoreyCapillaryPressure();
         /*!
-         * One value per phase in each vector, in the phase order.
-         * entry_pressures in Pa, pore_size_distribution_indices is lambda.
+         * Build a law from its phases and one residual saturation, entry
+         * pressure (Pa) and pore size distribution index (lambda) per phase, in
+         * the phase order. The values are not validated (see
+         * BRepSimulator::check)
          */
         BrooksCoreyCapillaryPressure( std::vector< PHASE > phases,
             std::vector< double > residual_saturations,
             std::vector< double > entry_pressures,
             std::vector< double > pore_size_distribution_indices );
 
+        /*!
+         * Return the name of the type (BrooksCoreyCapillaryPressure)
+         */
         [[nodiscard]] static std::string_view type_name_static()
         {
             return "BrooksCoreyCapillaryPressure";
@@ -233,19 +314,25 @@ namespace geode
 
         [[nodiscard]] std::string_view type_name() const final;
 
-        /// One value per phase
+        /*!
+         * Return the residual saturation of each phase
+         */
         [[nodiscard]] absl::Span< const double > residual_saturations() const
         {
             return residual_saturations_;
         }
 
-        /// Pa
+        /*!
+         * Return the entry pressure of each phase in Pa
+         */
         [[nodiscard]] absl::Span< const double > entry_pressures() const
         {
             return entry_pressures_;
         }
 
-        /// lambda
+        /*!
+         * Return the pore size distribution index (lambda) of each phase
+         */
         [[nodiscard]] absl::Span< const double >
             pore_size_distribution_indices() const
         {
@@ -263,11 +350,24 @@ namespace geode
         std::vector< double > pore_size_distribution_indices_;
     };
 
-    /// Capillary pressure (Pa) versus wetting phase saturation
+    /*!
+     * Capillary pressure curve of two phases
+     *
+     * Capillary pressure (Pa) versus wetting phase saturation.
+     */
     struct opengeode_geosciences_simulation_api TwoPhaseCapillaryPressureTable
     {
+        /*!
+         * Wetting Phase
+         */
         PHASE wetting_phase{ PHASE::water };
+        /*!
+         * Non wetting Phase
+         */
         PHASE non_wetting_phase{ PHASE::oil };
+        /*!
+         * Capillary pressure in Pa versus the wetting phase saturation
+         */
         SaturationTable pressure;
 
     private:
@@ -276,14 +376,27 @@ namespace geode
         void serialize( Archive& archive );
     };
 
+    /*!
+     * Capillary pressure law given by tables
+     */
     class opengeode_geosciences_simulation_api TableCapillaryPressure final
         : public CapillaryPressure
     {
     public:
+        /*!
+         * Build an empty law
+         */
         TableCapillaryPressure();
+        /*!
+         * Build a law from its phases and its tables. The values are not
+         * validated (see BRepSimulator::check)
+         */
         TableCapillaryPressure( std::vector< PHASE > phases,
             std::vector< TwoPhaseCapillaryPressureTable > tables );
 
+        /*!
+         * Return the name of the type (TableCapillaryPressure)
+         */
         [[nodiscard]] static std::string_view type_name_static()
         {
             return "TableCapillaryPressure";

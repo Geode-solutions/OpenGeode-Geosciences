@@ -23,6 +23,9 @@
 
 #pragma once
 
+#include "../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <pybind11/native_enum.h>
 
 #include <geode/model/mixin/core/component.hpp>
@@ -35,20 +38,12 @@ namespace geode
     {
         pybind11::native_enum< SIMULATION_ISSUE_SEVERITY >( module,
             "SimulationIssueSeverity", "enum.Enum",
-            "Severity of an issue: an error prevents the simulation, a "
-            "warning points to data the simulation ignores or that is "
-            "probably wrong" )
+            DOC( SIMULATION_ISSUE_SEVERITY ) )
             .value( "error", SIMULATION_ISSUE_SEVERITY::error )
             .value( "warning", SIMULATION_ISSUE_SEVERITY::warning )
             .finalize();
         pybind11::native_enum< SIMULATION_CHECK_STAGE >( module,
-            "SimulationCheckStage", "enum.Enum",
-            "Part of the check that found an issue, in report order: problem "
-            "(fluid, materials, initial conditions, schedule, without the "
-            "model), regions (the Blocks covered by the materials and the "
-            "initial conditions), mesh (the component meshes), properties "
-            "(the physical properties of the model) and simulator (what the "
-            "simulator does not support or ignores)" )
+            "SimulationCheckStage", "enum.Enum", DOC( SIMULATION_CHECK_STAGE ) )
             .value( "problem", SIMULATION_CHECK_STAGE::problem )
             .value( "regions", SIMULATION_CHECK_STAGE::regions )
             .value( "mesh", SIMULATION_CHECK_STAGE::mesh )
@@ -57,9 +52,7 @@ namespace geode
             .finalize();
         pybind11::native_enum< SIMULATION_ELEMENT_TYPE >( module,
             "SimulationElementType", "enum.Enum",
-            "Type of the mesh elements of a SimulationIssueLocation; none "
-            "when the issue is about the component, not some of its "
-            "elements" )
+            DOC( SIMULATION_ELEMENT_TYPE ) )
             .value( "none", SIMULATION_ELEMENT_TYPE::none )
             .value( "vertex", SIMULATION_ELEMENT_TYPE::vertex )
             .value( "polygon", SIMULATION_ELEMENT_TYPE::polygon )
@@ -67,13 +60,10 @@ namespace geode
             .finalize();
         module.def( "simulation_check_stage_string",
             &simulation_check_stage_string, pybind11::arg( "stage" ),
-            "Return the title of the SimulationCheckStage in the reports, "
-            "e.g. Region assignment" );
+            DOC( simulation_check_stage_string ) );
 
-        pybind11::class_< SimulationIssueLocation > location_class( module,
-            "SimulationIssueLocation",
-            "Model component, and some of its mesh elements, involved in an "
-            "issue" );
+        pybind11::class_< SimulationIssueLocation > location_class(
+            module, "SimulationIssueLocation", DOC( SimulationIssueLocation ) );
         define_string_representation( location_class,
             []( const SimulationIssueLocation& location ) {
                 return "SimulationIssueLocation(component="
@@ -84,32 +74,28 @@ namespace geode
             .def( pybind11::init<>(), "Build an empty location" );
         def_readwrite_named( location_class, "component",
             &SimulationIssueLocation::component,
-            "ComponentID of the component of the issue" );
+            DOC( SimulationIssueLocation, component ) );
         def_readwrite_named( location_class, "name",
             &SimulationIssueLocation::name,
-            "Name of the component, empty if it has none" );
+            DOC( SimulationIssueLocation, name ) );
         def_readwrite_named( location_class, "element_type",
             &SimulationIssueLocation::element_type,
-            "SimulationElementType of the elements" );
+            DOC( SimulationIssueLocation, element_type ) );
         def_readwrite_named( location_class, "elements",
             &SimulationIssueLocation::elements,
-            "Indices of the elements involved, empty if all_elements" );
+            DOC( SimulationIssueLocation, elements ) );
         def_readwrite_named( location_class, "all_elements",
             &SimulationIssueLocation::all_elements,
-            "True if every element of this type is involved, they are not "
-            "listed" );
+            DOC( SimulationIssueLocation, all_elements ) );
         def_readwrite_named( location_class, "nb_elements",
             &SimulationIssueLocation::nb_elements,
-            "Number of elements of this type in the mesh of the component" );
+            DOC( SimulationIssueLocation, nb_elements ) );
         def_readwrite_named( location_class, "detail",
             &SimulationIssueLocation::detail,
-            "Optional precision, e.g. no attribute" );
+            DOC( SimulationIssueLocation, detail ) );
 
-        pybind11::class_< SimulationIssue > issue_class( module,
-            "SimulationIssue",
-            "Issue found when checking that a simulator can simulate a "
-            "problem on a model: its severity, stage, subject, message, "
-            "optional fix and locations" );
+        pybind11::class_< SimulationIssue > issue_class(
+            module, "SimulationIssue", DOC( SimulationIssue ) );
         define_string_representation( issue_class,
             []( const SimulationIssue& issue ) {
                 return "SimulationIssue(severity="
@@ -121,22 +107,21 @@ namespace geode
             .def( "add_location", &SimulationIssue::add_location,
                 pybind11::arg( "component" ),
                 pybind11::return_value_policy::reference_internal,
-                "Add a location on the whole Component3D and return it" )
+                DOC( SimulationIssue, add_location ) )
             .def( "is_error", &SimulationIssue::is_error,
-                "Return True if the issue is an error" )
+                DOC( SimulationIssue, is_error ) )
             .def_readonly( "severity", &SimulationIssue::severity,
-                "SimulationIssueSeverity of the issue" )
+                DOC( SimulationIssue, severity ) )
             .def_readonly( "stage", &SimulationIssue::stage,
-                "SimulationCheckStage that found the issue" )
+                DOC( SimulationIssue, stage ) )
             .def_readonly( "subject", &SimulationIssue::subject,
-                "What the issue is about: a problem item, a physical "
-                "property name..." )
+                DOC( SimulationIssue, subject ) )
+            .def_readonly( "message", &SimulationIssue::message,
+                DOC( SimulationIssue, message ) )
             .def_readonly(
-                "message", &SimulationIssue::message, "Message of the issue" )
-            .def_readonly( "fix", &SimulationIssue::fix,
-                "How to solve the issue, empty if it is not obvious" )
+                "fix", &SimulationIssue::fix, DOC( SimulationIssue, fix ) )
             .def_readonly( "locations", &SimulationIssue::locations,
-                "SimulationIssueLocations of the issue" );
+                DOC( SimulationIssue, locations ) );
 
         const auto add_issue =
             []( SimulationReport& report, SIMULATION_ISSUE_SEVERITY severity,
@@ -150,10 +135,8 @@ namespace geode
                 report.add_issue( std::move( issue ) );
             };
         define_string_representation(
-            pybind11::class_< SimulationReport >( module, "SimulationReport",
-                "Every issue found when checking that a simulator can "
-                "simulate a problem on a model; the problem is simulable if "
-                "there is no error" ),
+            pybind11::class_< SimulationReport >(
+                module, "SimulationReport", DOC( SimulationReport ) ),
             []( const SimulationReport& report ) {
                 return "SimulationReport(simulator="
                        + python_repr( std::string{ report.simulator() } )
@@ -165,22 +148,21 @@ namespace geode
             } )
             .def( pybind11::init<>(), "Build an empty report" )
             .def( "simulator", &SimulationReport::simulator,
-                "Return the name of the simulator that checked, e.g. GEOS; "
-                "empty for the simulator independent checks" )
+                DOC( SimulationReport, simulator ) )
             .def( "set_simulator", &SimulationReport::set_simulator,
                 pybind11::arg( "simulator" ),
-                "Set the name of the simulator that checked" )
+                DOC( SimulationReport, set_simulator ) )
             .def( "model_name", &SimulationReport::model_name,
-                "Return the name of the model, empty if not set" )
+                DOC( SimulationReport, model_name ) )
             .def( "set_model_name", &SimulationReport::set_model_name,
-                pybind11::arg( "model_name" ), "Set the name of the model" )
+                pybind11::arg( "model_name" ),
+                DOC( SimulationReport, set_model_name ) )
             .def( "add_issue", add_issue, pybind11::arg( "severity" ),
                 pybind11::arg( "stage" ), pybind11::arg( "subject" ),
                 pybind11::arg( "message" ), pybind11::arg( "fix" ) = "",
                 pybind11::arg( "locations" ) =
                     std::vector< SimulationIssueLocation >{},
-                "Add an issue with its severity, stage, subject and "
-                "message, and optionally how to fix it and its locations" )
+                DOC( SimulationReport, add_issue ) )
             .def(
                 "add_error",
                 [add_issue]( SimulationReport& report,
@@ -214,11 +196,11 @@ namespace geode
                 "Add a warning with its stage, subject and message, and "
                 "optionally how to fix it and its locations" )
             .def( "is_simulable", &SimulationReport::is_simulable,
-                "Return True if the report has no error" )
+                DOC( SimulationReport, is_simulable ) )
             .def( "nb_errors", &SimulationReport::nb_errors,
-                "Return the number of errors" )
+                DOC( SimulationReport, nb_errors ) )
             .def( "nb_warnings", &SimulationReport::nb_warnings,
-                "Return the number of warnings" )
+                DOC( SimulationReport, nb_warnings ) )
             .def(
                 "issues",
                 []( const SimulationReport& report ) {

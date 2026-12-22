@@ -23,26 +23,25 @@
 
 #pragma once
 
+#include "../../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <geode/geosciences/explicit/mixin/core/fault.hpp>
 #include <geode/geosciences/explicit/mixin/core/faults.hpp>
 
 #define PYTHON_FAULTS( dimension )                                             \
     const auto name##dimension = "Faults" + std::to_string( dimension ) + "D"; \
-    pybind11::class_< Faults##dimension##D, pybind11::smart_holder >( module,  \
-        name##dimension.c_str(),                                               \
-        "Storage of the Fault components of a model, read through the "        \
-        "model class" )                                                        \
+    pybind11::class_< Faults##dimension##D, pybind11::smart_holder >(          \
+        module, name##dimension.c_str(), DOC( Faults ) )                       \
         .def( "nb_faults", &Faults##dimension##D::nb_faults,                   \
-            "Return the number of Fault components of the model" )             \
+            DOC( Faults, nb_faults ) )                                         \
         .def( "nb_active_faults", &Faults##dimension##D::nb_active_faults,     \
-            "Return the number of active Fault components of the model" )      \
+            DOC( Faults, nb_active_faults ) )                                  \
         .def( "has_fault", &Faults##dimension##D::has_fault,                   \
-            pybind11::arg( "id" ),                                             \
-            "Return True if the model has a Fault with the given uuid" )       \
+            pybind11::arg( "id" ), DOC( Faults, has_fault ) )                  \
         .def( "fault", &Faults##dimension##D::fault, pybind11::arg( "id" ),    \
             pybind11::return_value_policy::reference_internal,                 \
-            "Return the Fault with the given uuid; raise an error if the "     \
-            "model has none" )                                                 \
+            DOC( Faults, fault ) )                                             \
         .def(                                                                  \
             "faults",                                                          \
             []( const Faults##dimension##D& self ) {                           \

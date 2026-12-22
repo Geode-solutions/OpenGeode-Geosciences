@@ -42,8 +42,9 @@ namespace geode
 namespace geode
 {
     /*!
-     * A Well is a Wire composed of Horizons (as Corners) and
-     * StratigraphicUnits (as Lines).
+     * Wire composed of Horizons (as Corners) and StratigraphicUnits (as Lines).
+     * It is modified through WellBuilder; besides its own methods it inherits
+     * those of Wire, Horizons1D and StratigraphicUnits1D
      */
     class opengeode_geosciences_explicit_api Well : public Wire,
                                                     public Horizons1D,
@@ -99,6 +100,9 @@ namespace geode
             std::tuple< Horizons1D, StratigraphicUnits1D > >;
         using Components = tuple_cat< MeshComponents, CollectionComponents >;
 
+        /*!
+         * Build an empty Well
+         */
         Well() = default;
         Well( BITSERY );
         Well( Well&& ) noexcept = default;
@@ -107,8 +111,17 @@ namespace geode
             Wire&& wire,
             const ModelGenericMapping& initial_to_wire_mappings );
 
+        /*!
+         * Return a deep copy of the well, with its geological components
+         */
         [[nodiscard]] Well clone() const;
 
+        /*!
+         * Return the component of the Well with the given uuid, whatever its
+         * type (mesh component, collection or geological component)
+         * @exception OpenGeodeException if the Well has no component with this
+         * uuid (data error)
+         */
         [[nodiscard]] const Component1D& component( const uuid& id ) const;
 
         [[nodiscard]] static constexpr std::string_view
@@ -117,6 +130,9 @@ namespace geode
             return "og_well";
         }
 
+        /*!
+         * Return the extension of the native file format of the well (og_well)
+         */
         [[nodiscard]] std::string_view native_extension() const
         {
             return native_extension_static();
@@ -128,9 +144,15 @@ namespace geode
         [[nodiscard]] StratigraphicUnitItemRange stratigraphic_unit_items(
             const StratigraphicUnit1D& stratigraphic_unit ) const;
 
+        /*!
+         * Return true if the Corner belongs to the Horizon
+         */
         [[nodiscard]] bool is_horizon_item(
             const Corner1D& corner, const Horizon1D& horizon ) const;
 
+        /*!
+         * Return true if the Line belongs to the StratigraphicUnit
+         */
         [[nodiscard]] bool is_stratigraphic_unit_item( const Line1D& line,
             const StratigraphicUnit1D& stratigraphic_unit ) const;
     };

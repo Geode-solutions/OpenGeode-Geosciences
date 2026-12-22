@@ -44,28 +44,33 @@ namespace geode
 namespace geode
 {
     /*!
-     * Unit vector along the line of steepest descent of the plane:
-     * (sin(dip_azimuth) cos(dip), cos(dip_azimuth) cos(dip), -sin(dip)).
-     * Moving a point of the plane by depth / sin(dip) along it lowers the
-     * point by depth and keeps it in the plane.
+     * Return the unit Vector3D along the line of steepest descent of a plane of
+     * the given dip (Angle between the plane and the horizontal, from 0 to 90
+     * degrees) and dip azimuth (Angle of the direction toward which the plane
+     * goes down, clockwise from the north +Y): (sin(dip_azimuth) cos(dip),
+     * cos(dip_azimuth) cos(dip), -sin(dip)). Moving a point of the plane by
+     * depth / sin(dip) along it lowers the point by depth and keeps it in the
+     * plane. Angles are not range checked
      */
     [[nodiscard]] Vector3D opengeode_geosciences_explicit_api dip_vector(
         const Angle& dip, const Angle& dip_azimuth );
 
     /*!
-     * Horizontal unit vector along the strike of the plane, following the
+     * Return the horizontal unit Vector3D along the strike of a plane of the
+     * given dip azimuth (Angle clockwise from the north +Y), following the
      * right-hand rule: 90 degrees counterclockwise from the dip azimuth, so
-     * that the plane dips to the right of it:
-     * (-cos(dip_azimuth), sin(dip_azimuth), 0).
+     * that the plane dips to its right: (-cos(dip_azimuth), sin(dip_azimuth),
+     * 0)
      */
     [[nodiscard]] Vector3D opengeode_geosciences_explicit_api strike_vector(
         const Angle& dip_azimuth );
 
     /*!
-     * Unit normal of the plane pointing upward, toward the dip azimuth (the
-     * hanging wall side of a fault):
-     * (sin(dip_azimuth) sin(dip), cos(dip_azimuth) sin(dip), cos(dip)).
-     * It is the cross product of the dip vector and the strike vector.
+     * Return the unit normal Vector3D of a plane of the given dip and dip
+     * azimuth (Angles, as in dip_vector), pointing upward and toward the dip
+     * azimuth (the hanging wall side of a fault): (sin(dip_azimuth) sin(dip),
+     * cos(dip_azimuth) sin(dip), cos(dip)), the cross product of the dip vector
+     * and the strike vector
      */
     [[nodiscard]] Vector3D opengeode_geosciences_explicit_api
         upward_plane_normal( const Angle& dip, const Angle& dip_azimuth );

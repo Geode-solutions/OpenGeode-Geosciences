@@ -51,9 +51,10 @@ namespace geode
 namespace geode
 {
     /*!
-     * A Structural Model is a Boundary Representation composed of Faults and
-     * Horizons (as Surfaces) and FaultBlocks and StratigraphicUnits (as
-     * Blocks).
+     * BRep composed of Faults and Horizons (as Surfaces) and FaultBlocks and
+     * StratigraphicUnits (as Blocks). It is modified through
+     * StructuralModelBuilder; besides its own methods it inherits those of
+     * BRep, Faults3D, Horizons3D, FaultBlocks3D and StratigraphicUnits3D
      */
     class opengeode_geosciences_explicit_api StructuralModel
         : public BRep,
@@ -158,6 +159,9 @@ namespace geode
                 StratigraphicUnits3D > >;
         using Components = tuple_cat< MeshComponents, CollectionComponents >;
 
+        /*!
+         * Build an empty StructuralModel
+         */
         StructuralModel() = default;
         StructuralModel( BITSERY );
         StructuralModel( StructuralModel&& ) noexcept = default;
@@ -166,8 +170,18 @@ namespace geode
             BRep&& brep,
             const ModelGenericMapping& initial_to_brep_mappings );
 
+        /*!
+         * Return a deep copy of the model, with its geological components
+         */
         [[nodiscard]] StructuralModel clone() const;
 
+        /*!
+         * Return the component of the StructuralModel with the given uuid,
+         * whatever its type (mesh component, collection or geological
+         * component)
+         * @exception OpenGeodeException if the StructuralModel has no component
+         * with this uuid (data error)
+         */
         [[nodiscard]] const Component3D& component( const uuid& id ) const;
 
         [[nodiscard]] static constexpr std::string_view
@@ -176,6 +190,9 @@ namespace geode
             return "og_strm";
         }
 
+        /*!
+         * Return the extension of the native file format of the model (og_strm)
+         */
         [[nodiscard]] std::string_view native_extension() const
         {
             return native_extension_static();

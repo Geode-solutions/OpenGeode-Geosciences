@@ -43,9 +43,10 @@ namespace geode
 namespace geode
 {
     /*!
-     * A Stratigraphic Model is an ImplicitStructuralModel where each block also
-     * has a specific attribute to store the stratigraphic coordinates of its
-     * vertices.
+     * ImplicitStructuralModel whose tetrahedral Blocks also store the
+     * stratigraphic location of their vertices: a point of the stratigraphic
+     * space is the stratigraphic location (2 coordinates) and the implicit
+     * value. It is modified through StratigraphicModelBuilder
      */
     class opengeode_geosciences_implicit_api StratigraphicModel
         : public ImplicitStructuralModel
@@ -58,6 +59,9 @@ namespace geode
             STRATIGRAPHIC_SURFACE_POLYHEDRON_FACET_ATTRIBUTE_NAME =
                 "geode_associated_block_polyhedron_facet";
         using stratigraphic_location_type = Point2D;
+        /*!
+         * Build an empty StratigraphicModel
+         */
         StratigraphicModel();
         StratigraphicModel( BITSERY );
         StratigraphicModel( StratigraphicModel&& implicit_model ) noexcept;
@@ -69,8 +73,18 @@ namespace geode
             const ModelGenericMapping& initial_to_brep_mappings );
         ~StratigraphicModel();
 
+        /*!
+         * Return a deep copy of the model
+         */
         [[nodiscard]] StratigraphicModel clone() const;
 
+        /*!
+         * Return the component of the StratigraphicModel with the given uuid,
+         * whatever its type (mesh component, collection or geological
+         * component)
+         * @exception OpenGeodeException if the StratigraphicModel has no
+         * component with this uuid (data error)
+         */
         [[nodiscard]] const Component3D& component( const uuid& id ) const;
 
         [[nodiscard]] static constexpr std::string_view
@@ -79,30 +93,35 @@ namespace geode
             return "og_stgm";
         }
 
+        /*!
+         * Return the extension of the native file format of the model
+         * (og_stgm); OpenGeode-Geosciences registers no reader nor writer for
+         * it
+         */
         [[nodiscard]] std::string_view native_extension() const
         {
             return native_extension_static();
         }
 
         /*!
-         * Return the stratigraphic coordinates of the point at the given
-         * vertex of the given block.
+         * Return the StratigraphicPoint3D of the vertex of the Block; the
+         * vertex must be in its mesh
          */
         [[nodiscard]] StratigraphicPoint3D stratigraphic_coordinates(
             const Block3D& block, index_t vertex_id ) const;
 
         /*!
-         * Return the stratigraphic coordinates of the point, computed in the
-         * polyhedron containing the given point in the given block, if there is
-         * any.
+         * Return the StratigraphicPoint3D of the point, computed in the
+         * polyhedron of the Block containing it, or std::nullopt if there is
+         * none
          */
         [[nodiscard]] std::optional< StratigraphicPoint3D >
             stratigraphic_coordinates(
                 const Block3D& block, const Point3D& geometric_point ) const;
 
         /*!
-         * Return the stratigraphic coordinates of the point, computed in the
-         * given polyhedron of the given block.
+         * Return the StratigraphicPoint3D of the point, computed in the given
+         * polyhedron of the Block; the polyhedron must be in its mesh
          */
         [[nodiscard]] StratigraphicPoint3D stratigraphic_coordinates(
             const Block3D& block,
@@ -110,38 +129,54 @@ namespace geode
             index_t polyhedron_id ) const;
 
         /*!
-         * Return the geometric coordinates of the point, computed from its
-         * stratigraphic coordinates in the polyhedron containing the given
-         * coordinates in the stratigraphic space in the given block, if there
-         * is any.
+         * Return the geometric point of the StratigraphicPoint3D, computed in
+         * the polyhedron of the Block containing it in the stratigraphic space,
+         * or std::nullopt if there is none
          */
         [[nodiscard]] std::optional< Point3D > geometric_coordinates(
             const Block3D& block,
             const StratigraphicPoint3D& stratigraphic_point ) const;
 
         /*!
-         * Return the geometric coordinates of the point, computed from its
-         * stratigraphic coordinates in the given polyhedron of the given block.
+         * Return the geometric point of the StratigraphicPoint3D, computed in
+         * the given polyhedron of the Block; the polyhedron must be in its mesh
          */
         [[nodiscard]] Point3D geometric_coordinates( const Block3D& block,
             const StratigraphicPoint3D& stratigraphic_point,
             index_t polyhedron_id ) const;
 
         /*!
-         * Returns the block polyhedron containing the given stratigraphic
-         * point, if there is any.
+         * Return the index of a polyhedron of the Block containing the
+         * StratigraphicPoint3D in the stratigraphic space, or std::nullopt if
+         * there is none
          */
         [[nodiscard]] std::optional< index_t >
             stratigraphic_containing_polyhedron( const Block3D& block,
                 const StratigraphicPoint3D& stratigraphic_point ) const;
 
+        /*!
+         * Return the TriangulatedSurface3D of the Surface in the stratigraphic
+         * space of the Block, whose polygons store the associated polyhedron
+         * facet: one surface for a boundary of the Block, two (one per side)
+         * for an internal Surface
+         * @exception OpenGeodeException if the Surface is neither a boundary
+         * nor an internal of the Block (data error)
+         */
         [[nodiscard]] absl::
             InlinedVector< std::unique_ptr< TriangulatedSurface3D >, 2 >
             stratigraphic_surface(
                 const Block3D& block, const Surface3D& surface ) const;
 
+        /*!
+         * Return the BoundingBox3D of the vertices of the tetrahedral Blocks in
+         * the stratigraphic space
+         */
         [[nodiscard]] BoundingBox3D stratigraphic_bounding_box() const;
 
+        /*!
+         * Return the uuid of the stratigraphic location attribute stored in the
+         * vertex attribute manager of the meshes of the Blocks
+         */
         [[nodiscard]] const uuid& stratigraphic_location_attribute_id() const;
 
     public:

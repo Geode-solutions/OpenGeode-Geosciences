@@ -38,12 +38,18 @@ namespace bitsery
 
 namespace geode
 {
-    /// Power of a heat source at a given time
+    /*!
+     * Power of a HeatSource at a given time
+     */
     struct opengeode_geosciences_simulation_api TimedPower
     {
-        /// s
+        /*!
+         * Time in s
+         */
         double time{ 0 };
-        /// W; positive heats, negative cools
+        /*!
+         * Power in W; positive heats, negative cools
+         */
         double power{ 0 };
 
     private:
@@ -62,12 +68,16 @@ namespace geode
     {
         /// Unique name; the exporters locate a point heat source by this name
         std::string name;
-        /// Block releasing the heat; empty for a point heat source
+        /*!
+         * Block releasing the heat, or std::nullopt for a point heat source
+         */
         std::optional< uuid > block;
-        /// At least one, with strictly increasing times: the power is linear
-        /// between times (unlike SourceTerm::rates, which are held), held
-        /// before the first and after the last. A single one is a constant
-        /// power
+        /*!
+         * List of TimedPower: at least one, with strictly increasing times. The
+         * power is linear between times (unlike SourceTerm::rates, which are
+         * held) and held before the first and after the last. A single one is a
+         * constant power
+         */
         std::vector< TimedPower > powers;
 
     private:

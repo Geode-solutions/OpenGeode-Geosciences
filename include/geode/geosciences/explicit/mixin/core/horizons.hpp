@@ -43,6 +43,10 @@ namespace geode::detail
 
 namespace geode
 {
+    /*!
+     * Storage of the Horizon components of a model, read through the model
+     * class
+     */
     template < index_t dimension >
     class Horizons
     {
@@ -97,12 +101,26 @@ namespace geode
     public:
         ~Horizons();
 
+        /*!
+         * Return the number of Horizon components of the model
+         */
         [[nodiscard]] index_t nb_horizons() const;
 
+        /*!
+         * Return the number of active Horizon components of the model
+         */
         [[nodiscard]] index_t nb_active_horizons() const;
 
+        /*!
+         * Return true if the model has a Horizon with the given uuid
+         */
         [[nodiscard]] bool has_horizon( const uuid& id ) const;
 
+        /*!
+         * Return the Horizon with the given uuid
+         * @exception OpenGeodeException if the model has no Horizon with this
+         * uuid (data error)
+         */
         [[nodiscard]] const Horizon< dimension >& horizon(
             const uuid& id ) const;
 

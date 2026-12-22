@@ -23,6 +23,9 @@
 
 #pragma once
 
+#include "../../../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <geode/geosciences/explicit/representation/builder/helpers/structural_model_fault_blocks_builder.hpp>
 #include <geode/geosciences/explicit/representation/core/structural_model.hpp>
 
@@ -35,11 +38,6 @@ namespace geode
             &build_structural_model_fault_blocks,
             pybind11::arg( "structural_model" ),
             pybind11::call_guard< pybind11::gil_scoped_release >(),
-            "Group the Blocks of the StructuralModel into new FaultBlocks: "
-            "Blocks sharing a Surface which is not a Fault are in the same "
-            "FaultBlock. If the model has no Fault, all the Blocks are put in "
-            "a single FaultBlock. Existing FaultBlocks are kept: a full new "
-            "set is created next to them, so callers can compare both sets "
-            "(e.g. to detect splits and merges)" );
+            DOC( build_structural_model_fault_blocks ) );
     }
 } // namespace geode

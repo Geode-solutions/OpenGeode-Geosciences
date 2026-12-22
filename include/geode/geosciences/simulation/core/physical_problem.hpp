@@ -57,18 +57,21 @@ namespace geode
 namespace geode
 {
     /*!
-     * Simulator-independent description of a flow, solid mechanics, or
-     * coupled (poromechanics: both are set) simulation on a model: fluid,
-     * flow process, rock materials, initial state, well source terms, heat
-     * sources, time schedule, outputs and simulator-specific options.
-     * Model regions are referenced by component uuid. Spatially varying data
-     * (porosity, permeability, elastic moduli, density, Biot coefficient,
-     * initial stress, boundary conditions) stay in the model
-     * PhysicalProperties.
-     * Materials, initial conditions, source terms and heat sources are
-     * identified by the uuid their builder add_* function returns: it stays
-     * valid when other items are removed, and is kept by saving, copy() and
-     * clone(). Each collection is iterated in insertion order.
+     * Simulator independent description of a flow, solid mechanics or coupled
+     * (poromechanics: both are set) simulation on a model: fluid, flow process,
+     * rock materials, initial state, well source terms, heat sources, time
+     * schedule, outputs and simulator options. The model regions are referenced
+     * by component uuid. The data varying in space stay in the
+     * PhysicalProperties of the model. It is modified through
+     * PhysicalProblemBuilder. Materials, initial conditions, source terms and
+     * heat sources are identified by the uuid returned by the builder add_*
+     * functions: it stays valid when other items are removed and is kept by
+     * saving and cloning
+     *
+     * The data varying in space are the porosity, permeability, elastic moduli,
+     * density, Biot coefficient, initial stress and boundary conditions. The
+     * uuids are also kept by copy(). Each collection is iterated in insertion
+     * order.
      */
     class opengeode_geosciences_simulation_api PhysicalProblem
         : public Identifier
@@ -80,45 +83,79 @@ namespace geode
     public:
         using Builder = PhysicalProblemBuilder;
 
+        /*!
+         * Build an empty problem
+         */
         PhysicalProblem();
         PhysicalProblem( PhysicalProblem&& other ) noexcept;
         PhysicalProblem& operator=( PhysicalProblem&& other ) noexcept;
         ~PhysicalProblem();
 
-        /// Polymorphic parts (flow, fluid, laws, initial conditions) are
-        /// shared with the clone
+        /*!
+         * Return a copy of the problem; the flow, fluid, laws and initial
+         * conditions are shared with the copy
+         */
         [[nodiscard]] PhysicalProblem clone() const;
 
+        /*!
+         * Return the extension of the native file format of the problem
+         * (og_phpb)
+         */
         [[nodiscard]] static std::string_view native_extension_static()
         {
             static const auto extension = "og_phpb";
             return extension;
         }
 
+        /*!
+         * Return the extension of the native file format of the problem
+         * (og_phpb)
+         */
         [[nodiscard]] std::string_view native_extension() const
         {
             return native_extension_static();
         }
 
-        /// Id of the model this problem was built for, if recorded
+        /*!
+         * Return the uuid of the model the problem was built for, or
+         * std::nullopt if it was not recorded
+         */
         [[nodiscard]] const std::optional< uuid >& model_id() const;
 
+        /*!
+         * Return true if the problem has a flow model
+         */
         [[nodiscard]] bool has_flow() const;
 
         [[nodiscard]] const FlowModel& flow() const;
 
-        /// Same flow as flow(), shared: it stays valid after the problem
-        /// changes or is destroyed
+        /*!
+         * Return the FlowModel, shared with the problem: it stays valid after
+         * the problem changes or is destroyed
+         * @exception OpenGeodeException if the problem has none (data error)
+         */
         [[nodiscard]] std::shared_ptr< const FlowModel > shared_flow() const;
 
         [[nodiscard]] const FluidModel& fluid() const;
 
-        /// Same fluid as fluid(), shared: it stays valid after the problem
-        /// changes or is destroyed
+        /*!
+         * Return the FluidModel of the flow model, shared with the problem: it
+         * stays valid after the problem changes or is destroyed
+         * @exception OpenGeodeException if there is no flow model or it has no
+         * fluid (data error)
+         */
         [[nodiscard]] std::shared_ptr< const FluidModel > shared_fluid() const;
 
+        /*!
+         * Return the ThermalParameters if the problem solves the energy
+         * equation, else std::nullopt (isothermal)
+         */
         [[nodiscard]] const std::optional< ThermalParameters >& thermal() const;
 
+        /*!
+         * Return the SolidMechanics if the problem solves solid mechanics, else
+         * std::nullopt
+         */
         [[nodiscard]] const std::optional< SolidMechanics >&
             solid_mechanics() const;
 
@@ -152,13 +189,24 @@ namespace geode
         [[nodiscard]] const HeatSource& heat_source(
             const uuid& heat_source_id ) const;
 
+        /*!
+         * Return the Schedule
+         */
         [[nodiscard]] const Schedule& schedule() const;
 
+        /*!
+         * Return the OutputSettings
+         */
         [[nodiscard]] const OutputSettings& output() const;
 
-        /// m/s2, default is (0, 0, -9.81)
+        /*!
+         * Return the gravity vector in m/s2, (0, 0, -9.81) by default
+         */
         [[nodiscard]] const Vector3D& gravity() const;
 
+        /*!
+         * Return the SolverOptions of the problem
+         */
         [[nodiscard]] const SolverOptions& solver_options() const;
 
     public:

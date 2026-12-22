@@ -40,11 +40,12 @@ namespace geode
 namespace geode
 {
     /*!
-     * API function for saving a StratigraphicModel.
-     * The adequate saver is called depending on the given filename extension.
+     * Save the StratigraphicModel in the file, whose extension selects the
+     * format, and return the list of the written files
      * @param[in] stratigraphic_model StratigraphicModel to save.
-     * @param[in] filename Path to the file where save the
-     * StratigraphicModel.
+     * @param[in] filename Path to the file where save the StratigraphicModel.
+     * @exception OpenGeodeException if the format is not supported or the file
+     * cannot be written
      */
     std::vector< std::string > opengeode_geosciences_implicit_api
         save_stratigraphic_model( const StratigraphicModel& stratigraphic_model,
@@ -63,6 +64,10 @@ namespace geode
         }
     };
 
+    /*!
+     * Return true if the StratigraphicModel can be saved in the file format
+     * given by the filename
+     */
     [[nodiscard]] bool opengeode_geosciences_implicit_api
         is_stratigraphic_model_saveable(
             const StratigraphicModel& stratigraphic_model,

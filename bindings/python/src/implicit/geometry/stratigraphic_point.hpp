@@ -23,6 +23,9 @@
 
 #pragma once
 
+#include "../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <geode/geosciences/implicit/geometry/stratigraphic_point.hpp>
 
 #define PYTHON_STRATIGRAPHIC_POINT( dimension )                                \
@@ -31,11 +34,8 @@
     using StratigraphicPointType##dimension =                                  \
         StratigraphicPoint##dimension##D;                                      \
     define_string_representation(                                              \
-        pybind11::class_< StratigraphicPointType##dimension >( module,         \
-            name##dimension.c_str(),                                           \
-            "Point of the stratigraphic space: an implicit value and the "     \
-            "position of the point in the stratigraphic space, a point of "    \
-            "dimension - 1 (the stratigraphic location)" ),                    \
+        pybind11::class_< StratigraphicPointType##dimension >(                 \
+            module, name##dimension.c_str(), DOC( StratigraphicPoint ) ),      \
         []( const StratigraphicPointType##dimension& point ) {                 \
             return python_call_repr(                                           \
                 "StratigraphicPoint" + std::to_string( dimension ) + "D",      \
@@ -43,21 +43,19 @@
                     python_repr( point.implicit_value() ) } );                 \
         } )                                                                    \
         .def( pybind11::init<>(),                                              \
-            "Build a point with a null location and a null implicit value" )   \
+            DOC( StratigraphicPoint, StratigraphicPoint__ ) )                  \
         .def( pybind11::init< Point< dimension - 1 >, double >(),              \
             pybind11::arg( "stratigraphic_location" ),                         \
             pybind11::arg( "implicit_value" ),                                 \
-            "Build a point from its stratigraphic location and its implicit "  \
-            "value" )                                                          \
+            DOC( StratigraphicPoint,                                           \
+                StratigraphicPoint__stratigraphic_location_implicit_value ) )  \
         .def( pybind11::init< std::array< double, dimension > >(),             \
             pybind11::arg( "values" ),                                         \
-            "Build a point from its coordinates: the stratigraphic location "  \
-            "then the implicit value as the last one" )                        \
+            DOC( StratigraphicPoint, StratigraphicPoint__values ) )            \
         .def( pybind11::init< Point< dimension > >(),                          \
             pybind11::arg( "stratigraphic_coordinates" ),                      \
-            "Build a point from the stratigraphic coordinates: the "           \
-            "stratigraphic location then the implicit value as the last "      \
-            "coordinate" )                                                     \
+            DOC( StratigraphicPoint,                                           \
+                StratigraphicPoint__stratigraphic_coordinates ) )              \
         .def(                                                                  \
             "__eq__",                                                          \
             []( const StratigraphicPointType##dimension& point,                \
@@ -81,24 +79,21 @@
         .def( "stratigraphic_location",                                        \
             &StratigraphicPointType##dimension::stratigraphic_location,        \
             pybind11::return_value_policy::reference_internal,                 \
-            "Return the stratigraphic location of the point (a point of "      \
-            "dimension - 1)" )                                                 \
+            DOC( StratigraphicPoint, stratigraphic_location ) )                \
         .def( "implicit_value",                                                \
             &StratigraphicPointType##dimension::implicit_value,                \
-            "Return the implicit value of the point" )                         \
+            DOC( StratigraphicPoint, implicit_value ) )                        \
         .def( "stratigraphic_coordinates",                                     \
             &StratigraphicPointType##dimension::stratigraphic_coordinates,     \
-            "Return the stratigraphic coordinates of the point: the "          \
-            "stratigraphic location then the implicit value as the last "      \
-            "coordinate" )                                                     \
+            DOC( StratigraphicPoint, stratigraphic_coordinates ) )             \
         .def( "set_stratigraphic_location",                                    \
             &StratigraphicPointType##dimension::set_stratigraphic_location,    \
             pybind11::arg( "stratigraphic_location" ),                         \
-            "Set the stratigraphic location of the point" )                    \
+            DOC( StratigraphicPoint, set_stratigraphic_location ) )            \
         .def( "set_implicit_value",                                            \
             &StratigraphicPointType##dimension::set_implicit_value,            \
             pybind11::arg( "implicit_value" ),                                 \
-            "Set the implicit value of the point" )
+            DOC( StratigraphicPoint, set_implicit_value ) )
 
 namespace geode
 {

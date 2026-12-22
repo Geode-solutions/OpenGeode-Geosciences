@@ -23,6 +23,9 @@
 
 #pragma once
 
+#include "../../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <geode/geosciences/explicit/mixin/core/fault_block.hpp>
 
 #include <geode/geosciences/explicit/mixin/builder/fault_blocks_builder.hpp>
@@ -30,19 +33,16 @@
 #define PYTHON_FAULT_BLOCKS_BUILDER( dimension )                               \
     const auto name##dimension =                                               \
         "FaultBlocksBuilder" + std::to_string( dimension ) + "D";              \
-    pybind11::class_< FaultBlocksBuilder##dimension##D >( module,              \
-        name##dimension.c_str(),                                               \
-        "Builder of the FaultBlock components of a model, inherited by the "   \
-        "model builders" )                                                     \
+    pybind11::class_< FaultBlocksBuilder##dimension##D >(                      \
+        module, name##dimension.c_str(), DOC( FaultBlocksBuilder ) )           \
         .def( "set_fault_block_name",                                          \
             &FaultBlocksBuilder##dimension##D::set_fault_block_name,           \
             pybind11::arg( "fault_block" ), pybind11::arg( "name" ),           \
-            "Set the name of the FaultBlock" )                                 \
+            DOC( FaultBlocksBuilder, set_fault_block_name ) )                  \
         .def( "set_fault_block_active",                                        \
             &FaultBlocksBuilder##dimension##D::set_fault_block_active,         \
             pybind11::arg( "fault_block" ), pybind11::arg( "active" ),         \
-            "Activate or deactivate the FaultBlock; inactive FaultBlocks "     \
-            "are not returned by active_fault_blocks" )
+            DOC( FaultBlocksBuilder, set_fault_block_active ) )
 
 namespace geode
 {

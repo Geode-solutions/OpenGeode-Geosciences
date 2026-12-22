@@ -62,22 +62,30 @@ namespace geode
             supported_simulations() const = 0;
 
         /*!
-         * Every parameter of a supported simulation. This implementation
-         * returns the PhysicalProblem and model physical properties a
-         * simulation reads, whatever the simulator, in the wizard order.
-         * Overrides start from Simulator< Model >::parameters( simulation ),
-         * change it to the simulator limits (remove what it ignores or
-         * refuses, restrict options, make a field mandatory, change a
-         * default) and append their solver options (group
+         * Return the ParameterDescriptions of the simulation (a
+         * SimulationDescription, see simulation_description), in the wizard
+         * order: the PhysicalProblem fields and the model physical properties
+         * the simulation reads, as the simulator restricts them, then its
+         * solver options (group simulator_parameters), if any. Whether the
+         * simulator supports the simulation is not checked: see
+         * supported_simulations
+         *
+         * This implementation returns the PhysicalProblem and model physical
+         * properties a simulation reads, whatever the simulator, in the wizard
+         * order. Overrides start from Simulator< Model >::parameters(
+         * simulation ), change it to the simulator limits (remove what it
+         * ignores or refuses, restrict options, make a field mandatory, change
+         * a default) and append their solver options (group
          * simulator_parameters).
          */
         [[nodiscard]] virtual std::vector< ParameterDescription > parameters(
             const SimulationDescription& simulation ) const;
 
         /*!
-         * Report every reason why the simulator cannot run the problem on the
-         * model (errors), and what it would ignore or change (warnings).
-         * Data issues are reported, not thrown.
+         * Return the SimulationReport of every reason why the simulator cannot
+         * run the problem on the model (errors) and of what it would ignore or
+         * change (warnings). Data issues are reported, not thrown. Each call
+         * returns a new report
          */
         [[nodiscard]] virtual SimulationReport check(
             const Model& model, const PhysicalProblem& problem ) const = 0;

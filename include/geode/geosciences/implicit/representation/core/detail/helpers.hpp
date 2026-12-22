@@ -50,22 +50,58 @@ namespace geode
 {
     namespace detail
     {
+        /*!
+         * Multiply by scaling_factor the implicit value of every vertex of the
+         * meshes of the Surfaces having the implicit attribute
+         */
         void opengeode_geosciences_implicit_api rescale_implicit_value(
             ImplicitCrossSection& section, double scaling_factor );
 
+        /*!
+         * Multiply the implicit values by (stratigraphic x size * section y
+         * size) / (section x size * stratigraphic y size), the sizes being
+         * those of the bounding boxes, so that the implicit axis has the scale
+         * of the geometry. Log a warning and keep the values if the bounding
+         * boxes are degenerate
+         */
         void opengeode_geosciences_implicit_api
             rescale_implicit_value_to_bbox_scale(
                 StratigraphicSection& section );
 
+        /*!
+         * Multiply by scaling_factor the implicit value of every vertex of the
+         * meshes of the Blocks having the implicit attribute
+         */
         void opengeode_geosciences_implicit_api rescale_implicit_value(
             ImplicitStructuralModel& model, double scaling_factor );
 
+        /*!
+         * Multiply the implicit values by (stratigraphic x size * model z size)
+         * / (model x size * stratigraphic z size), the sizes being those of the
+         * bounding boxes, so that the implicit axis has the scale of the
+         * geometry. Log a warning and keep the values if the bounding boxes are
+         * degenerate
+         */
         void opengeode_geosciences_implicit_api
             rescale_implicit_value_to_bbox_scale( StratigraphicModel& model );
 
+        /*!
+         * Save the Surfaces of the section in the stratigraphic space: for each
+         * Surface, the clone of its mesh, whose points are replaced by the
+         * stratigraphic coordinates and the original ones kept in the vertex
+         * attribute geode_xyz, is saved in the file prefix + index + .og_tsf2d.
+         * The meshes must be TriangulatedSurface2D
+         */
         void opengeode_geosciences_implicit_api save_stratigraphic_surfaces(
             const StratigraphicSection& section, std::string_view prefix );
 
+        /*!
+         * Save the Blocks of the model in the stratigraphic space: for each
+         * Block, the clone of its mesh, whose points are replaced by the
+         * stratigraphic coordinates and the original ones kept in the vertex
+         * attribute geode_xyz, is saved in the file prefix + index + .og_tso3d.
+         * The meshes must be TetrahedralSolid3D
+         */
         void opengeode_geosciences_implicit_api save_stratigraphic_blocks(
             const StratigraphicModel& model, std::string_view prefix );
 

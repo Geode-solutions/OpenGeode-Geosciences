@@ -23,6 +23,9 @@
 
 #pragma once
 
+#include "../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <geode/basic/uuid.hpp>
 
 #include <geode/geometry/vector.hpp>
@@ -75,19 +78,8 @@ namespace geode
     void define_physical_problem( pybind11::module& module )
     {
         pybind11::class_< PhysicalProblem, Identifier, pybind11::smart_holder >(
-            module, "PhysicalProblem",
-            "Simulator independent description of a flow, solid mechanics or "
-            "coupled (poromechanics: both are set) simulation on a model: "
-            "fluid, flow process, rock materials, initial state, well source "
-            "terms, heat sources, time schedule, outputs and simulator "
-            "options. The model regions are referenced by component uuid. The "
-            "data varying in space stay in the PhysicalProperties of the "
-            "model. It is modified through PhysicalProblemBuilder. Materials, "
-            "initial conditions, source terms and heat sources are identified "
-            "by the uuid returned by the builder add_* functions: it stays "
-            "valid when other items are removed and is kept by saving and "
-            "cloning" )
-            .def( pybind11::init<>(), "Build an empty problem" )
+            module, "PhysicalProblem", DOC( PhysicalProblem ) )
+            .def( pybind11::init<>(), DOC( PhysicalProblem, PhysicalProblem ) )
             .def(
                 "__repr__",
                 []( const PhysicalProblem& problem ) {
@@ -109,38 +101,28 @@ namespace geode
                 "numbers of materials, initial conditions, source terms and "
                 "heat sources" )
             .def( "clone", &PhysicalProblem::clone,
-                "Return a copy of the problem; the flow, fluid, laws and "
-                "initial conditions are shared with the copy" )
+                DOC( PhysicalProblem, clone ) )
             .def_static( "native_extension_static",
                 &PhysicalProblem::native_extension_static,
-                "Return the extension of the native file format of the "
-                "problem (og_phpb)" )
+                DOC( PhysicalProblem, native_extension_static ) )
             .def( "native_extension", &PhysicalProblem::native_extension,
-                "Return the extension of the native file format of the "
-                "problem (og_phpb)" )
+                DOC( PhysicalProblem, native_extension ) )
             .def( "model_id", &PhysicalProblem::model_id,
-                "Return the uuid of the model the problem was built for, or "
-                "None if it was not recorded" )
+                DOC( PhysicalProblem, model_id ) )
             .def( "has_flow", &PhysicalProblem::has_flow,
-                "Return True if the problem has a flow model" )
+                DOC( PhysicalProblem, has_flow ) )
             .def( "flow", &PhysicalProblem::shared_flow,
-                "Return the FlowModel, shared with the problem: it stays "
-                "valid after the problem changes or is destroyed. Do not "
-                "modify it (set_fluid would change the fluid of the problem "
-                "and of every problem sharing it): replace it with "
-                "PhysicalProblemBuilder.set_flow. Raise an error if the "
-                "problem has none" )
+                DOC( PhysicalProblem,
+                    shared_flow ) "\n\nDo not modify it (set_fluid would "
+                                  "change the fluid of the problem and of "
+                                  "every problem sharing it): replace it with "
+                                  "PhysicalProblemBuilder.set_flow" )
             .def( "fluid", &PhysicalProblem::shared_fluid,
-                "Return the FluidModel of the flow model, shared with the "
-                "problem: it stays valid after the problem changes or is "
-                "destroyed. Raise an error if there is no flow model or it "
-                "has no fluid" )
+                DOC( PhysicalProblem, shared_fluid ) )
             .def( "thermal", &PhysicalProblem::thermal,
-                "Return the ThermalParameters if the problem solves the "
-                "energy equation, else None (isothermal)" )
+                DOC( PhysicalProblem, thermal ) )
             .def( "solid_mechanics", &PhysicalProblem::solid_mechanics,
-                "Return the SolidMechanics if the problem solves solid "
-                "mechanics, else None" )
+                DOC( PhysicalProblem, solid_mechanics ) )
             .def(
                 "materials",
                 []( const PhysicalProblem& problem ) {
@@ -208,13 +190,13 @@ namespace geode
                 "Return a copy of the HeatSource of the given id. Raise "
                 "OpenGeodeDataError if no heat source has this id" )
             .def( "schedule", &PhysicalProblem::schedule,
-                "Return a copy of the Schedule" )
+                DOC( PhysicalProblem, schedule ) "\n\nReturned as a copy." )
             .def( "output", &PhysicalProblem::output,
-                "Return a copy of the OutputSettings" )
+                DOC( PhysicalProblem, output ) "\n\nReturned as a copy." )
             .def( "gravity", &PhysicalProblem::gravity,
-                "Return the gravity vector in m/s2, (0, 0, -9.81) by default" )
+                DOC( PhysicalProblem, gravity ) )
             .def( "solver_options", &PhysicalProblem::solver_options,
                 pybind11::return_value_policy::reference_internal,
-                "Return the SolverOptions of the problem" );
+                DOC( PhysicalProblem, solver_options ) );
     }
 } // namespace geode

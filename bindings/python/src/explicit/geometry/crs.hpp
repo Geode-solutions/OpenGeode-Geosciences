@@ -23,6 +23,9 @@
 
 #pragma once
 
+#include "../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <geode/basic/attribute_manager.hpp>
 
 #include <geode/geometry/bounding_box.hpp>
@@ -36,24 +39,21 @@
     const auto name##dimension =                                               \
         "GeographicCoordinateSystem" + std::to_string( dimension ) + "D";      \
     pybind11::class_< GeographicCoordinateSystem##dimension##D,                \
-        CoordinateReferenceSystem##dimension##D >( module,                     \
-        name##dimension.c_str(),                                               \
-        "Coordinate reference system of a mesh whose points are geographic "   \
-        "coordinates, stored in an attribute of the vertices and described "   \
-        "by a GeographicCoordinateSystemInfo" )                                \
+        CoordinateReferenceSystem##dimension##D >(                             \
+        module, name##dimension.c_str(), DOC( GeographicCoordinateSystem ) )   \
         .def( pybind11::init< AttributeManager&,                               \
                   GeographicCoordinateSystemInfo >(),                          \
             pybind11::arg( "manager" ), pybind11::arg( "info" ),               \
             pybind11::keep_alive< 1, 2 >(),                                    \
-            "Build a coordinate reference system whose points are stored in "  \
-            "an attribute of the AttributeManager (the vertex attribute "      \
-            "manager of the mesh), which is kept alive by the system" )        \
+            DOC( GeographicCoordinateSystem,                                   \
+                GeographicCoordinateSystem ) ", which is kept alive by the "   \
+                                             "system" )                        \
         .def_static( "type_name_static",                                       \
             &GeographicCoordinateSystem##dimension##D::type_name_static,       \
-            "Return the CRSType of the geographic coordinate systems" )        \
+            DOC( GeographicCoordinateSystem, type_name_static ) )              \
         .def( "info", &GeographicCoordinateSystem##dimension##D::info,         \
             pybind11::return_value_policy::reference_internal,                 \
-            "Return the GeographicCoordinateSystemInfo of the system" )        \
+            DOC( GeographicCoordinateSystem, info ) )                          \
         .def_static(                                                           \
             "geographic_coordinate_systems",                                   \
             [] {                                                               \
@@ -80,11 +80,9 @@
                 self.import_coordinates( crs );                                \
             },                                                                 \
             pybind11::arg( "crs" ),                                            \
-            "Set the first points of the system to the coordinates of the "    \
-            "points of crs, transformed from the geographic coordinate "       \
-            "system of crs to the one of this system; raise IndexError if "    \
-            "crs has more points than this system, an error if a point "       \
-            "cannot be transformed" )
+            DOC( GeographicCoordinateSystem,                                   \
+                import_coordinates ) "\n\nRaise IndexError if crs has more "   \
+                                     "points than this system" )
 
 #define PYTHON_GRID_CRS( dimension )                                           \
     const auto grid_name##dimension =                                          \
@@ -92,21 +90,18 @@
     pybind11::class_< GeographicGridCoordinateSystem##dimension##D,            \
         GridCoordinateReferenceSystem##dimension##D, pybind11::smart_holder >( \
         module, grid_name##dimension.c_str(),                                  \
-        "Coordinate reference system of a light regular grid whose "           \
-        "coordinate system (origin and directions) is expressed in a "         \
-        "geographic coordinate system" )                                       \
+        DOC( GeographicGridCoordinateSystem ) )                                \
         .def( pybind11::init< CoordinateSystem< dimension >,                   \
                   GeographicCoordinateSystemInfo >(),                          \
             pybind11::arg( "coordinate_system" ), pybind11::arg( "info" ),     \
-            "Build a system from the coordinate system (origin and "           \
-            "directions) of the grid and the geographic coordinate system "    \
-            "it is expressed in" )                                             \
+            DOC( GeographicGridCoordinateSystem,                               \
+                GeographicGridCoordinateSystem ) )                             \
         .def_static( "type_name_static",                                       \
             &GeographicGridCoordinateSystem##dimension##D::type_name_static,   \
-            "Return the CRSType of the geographic grid coordinate systems" )   \
+            DOC( GeographicGridCoordinateSystem, type_name_static ) )          \
         .def( "info", &GeographicGridCoordinateSystem##dimension##D::info,     \
             pybind11::return_value_policy::reference_internal,                 \
-            "Return the GeographicCoordinateSystemInfo of the system" )
+            DOC( GeographicGridCoordinateSystem, info ) )
 
 namespace geode
 {
@@ -114,20 +109,20 @@ namespace geode
     {
         pybind11::class_< GeographicCoordinateSystemInfo > info_class( module,
             "GeographicCoordinateSystemInfo",
-            "Identification of a geographic coordinate system: the authority "
-            "and code (as EPSG:4326) and its name" );
-        info_class.def( pybind11::init<>(), "Build an info with empty fields" )
+            DOC( GeographicCoordinateSystemInfo ) );
+        info_class
+            .def( pybind11::init<>(), DOC( GeographicCoordinateSystemInfo,
+                                          GeographicCoordinateSystemInfo__ ) )
             .def( pybind11::init< std::string, std::string, std::string >(),
                 pybind11::arg( "authority" ), pybind11::arg( "code" ),
                 pybind11::arg( "name" ),
-                "Build an info from its authority (e.g. EPSG), code (e.g. "
-                "4326) and name, without checking that the system exists" )
+                DOC( GeographicCoordinateSystemInfo,
+                    GeographicCoordinateSystemInfo__authority_in_code_in_name_in ) )
             .def( "authority_code",
                 &GeographicCoordinateSystemInfo::authority_code,
-                "Return the authority and the code joined by a colon, e.g. "
-                "EPSG:4326" )
+                DOC( GeographicCoordinateSystemInfo, authority_code ) )
             .def( "string", &GeographicCoordinateSystemInfo::string,
-                "Return a readable description of the info" )
+                DOC( GeographicCoordinateSystemInfo, string ) )
             .def( "__str__", &GeographicCoordinateSystemInfo::string,
                 "Return a readable description of the info" )
             .def(
@@ -162,15 +157,12 @@ namespace geode
                 &GeographicCoordinateSystemInfo::from_authority_code,
                 pybind11::arg( "authority_code" ),
                 pybind11::call_guard< pybind11::gil_scoped_release >(),
-                "Build the info from an authority code like EPSG:4326, whose "
-                "name is read from the PROJ database; a code without "
-                "authority (e.g. 4326) is an EPSG code. Raise an error if "
-                "the code is unknown" )
+                DOC( GeographicCoordinateSystemInfo, from_authority_code ) )
             .def_static( "geographic_coordinate_systems",
                 &GeographicCoordinateSystemInfo::geographic_coordinate_systems,
                 pybind11::call_guard< pybind11::gil_scoped_release >(),
-                "Return the GeographicCoordinateSystemInfo of every "
-                "coordinate system known by the PROJ database" )
+                DOC( GeographicCoordinateSystemInfo,
+                    geographic_coordinate_systems ) )
             .def_static(
                 "fitting_geographic_coordinate_systems",
                 []( const std::vector< BoundingBox2D >& extents ) {
@@ -198,13 +190,13 @@ namespace geode
                 "the first call (a few seconds)" );
         def_readwrite_named( info_class, "authority",
             &GeographicCoordinateSystemInfo::authority,
-            "Authority of the system, e.g. EPSG" );
+            DOC( GeographicCoordinateSystemInfo, authority ) );
         def_readwrite_named( info_class, "code",
             &GeographicCoordinateSystemInfo::code,
-            "Code of the system for its authority, e.g. 4326" );
+            DOC( GeographicCoordinateSystemInfo, code ) );
         def_readwrite_named( info_class, "name",
             &GeographicCoordinateSystemInfo::name,
-            "Name of the system, e.g. WGS 84" );
+            DOC( GeographicCoordinateSystemInfo, name ) );
         PYTHON_CRS( 2 );
         PYTHON_CRS( 3 );
         PYTHON_GRID_CRS( 2 );

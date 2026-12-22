@@ -23,7 +23,9 @@
 
 #pragma once
 
+#include "../../../docstrings.hpp"
 #include "../../index_check.hpp"
+#include <geode/bindings/python/doc.hpp>
 
 #include <geode/bindings/python/model/model_vertex_check.hpp>
 
@@ -37,37 +39,27 @@ namespace geode
     {
         pybind11::class_< StratigraphicModelBuilder,
             ImplicitStructuralModelBuilder >( module,
-            "StratigraphicModelBuilder",
-            "Builder of a StratigraphicModel: the only way to modify it. It "
-            "also inherits "
-            "the methods of ImplicitStructuralModelBuilder" )
+            "StratigraphicModelBuilder", DOC( StratigraphicModelBuilder ) )
             .def( pybind11::init< StratigraphicModel& >(),
                 pybind11::arg( "stratigraphic_model" ),
                 pybind11::keep_alive< 1, 2 >(), remember_model(),
-                "Build a builder of the model, which is kept alive by "
-                "the builder" )
+                DOC( StratigraphicModelBuilder,
+                    StratigraphicModelBuilder ) ", which is kept alive by the "
+                                                "builder" )
             .def( "copy", &StratigraphicModelBuilder::copy,
                 pybind11::arg( "stratigraphic_model" ),
                 pybind11::call_guard< pybind11::gil_scoped_release >(),
-                "Copy the name, components, relationships, unique vertices, "
-                "geometry and geological components of stratigraphic_model, "
-                "its implicit "
-                "information and values and stratigraphic locations into the "
-                "empty model, and "
-                "return the ModelCopyMapping from its uuids to the new ones. "
-                "Raise an error if the model is not empty" )
+                DOC( StratigraphicModelBuilder, copy ) )
             .def( "instantiate_stratigraphic_attribute_on_blocks",
                 &StratigraphicModelBuilder::
                     instantiate_stratigraphic_attribute_on_blocks,
-                "Create the implicit and the stratigraphic location "
-                "attributes, if they do not exist, on the vertices of the "
-                "meshes of the tetrahedral Blocks; the other Blocks are "
-                "ignored" )
+                DOC( StratigraphicModelBuilder,
+                    instantiate_stratigraphic_attribute_on_blocks ) )
             .def( "reinitialize_stratigraphic_query_trees",
                 &StratigraphicModelBuilder::
                     reinitialize_stratigraphic_query_trees,
-                "Rebuild the query trees on the implicit values and the "
-                "stratigraphic locations" )
+                DOC( StratigraphicModelBuilder,
+                    reinitialize_stratigraphic_query_trees ) )
             .def(
                 "set_stratigraphic_location",
                 []( StratigraphicModelBuilder& builder, const Block3D& block,
@@ -79,8 +71,9 @@ namespace geode
                 },
                 pybind11::arg( "block" ), pybind11::arg( "vertex_id" ),
                 pybind11::arg( "value" ),
-                "Set the stratigraphic location of the vertex of the Block; "
-                "raise IndexError if the vertex is not in its mesh" )
+                DOC( StratigraphicModelBuilder,
+                    set_stratigraphic_location ) "\n\nRaise IndexError if the "
+                                                 "vertex is not in its mesh" )
             .def(
                 "set_stratigraphic_coordinates",
                 []( StratigraphicModelBuilder& builder, const Block3D& block,
@@ -92,24 +85,21 @@ namespace geode
                 },
                 pybind11::arg( "block" ), pybind11::arg( "vertex_id" ),
                 pybind11::arg( "value" ),
-                "Set the stratigraphic location and the implicit value of the "
-                "vertex of the Block from the StratigraphicPoint3D; raise "
-                "IndexError if the "
-                "vertex is not in its mesh" )
+                DOC( StratigraphicModelBuilder,
+                    set_stratigraphic_coordinates ) "\n\nRaise IndexError if "
+                                                    "the vertex is not in its "
+                                                    "mesh" )
             .def(
                 "import_old_stratigraphic_attribute_values_from_attribute_name",
                 &StratigraphicModelBuilder::
                     import_old_stratigraphic_attribute_values_from_attribute_name,
                 pybind11::arg( "attribute_name" ),
-                "In each Block having the stratigraphic location attribute, "
-                "copy the values of the first attribute whose name matches "
-                "into it, then delete the old attribute" )
+                DOC( StratigraphicModelBuilder,
+                    import_old_stratigraphic_attribute_values_from_attribute_name ) )
             .def( "copy_stratigraphic_attribute_values",
                 &StratigraphicModelBuilder::copy_stratigraphic_attribute_values,
                 pybind11::arg( "mapping" ), pybind11::arg( "other_model" ),
-                "Copy the stratigraphic location values of the vertices of "
-                "the meshes of the Blocks of the other model into the "
-                "copied Blocks of this one, given by the "
-                "ModelCopyMapping" );
+                DOC( StratigraphicModelBuilder,
+                    copy_stratigraphic_attribute_values ) );
     }
 } // namespace geode

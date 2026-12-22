@@ -23,6 +23,9 @@
 
 #pragma once
 
+#include "../../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <geode/geometry/bounding_box.hpp>
 
 #include <geode/geosciences/explicit/representation/core/cross_section.hpp>
@@ -33,13 +36,8 @@ namespace geode
     {
         pybind11::class_< CrossSection, Section, Faults2D, Horizons2D,
             FaultBlocks2D, StratigraphicUnits2D, pybind11::smart_holder >(
-            module, "CrossSection",
-            "Section composed of Faults and Horizons (as Lines) and "
-            "FaultBlocks and StratigraphicUnits (as Surfaces). It is "
-            "modified through CrossSectionBuilder; besides its own methods "
-            "it inherits those of Section, Faults2D, Horizons2D, "
-            "FaultBlocks2D and StratigraphicUnits2D" )
-            .def( pybind11::init<>(), "Build an empty CrossSection" )
+            module, "CrossSection", DOC( CrossSection ) )
+            .def( pybind11::init<>(), DOC( CrossSection, CrossSection ) )
             .def( pybind11::init( []( const CrossSection& cross_section ) {
                 return cross_section.clone();
             } ),
@@ -73,9 +71,7 @@ namespace geode
                 "Return an unambiguous description of the cross section: its "
                 "type, its id, its name if it has one and its numbers of "
                 "components and of geological components" )
-            .def( "clone", &CrossSection::clone,
-                "Return a deep copy of the cross section, with its "
-                "geological components" )
+            .def( "clone", &CrossSection::clone, DOC( CrossSection, clone ) )
             .def(
                 "horizon_items",
                 []( const CrossSection& cross_section,
@@ -137,13 +133,10 @@ namespace geode
                 pybind11::return_value_policy::reference_internal,
                 "Return the Surfaces of the StratigraphicUnit" )
             .def( "native_extension", &CrossSection::native_extension,
-                "Return the extension of the native file format of the "
-                "cross section (og_xsctn)" )
+                DOC( CrossSection, native_extension ) )
             .def( "cross_section_component", &CrossSection::component,
                 pybind11::arg( "id" ),
                 pybind11::return_value_policy::reference_internal,
-                "Return the component (mesh component, collection, fault, "
-                "horizon, fault block or stratigraphic unit) with the given "
-                "uuid; raise an error if the cross section has none" );
+                DOC( CrossSection, component ) );
     }
 } // namespace geode

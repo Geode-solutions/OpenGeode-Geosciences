@@ -23,6 +23,9 @@
 
 #pragma once
 
+#include "../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <pybind11/native_enum.h>
 
 #include <geode/geosciences/simulation/core/physical_problem.hpp>
@@ -42,17 +45,14 @@ namespace geode
 
         void define_simulation_catalog_enums( pybind11::module& module )
         {
-            pybind11::native_enum< SIMULATION_FLOW >( module, "SimulationFlow",
-                "enum.Enum",
-                "Flow of a simulation: none, single_phase (any flow model but "
-                "MultiphaseFlow) or multiphase (MultiphaseFlow)" )
+            pybind11::native_enum< SIMULATION_FLOW >(
+                module, "SimulationFlow", "enum.Enum", DOC( SIMULATION_FLOW ) )
                 .value( "none", SIMULATION_FLOW::none )
                 .value( "single_phase", SIMULATION_FLOW::single_phase )
                 .value( "multiphase", SIMULATION_FLOW::multiphase )
                 .finalize();
-            pybind11::native_enum< PARAMETER_GROUP >( module, "ParameterGroup",
-                "enum.Enum",
-                "Wizard section a ParameterDescription is filled in" )
+            pybind11::native_enum< PARAMETER_GROUP >(
+                module, "ParameterGroup", "enum.Enum", DOC( PARAMETER_GROUP ) )
                 .value( "physical_properties",
                     PARAMETER_GROUP::physical_properties )
                 .value( "boundary_conditions",
@@ -61,12 +61,8 @@ namespace geode
                 .value( "simulator_parameters",
                     PARAMETER_GROUP::simulator_parameters )
                 .finalize();
-            pybind11::native_enum< PARAMETER_ITEM >( module, "ParameterItem",
-                "enum.Enum",
-                "Kind of the repeated object the value of a "
-                "ParameterDescription belongs to, filled once per object "
-                "(e.g. material: one porosity per material); none for a "
-                "value filled once" )
+            pybind11::native_enum< PARAMETER_ITEM >(
+                module, "ParameterItem", "enum.Enum", DOC( PARAMETER_ITEM ) )
                 .value( "none", PARAMETER_ITEM::none )
                 .value( "material", PARAMETER_ITEM::material )
                 .value( "initial_condition", PARAMETER_ITEM::initial_condition )
@@ -80,23 +76,13 @@ namespace geode
                 .value( "heat_source", PARAMETER_ITEM::heat_source )
                 .finalize();
             pybind11::native_enum< PARAMETER_TARGET >( module,
-                "ParameterTarget", "enum.Enum",
-                "Where the filled value of a ParameterDescription goes: the "
-                "PhysicalProblem (problem: its fields and its "
-                "solver_options), or a physical property on chosen Blocks "
-                "(block_property) or Surfaces (surface_property) of the "
-                "model" )
+                "ParameterTarget", "enum.Enum", DOC( PARAMETER_TARGET ) )
                 .value( "problem", PARAMETER_TARGET::problem )
                 .value( "block_property", PARAMETER_TARGET::block_property )
                 .value( "surface_property", PARAMETER_TARGET::surface_property )
                 .finalize();
             pybind11::native_enum< PARAMETER_VALUE_TYPE >( module,
-                "ParameterValueType", "enum.Enum",
-                "Type of the value of a ParameterDescription: boolean, "
-                "integer, number, string, vector3 (3 numbers) or "
-                "scalar_or_vector3 (a number or 3 numbers). There is no "
-                "table type: a table is one list parameter per column. Any "
-                "value type may have options restricting it" )
+                "ParameterValueType", "enum.Enum", DOC( PARAMETER_VALUE_TYPE ) )
                 .value( "boolean", PARAMETER_VALUE_TYPE::boolean )
                 .value( "integer", PARAMETER_VALUE_TYPE::integer )
                 .value( "number", PARAMETER_VALUE_TYPE::number )
@@ -111,9 +97,7 @@ namespace geode
         {
             pybind11::class_< SimulationDescription >( module,
                 "SimulationDescription",
-                "A combination of physics a PhysicalProblem can describe "
-                "(read-only), given by simulations() and "
-                "simulation_description()" )
+                DOC( SimulationDescription ) "\n\nRead-only in Python." )
                 .def(
                     "__repr__",
                     []( const SimulationDescription& description ) {
@@ -128,23 +112,19 @@ namespace geode
                     },
                     "Return an unambiguous description of the simulation" )
                 .def_readonly( "name", &SimulationDescription::name,
-                    "Key used by code and shown to users, e.g. poromechanics" )
+                    DOC( SimulationDescription, name ) )
                 .def_readonly( "flow", &SimulationDescription::flow,
-                    "SimulationFlow of the simulation" )
+                    DOC( SimulationDescription, flow ) )
                 .def_readonly( "thermal", &SimulationDescription::thermal,
-                    "True with thermal parameters, only with flow" )
+                    DOC( SimulationDescription, thermal ) )
                 .def_readonly( "mechanics", &SimulationDescription::mechanics,
-                    "True with solid mechanics, alone or coupled with flow "
-                    "(poromechanics)" );
+                    DOC( SimulationDescription, mechanics ) );
         }
 
         void define_parameter_description( pybind11::module& module )
         {
             pybind11::class_< ParameterBound >( module, "ParameterBound",
-                "One end of the valid range of a ParameterDescription "
-                "(read-only); inclusive: the end value itself is valid. "
-                "Porosity (0, 1]: minimum value 0 not inclusive, maximum "
-                "value 1 inclusive" )
+                DOC( ParameterBound ) "\n\nRead-only in Python." )
                 .def(
                     "__repr__",
                     []( const ParameterBound& bound ) {
@@ -154,20 +134,18 @@ namespace geode
                                     + python_repr( bound.inclusive ) } );
                     },
                     "Return an unambiguous description of the bound" )
-                .def_readonly(
-                    "value", &ParameterBound::value, "Value of the bound" )
+                .def_readonly( "value", &ParameterBound::value,
+                    DOC( ParameterBound, value ) )
                 .def_readonly( "inclusive", &ParameterBound::inclusive,
-                    "True if the value itself is valid" );
+                    DOC( ParameterBound, inclusive ) );
             // Both classes are registered before their fields, which refer to
             // each other
             pybind11::class_< ParameterOption > option_class( module,
                 "ParameterOption",
-                "One allowed value of a ParameterDescription (read-only), "
-                "with the parameters that only matter when it is selected" );
+                DOC( ParameterOption ) "\n\nRead-only in Python." );
             pybind11::class_< ParameterDescription > parameter_class( module,
                 "ParameterDescription",
-                "A value to fill for a simulation (read-only), given by the "
-                "parameters of a simulator" );
+                DOC( ParameterDescription ) "\n\nRead-only in Python." );
             option_class
                 .def(
                     "__repr__",
@@ -180,12 +158,11 @@ namespace geode
                     },
                     "Return an unambiguous description of the option" )
                 .def_readonly( "value", &ParameterOption::value,
-                    "The allowed value, e.g. SinglePhaseFluid, or the allowed "
-                    "value of each element of a list parameter: a bool, an "
-                    "int, a float, a str or a list of 3 floats" )
+                    DOC( ParameterOption,
+                        value ) "\n\nIn Python: a bool, an int, a float, a str "
+                                "or a list of 3 floats" )
                 .def_readonly( "parameters", &ParameterOption::parameters,
-                    "ParameterDescriptions that only matter when this value "
-                    "is selected, e.g. fluid_reference_density" );
+                    DOC( ParameterOption, parameters ) );
             parameter_class
                 .def(
                     "__repr__",
@@ -200,50 +177,37 @@ namespace geode
                     },
                     "Return an unambiguous description of the parameter" )
                 .def_readonly( "name", &ParameterDescription::name,
-                    "Unique among the parameters of a simulation, nested "
-                    "ones included, e.g. fluid_reference_density or "
-                    "material_porosity. Model physical properties use their "
-                    "physical_property_string (porosity), solver options "
-                    "their PhysicalProblem solver_options key "
-                    "(nonlinear/type)" )
+                    DOC( ParameterDescription, name ) )
                 .def_readonly( "item", &ParameterDescription::item,
-                    "ParameterItem: kind of the repeated object the value "
-                    "belongs to, e.g. material for material_porosity (one "
-                    "porosity per material); none for a value filled once" )
+                    DOC( ParameterDescription, item ) )
                 .def_readonly( "target", &ParameterDescription::target,
-                    "ParameterTarget: where the filled value goes" )
+                    DOC( ParameterDescription, target ) )
                 .def_readonly( "group", &ParameterDescription::group,
-                    "ParameterGroup: wizard section the parameter is filled "
-                    "in" )
+                    DOC( ParameterDescription, group ) )
                 .def_readonly( "mandatory", &ParameterDescription::mandatory,
-                    "True if the simulation is invalid without it (in each "
-                    "object of its item)" )
+                    DOC( ParameterDescription, mandatory ) )
                 .def_readonly( "value_type", &ParameterDescription::value_type,
-                    "ParameterValueType of the value, or of each value of a "
-                    "list" )
+                    DOC( ParameterDescription, value_type ) )
                 .def_readonly( "is_list", &ParameterDescription::is_list,
-                    "True for a list of values of value_type, each one "
-                    "restricted by the options if any (e.g. output.times)" )
+                    DOC( ParameterDescription, is_list ) )
                 .def_readonly( "default_value",
                     &ParameterDescription::default_value,
-                    "Default value: a bool, an int, a float, a str or a list "
-                    "of 3 floats (vector3); a list of floats or of ints for a "
-                    "list parameter; None when there is no default" )
+                    DOC( ParameterDescription,
+                        default_value ) "\n\nIn Python: a bool, an int, a "
+                                        "float, a str or a list of 3 floats; a "
+                                        "list of floats or of ints for a list "
+                                        "parameter" )
                 .def_readonly( "options", &ParameterDescription::options,
-                    "ParameterOptions restricting the value; empty: any value "
-                    "of value_type" )
+                    DOC( ParameterDescription, options ) )
                 .def_readonly( "minimum", &ParameterDescription::minimum,
-                    "ParameterBound of the number, or of each vector3 "
-                    "component; None without minimum" )
+                    DOC( ParameterDescription, minimum ) )
                 .def_readonly( "maximum", &ParameterDescription::maximum,
-                    "ParameterBound of the number, or of each vector3 "
-                    "component; None without maximum" )
+                    DOC( ParameterDescription, maximum ) )
                 .def_readonly( "unit", &ParameterDescription::unit,
-                    "SI unit, empty when the value has no unit or no stated "
-                    "unit" )
+                    DOC( ParameterDescription, unit ) )
                 .def_readonly( "description",
                     &ParameterDescription::description,
-                    "Meaning, and the rules linking it to other values" );
+                    DOC( ParameterDescription, description ) );
         }
     } // namespace detail
 
@@ -270,10 +234,6 @@ namespace geode
             "Return the SimulationDescription of this name; raise an "
             "OpenGeodeDataError if no simulation has this name" );
         module.def( "simulation_of", &simulation_of, pybind11::arg( "problem" ),
-            "Return the name of the simulation the PhysicalProblem describes, "
-            "from its flow model (MultiphaseFlow or not), thermal parameters "
-            "and solid mechanics. None without flow nor solid mechanics, with "
-            "a flow model without fluid, or with thermal parameters without "
-            "flow" );
+            DOC( simulation_of ) );
     }
 } // namespace geode

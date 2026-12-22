@@ -23,6 +23,9 @@
 
 #pragma once
 
+#include "../../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <geode/geometry/bounding_box.hpp>
 
 #include <geode/geosciences/explicit/representation/core/well.hpp>
@@ -32,12 +35,8 @@ namespace geode
     void define_well( pybind11::module& module )
     {
         pybind11::class_< Well, Wire, Horizons1D, StratigraphicUnits1D,
-            pybind11::smart_holder >( module, "Well",
-            "Wire composed of Horizons (as Corners) and StratigraphicUnits "
-            "(as Lines). It is modified through WellBuilder; besides its own "
-            "methods it inherits those of Wire, Horizons1D and "
-            "StratigraphicUnits1D" )
-            .def( pybind11::init<>(), "Build an empty Well" )
+            pybind11::smart_holder >( module, "Well", DOC( Well ) )
+            .def( pybind11::init<>(), DOC( Well, Well ) )
             .def( pybind11::init( []( const Well& well ) {
                 return well.clone();
             } ),
@@ -66,9 +65,7 @@ namespace geode
                 "Return an unambiguous description of the well: its type, its "
                 "id, its name if it has one and its numbers of components and "
                 "of geological components" )
-            .def( "clone", &Well::clone,
-                "Return a deep copy of the well, with its geological "
-                "components" )
+            .def( "clone", &Well::clone, DOC( Well, clone ) )
             .def(
                 "horizon_items",
                 []( const Well& well, const Horizon1D& horizon ) {
@@ -99,18 +96,15 @@ namespace geode
                 "Return the Lines of the StratigraphicUnit" )
             .def( "is_horizon_item", &Well::is_horizon_item,
                 pybind11::arg( "corner" ), pybind11::arg( "horizon" ),
-                "Return True if the Corner belongs to the Horizon" )
+                DOC( Well, is_horizon_item ) )
             .def( "is_stratigraphic_unit_item",
                 &Well::is_stratigraphic_unit_item, pybind11::arg( "line" ),
                 pybind11::arg( "stratigraphic_unit" ),
-                "Return True if the Line belongs to the StratigraphicUnit" )
+                DOC( Well, is_stratigraphic_unit_item ) )
             .def( "native_extension", &Well::native_extension,
-                "Return the extension of the native file format of the well "
-                "(og_well)" )
+                DOC( Well, native_extension ) )
             .def( "well_component", &Well::component, pybind11::arg( "id" ),
                 pybind11::return_value_policy::reference_internal,
-                "Return the component (mesh component, collection, horizon or "
-                "stratigraphic unit) with the given uuid; raise an error if "
-                "the well has none" );
+                DOC( Well, component ) );
     }
 } // namespace geode

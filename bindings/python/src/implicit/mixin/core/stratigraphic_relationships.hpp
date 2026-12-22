@@ -23,6 +23,9 @@
 
 #pragma once
 
+#include "../../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <geode/geosciences/implicit/mixin/core/stratigraphic_relationships.hpp>
 
 namespace geode
@@ -31,25 +34,21 @@ namespace geode
     {
         pybind11::class_< StratigraphicRelationships, pybind11::smart_holder >(
             module, "StratigraphicRelationships",
-            "Above-under relations between geological components, identified "
-            "by their uuids, in the stratigraphy" )
-            .def( pybind11::init<>(), "Build an empty set of relations" )
+            DOC( StratigraphicRelationships ) )
+            .def( pybind11::init<>(),
+                DOC( StratigraphicRelationships, StratigraphicRelationships ) )
             .def( "is_above", &StratigraphicRelationships::is_above,
                 pybind11::arg( "above" ), pybind11::arg( "under" ),
-                "Return True if the component above is above the component "
-                "under, directly or through other components" )
+                DOC( StratigraphicRelationships, is_above ) )
             .def( "is_directly_above",
                 &StratigraphicRelationships::is_directly_above,
                 pybind11::arg( "above" ), pybind11::arg( "under" ),
-                "Return True if the component above is directly above the "
-                "component under" )
+                DOC( StratigraphicRelationships, is_directly_above ) )
             .def( "above", &StratigraphicRelationships::above,
                 pybind11::arg( "element" ),
-                "Return the uuid of the component directly above the "
-                "element, or None if there is none" )
+                DOC( StratigraphicRelationships, above ) )
             .def( "under", &StratigraphicRelationships::under,
                 pybind11::arg( "element" ),
-                "Return the uuid of the component directly under the "
-                "element, or None if there is none" );
+                DOC( StratigraphicRelationships, under ) );
     }
 } // namespace geode

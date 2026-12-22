@@ -48,9 +48,8 @@ namespace geode::detail
 namespace geode
 {
     /*!
-     * This class stores the relations between a set of geological components.
-     * Each relationship links two components, one being above the other in the
-     * stratigraphy. Components should be added through their uuids.
+     * Above-under relations between geological components, identified by their
+     * uuids, in the stratigraphy
      */
     class opengeode_geosciences_implicit_api StratigraphicRelationships
     {
@@ -59,18 +58,37 @@ namespace geode
             StratigraphicRelationshipsBuilderKey );
 
     public:
+        /*!
+         * Build an empty set of relations
+         */
         StratigraphicRelationships();
         StratigraphicRelationships( BITSERY );
         ~StratigraphicRelationships();
 
+        /*!
+         * Return true if the component above is above the component under,
+         * directly or through other components
+         */
         [[nodiscard]] bool is_above(
             const uuid& above, const uuid& under ) const;
 
+        /*!
+         * Return true if the component above is directly above the component
+         * under
+         */
         [[nodiscard]] bool is_directly_above(
             const uuid& above, const uuid& under ) const;
 
+        /*!
+         * Return the uuid of the component directly above the element, or
+         * std::nullopt if there is none
+         */
         [[nodiscard]] std::optional< uuid > above( const uuid& element ) const;
 
+        /*!
+         * Return the uuid of the component directly under the element, or
+         * std::nullopt if there is none
+         */
         [[nodiscard]] std::optional< uuid > under( const uuid& element ) const;
 
         void save_stratigraphic_relationships(

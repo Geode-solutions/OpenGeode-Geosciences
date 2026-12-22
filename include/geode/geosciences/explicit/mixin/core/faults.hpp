@@ -43,6 +43,9 @@ namespace geode::detail
 
 namespace geode
 {
+    /*!
+     * Storage of the Fault components of a model, read through the model class
+     */
     template < index_t dimension >
     class opengeode_geosciences_explicit_api Faults
     {
@@ -96,12 +99,26 @@ namespace geode
     public:
         ~Faults();
 
+        /*!
+         * Return the number of Fault components of the model
+         */
         [[nodiscard]] index_t nb_faults() const;
 
+        /*!
+         * Return the number of active Fault components of the model
+         */
         [[nodiscard]] index_t nb_active_faults() const;
 
+        /*!
+         * Return true if the model has a Fault with the given uuid
+         */
         [[nodiscard]] bool has_fault( const uuid& id ) const;
 
+        /*!
+         * Return the Fault with the given uuid
+         * @exception OpenGeodeException if the model has no Fault with this
+         * uuid (data error)
+         */
         [[nodiscard]] const Fault< dimension >& fault( const uuid& id ) const;
 
         [[nodiscard]] FaultRange faults() const;

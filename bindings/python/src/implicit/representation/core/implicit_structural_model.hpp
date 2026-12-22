@@ -23,7 +23,9 @@
 
 #pragma once
 
+#include "../../../docstrings.hpp"
 #include "../../index_check.hpp"
+#include <geode/bindings/python/doc.hpp>
 
 #include <geode/geometry/point.hpp>
 
@@ -36,13 +38,10 @@ namespace geode
     void define_implicit_structural_model( pybind11::module& module )
     {
         pybind11::class_< ImplicitStructuralModel, StructuralModel,
-            pybind11::smart_holder >( module, "ImplicitStructuralModel",
-            "StructuralModel whose Blocks store an implicit value on their "
-            "vertices, associated with a HorizonsStack: each Horizon of the "
-            "stack has an implicit value (the Horizons present in the model "
-            "have the uuid of the stack). It is modified through "
-            "ImplicitStructuralModelBuilder" )
-            .def( pybind11::init<>(), "Build an empty ImplicitStructuralModel" )
+            pybind11::smart_holder >(
+            module, "ImplicitStructuralModel", DOC( ImplicitStructuralModel ) )
+            .def( pybind11::init<>(),
+                DOC( ImplicitStructuralModel, ImplicitStructuralModel ) )
             .def( pybind11::init( []( const ImplicitStructuralModel& model ) {
                 return model.clone();
             } ),
@@ -78,16 +77,14 @@ namespace geode
                 "its id, its name if it has one and its numbers of components "
                 "and of geological components" )
             .def( "clone", &ImplicitStructuralModel::clone,
-                "Return a deep copy of the model" )
+                DOC( ImplicitStructuralModel, clone ) )
             .def( "native_extension",
                 &ImplicitStructuralModel::native_extension,
-                "Return the extension of the native file format of the "
-                "model (og_istrm)" )
+                DOC( ImplicitStructuralModel, native_extension ) )
             .def( "implicit_attribute_id",
                 &ImplicitStructuralModel::implicit_attribute_id,
                 pybind11::return_value_policy::reference_internal,
-                "Return the uuid of the implicit attribute stored in the "
-                "vertex attribute manager of the meshes of the Blocks" )
+                DOC( ImplicitStructuralModel, implicit_attribute_id ) )
             .def(
                 "implicit_value_from_vertex_id",
                 []( const ImplicitStructuralModel& model, const Block3D& block,
@@ -97,17 +94,17 @@ namespace geode
                     return model.implicit_value( block, vertex_id );
                 },
                 pybind11::arg( "block" ), pybind11::arg( "vertex_id" ),
-                "Return the implicit value of the vertex of the Block; raise "
-                "IndexError if the vertex is not in its mesh" )
+                DOC( ImplicitStructuralModel,
+                    implicit_value__block_vertex_id ) "\n\nRaise IndexError if "
+                                                      "the vertex is not in "
+                                                      "its mesh" )
             .def( "implicit_value_from_geometric_point",
                 static_cast< std::optional< double > (
                     ImplicitStructuralModel::* )(
                     const Block3D&, const Point3D& ) const >(
                     &ImplicitStructuralModel::implicit_value ),
                 pybind11::arg( "block" ), pybind11::arg( "point" ),
-                "Return the implicit value at the point, computed in the "
-                "polyhedron of the Block containing it, or None if there is "
-                "none" )
+                DOC( ImplicitStructuralModel, implicit_value__block_point ) )
             .def(
                 "implicit_value_from_geometric_point_and_tetra_id",
                 []( const ImplicitStructuralModel& model, const Block3D& block,
@@ -119,56 +116,42 @@ namespace geode
                 },
                 pybind11::arg( "block" ), pybind11::arg( "point" ),
                 pybind11::arg( "polyhedron_id" ),
-                "Return the implicit value at the point, computed in the "
-                "given polyhedron of the Block; raise IndexError if it is not "
-                "in its mesh" )
+                DOC( ImplicitStructuralModel,
+                    implicit_value__block_point_polyhedron_id ) "\n\nRaise "
+                                                                "IndexError if "
+                                                                "the "
+                                                                "polyhedron is "
+                                                                "not in its "
+                                                                "mesh" )
             .def( "containing_polyhedron",
                 &ImplicitStructuralModel::containing_polyhedron,
                 pybind11::arg( "block" ), pybind11::arg( "point" ),
-                "Return the index of the polyhedron of the Block containing "
-                "the point, or None if there is none" )
+                DOC( ImplicitStructuralModel, containing_polyhedron ) )
             .def( "horizons_stack", &ImplicitStructuralModel::horizons_stack,
                 pybind11::return_value_policy::reference_internal,
-                "Return the HorizonsStack3D associated with the model"
-                ". It refers to the stack of the model: after "
-                "set_horizons_stack, it and the objects obtained from it "
-                "refer to freed memory and must not be used: call "
-                "horizons_stack() again" )
+                DOC( ImplicitStructuralModel, horizons_stack ) )
             .def( "horizon_implicit_value",
                 &ImplicitStructuralModel::horizon_implicit_value,
                 pybind11::arg( "horizon" ),
-                "Return the implicit value (isovalue) of the Horizon, or None "
-                "if none was set; raise an error if the Horizon is not in "
-                "the HorizonsStack" )
+                DOC( ImplicitStructuralModel, horizon_implicit_value ) )
             .def( "implicit_value_is_above_horizon",
                 &ImplicitStructuralModel::implicit_value_is_above_horizon,
                 pybind11::arg( "implicit_function_value" ),
                 pybind11::arg( "horizon" ),
-                "Return True if the implicit value is on the side of the "
-                "isovalue of the Horizon where the stack is above it (the "
-                "isovalues of the stack increase or decrease from the "
-                "bottom to the top). Raise an error if that order cannot be "
-                "found, if the Horizon has no isovalue or if the value is "
-                "NO_IMPLICIT_VALUE" )
+                DOC(
+                    ImplicitStructuralModel, implicit_value_is_above_horizon ) )
             .def_static( "has_implicit_value",
                 &ImplicitStructuralModel::has_implicit_value,
                 pybind11::arg( "implicit_function_value" ),
-                "Return False if the value is NO_IMPLICIT_VALUE (NaN), the "
-                "implicit value of a vertex that has none" )
+                DOC( ImplicitStructuralModel, has_implicit_value ) )
             .def( "containing_stratigraphic_unit",
                 &ImplicitStructuralModel::containing_stratigraphic_unit,
                 pybind11::arg( "implicit_function_value" ),
-                "Return the uuid of the StratigraphicUnit of the "
-                "HorizonsStack containing the implicit value, or None if "
-                "the value is NO_IMPLICIT_VALUE or the order of the isovalues "
-                "of the "
-                "stack cannot be found" )
+                DOC( ImplicitStructuralModel, containing_stratigraphic_unit ) )
             .def( "implicit_structural_model_component",
                 &ImplicitStructuralModel::component, pybind11::arg( "id" ),
                 pybind11::return_value_policy::reference_internal,
-                "Return the component (mesh component, collection, fault, "
-                "horizon, fault block or stratigraphic unit) with the given "
-                "uuid; raise an error if the model has none" );
+                DOC( ImplicitStructuralModel, component ) );
         // Plain class attribute: a static property getter has an unnamed
         // argument, which test-py-signatures rejects
         module.attr( "ImplicitStructuralModel" ).attr( "NO_IMPLICIT_VALUE" ) =
