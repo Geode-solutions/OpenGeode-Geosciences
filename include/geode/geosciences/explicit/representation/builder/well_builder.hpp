@@ -40,7 +40,8 @@ namespace geode
 namespace geode
 {
     /*!
-     * Class managing modifications of a Well
+     * Builder of a Well: the only way to modify it. It also inherits the
+     * methods of WireBuilder and of the builders of the geological components
      */
     class opengeode_geosciences_explicit_api WellBuilder
         : public WireBuilder,
@@ -50,35 +51,85 @@ namespace geode
         OPENGEODE_DISABLE_COPY_AND_MOVE( WellBuilder );
 
     public:
+        /*!
+         * Build a builder of the well
+         */
         explicit WellBuilder( Well& well );
 
+        /*!
+         * Copy the components, relationships, unique vertices, geometry and
+         * geological components of the given Well into the empty Well, and
+         * return the ModelCopyMapping from its uuids to the new ones. Its name
+         * is copied too if it has one
+         * @exception OpenGeodeException if the Well is not empty (data error):
+         * use ModelConcatener to add to a non-empty Well
+         */
         ModelCopyMapping copy( const Well& well );
 
         void copy_geological_components(
             ModelCopyMapping& mapping, const Well& well );
 
+        /*!
+         * Create a conformal Horizon, add it to the well and return its uuid
+         */
         [[nodiscard]] const uuid& add_horizon();
 
+        /*!
+         * Create a Horizon of the given CONTACT_TYPE, add it to the well and
+         * return its uuid
+         */
         [[nodiscard]] const uuid& add_horizon(
             typename Horizon1D::CONTACT_TYPE contact_type );
 
+        /*!
+         * Create a conformal Horizon with the given uuid and add it to the well
+         */
         void add_horizon( const uuid& horizon_id );
 
+        /*!
+         * Create a Horizon of the given CONTACT_TYPE with the given uuid and
+         * add it to the well
+         */
         void add_horizon( const uuid& horizon_id,
             typename Horizon1D::CONTACT_TYPE contact_type );
 
+        /*!
+         * Add the Corner to the Horizon: item-collection relation. Return the
+         * index of the relation; if the two components are already related, log
+         * a warning and return the index of the existing relation, left
+         * unchanged
+         */
         index_t add_corner_in_horizon(
             const Corner1D& corner, const Horizon1D& horizon );
 
+        /*!
+         * Remove the Horizon and its relationships; its items are kept
+         */
         void remove_horizon( const Horizon1D& horizon );
 
+        /*!
+         * Create a StratigraphicUnit, add it to the well and return its uuid
+         */
         [[nodiscard]] const uuid& add_stratigraphic_unit();
 
+        /*!
+         * Create a StratigraphicUnit with the given uuid and add it to the well
+         */
         void add_stratigraphic_unit( const uuid& stratigraphic_unit_id );
 
+        /*!
+         * Add the Line to the StratigraphicUnit: item-collection relation.
+         * Return the index of the relation; if the two components are already
+         * related, log a warning and return the index of the existing relation,
+         * left unchanged
+         */
         index_t add_line_in_stratigraphic_unit(
             const Line1D& line, const StratigraphicUnit1D& stratigraphic_unit );
 
+        /*!
+         * Remove the StratigraphicUnit and its relationships; its items are
+         * kept
+         */
         void remove_stratigraphic_unit(
             const StratigraphicUnit1D& stratigraphic_unit );
 

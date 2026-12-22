@@ -23,27 +23,25 @@
 
 #pragma once
 
+#include "../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <geode/geosciences/simulation/core/solver_options.hpp>
 
 namespace geode
 {
     void define_solver_options( pybind11::module& module )
     {
-        pybind11::class_< SolverOptions >( module, "SolverOptions",
-            "Simulator specific numerical settings, stored as text for each "
-            "simulator (e.g. simulator geos, key nonlinear/newtonTol, value "
-            "1e-6). Each simulator writer documents its keys" )
+        pybind11::class_< SolverOptions >(
+            module, "SolverOptions", DOC( SolverOptions ) )
             .def( pybind11::init<>(), "Build empty options" )
             .def( "set", &SolverOptions::set, pybind11::arg( "simulator" ),
                 pybind11::arg( "key" ), pybind11::arg( "value" ),
-                "Set the value of the key of the simulator" )
+                DOC( SolverOptions, set ) )
             .def( "get", &SolverOptions::get, pybind11::arg( "simulator" ),
-                pybind11::arg( "key" ),
-                "Return the value of the key of the simulator, or None if it "
-                "has none" )
+                pybind11::arg( "key" ), DOC( SolverOptions, get ) )
             .def( "options", &SolverOptions::options,
                 pybind11::arg( "simulator" ),
-                "Return the options of the simulator as a dict sorted by "
-                "key, empty if there is none" );
+                DOC( SolverOptions, options ) "\n\nReturned as a dict." );
     }
 } // namespace geode

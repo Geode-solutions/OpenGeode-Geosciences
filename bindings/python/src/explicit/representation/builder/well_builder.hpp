@@ -23,6 +23,9 @@
 
 #pragma once
 
+#include "../../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <geode/bindings/python/model/model_vertex_check.hpp>
 
 #include <geode/model/mixin/core/corner.hpp>
@@ -35,84 +38,73 @@ namespace geode
     void define_well_builder( pybind11::module& module )
     {
         pybind11::class_< WellBuilder, WireBuilder, HorizonsBuilder1D,
-            StratigraphicUnitsBuilder1D >( module, "WellBuilder",
-            "Builder of a Well: the only way to modify it. It also inherits "
-            "the methods of WireBuilder and of the builders of the geological "
-            "components" )
+            StratigraphicUnitsBuilder1D >(
+            module, "WellBuilder", DOC( WellBuilder ) )
             .def( pybind11::init< Well& >(), pybind11::arg( "well" ),
                 pybind11::keep_alive< 1, 2 >(), remember_model(),
-                "Build a builder of the well, which is kept alive by the "
-                "builder" )
+                DOC( WellBuilder,
+                    WellBuilder ) ", which is kept alive by the builder" )
             .def( "copy", &WellBuilder::copy, pybind11::arg( "well" ),
                 pybind11::call_guard< pybind11::gil_scoped_release >(),
-                "Copy the name, components, relationships, unique vertices, "
-                "geometry and geological components of well into the empty "
-                "well, and return the ModelCopyMapping from the uuids of well "
-                "to the new ones. Raise an error if the well is not empty" )
+                DOC( WellBuilder, copy ) )
             .def( "add_horizon",
                 static_cast< const uuid& (WellBuilder::*) () >(
                     &WellBuilder::add_horizon ),
-                "Create a conformal Horizon, add it to the well and return "
-                "its uuid" )
+                DOC( WellBuilder, add_horizon__ ) )
             .def( "add_horizon",
                 static_cast< const uuid& (
                     WellBuilder::*) ( Horizon1D::CONTACT_TYPE ) >(
                     &WellBuilder::add_horizon ),
                 pybind11::arg( "contact_type" ),
-                "Create a Horizon of the given ContactType, add it to the "
-                "well and return its uuid" )
+                DOC( WellBuilder, add_horizon__contact_type ) )
             .def( "add_horizon",
                 static_cast< void ( WellBuilder::* )( const uuid& ) >(
                     &WellBuilder::add_horizon ),
                 pybind11::arg( "horizon_id" ),
-                "Create a conformal Horizon with the given uuid and add it to "
-                "the well" )
+                DOC( WellBuilder, add_horizon__horizon_id ) )
             .def( "add_horizon",
                 static_cast< void ( WellBuilder::* )( const uuid&,
                     Horizon1D::CONTACT_TYPE ) >( &WellBuilder::add_horizon ),
                 pybind11::arg( "horizon_id" ), pybind11::arg( "contact_type" ),
-                "Create a Horizon of the given ContactType with the given "
-                "uuid and add it to the well" )
+                DOC( WellBuilder, add_horizon__horizon_id_contact_type ) )
             .def( "add_stratigraphic_unit",
                 static_cast< const uuid& (WellBuilder::*) () >(
                     &WellBuilder::add_stratigraphic_unit ),
-                "Create a StratigraphicUnit, add it to the well and return "
-                "its uuid" )
+                DOC( WellBuilder, add_stratigraphic_unit__ ) )
             .def( "add_stratigraphic_unit",
                 static_cast< void ( WellBuilder::* )( const uuid& ) >(
                     &WellBuilder::add_stratigraphic_unit ),
                 pybind11::arg( "stratigraphic_unit_id" ),
-                "Create a StratigraphicUnit with the given uuid and add it to "
-                "the well" )
+                DOC( WellBuilder,
+                    add_stratigraphic_unit__stratigraphic_unit_id ) )
             .def( "remove_horizon", &WellBuilder::remove_horizon,
                 pybind11::arg( "horizon" ),
-                "Remove the Horizon and its relationships; its items are kept"
-                ". The object passed, and every other Python object of this "
-                "Horizon (from horizon(), horizons()...), refer to freed "
-                "memory afterwards and must not be used: keep its uuid "
-                "instead (has_horizon)" )
+                DOC( WellBuilder,
+                    remove_horizon ) ". The object passed, and every other "
+                                     "Python object of this Horizon (from "
+                                     "horizon(), horizons()...), refer to "
+                                     "freed memory afterwards and must not be "
+                                     "used: keep its uuid instead "
+                                     "(has_horizon)" )
             .def( "remove_stratigraphic_unit",
                 &WellBuilder::remove_stratigraphic_unit,
                 pybind11::arg( "stratigraphic_unit" ),
-                "Remove the StratigraphicUnit and its relationships; its items "
-                "are kept"
-                ". The object passed, and every other Python object of this "
-                "StratigraphicUnit (from stratigraphic_unit(), "
-                "stratigraphic_units()...), refer to freed "
-                "memory afterwards and must not be used: keep its uuid "
-                "instead (has_stratigraphic_unit)" )
+                DOC( WellBuilder,
+                    remove_stratigraphic_unit ) ". The object passed, and "
+                                                "every other Python object of "
+                                                "this StratigraphicUnit (from "
+                                                "stratigraphic_unit(), "
+                                                "stratigraphic_units()...), "
+                                                "refer to freed memory "
+                                                "afterwards and must not be "
+                                                "used: keep its uuid instead "
+                                                "(has_stratigraphic_unit)" )
             .def( "add_corner_in_horizon", &WellBuilder::add_corner_in_horizon,
                 pybind11::arg( "corner" ), pybind11::arg( "horizon" ),
-                "Add the Corner to the Horizon: item-collection relation. "
-                "Return the index of the relation; if the two components are "
-                "already related, log a warning and return the index of the "
-                "existing relation, left unchanged" )
+                DOC( WellBuilder, add_corner_in_horizon ) )
             .def( "add_line_in_stratigraphic_unit",
                 &WellBuilder::add_line_in_stratigraphic_unit,
                 pybind11::arg( "line" ), pybind11::arg( "stratigraphic_unit" ),
-                "Add the Line to the StratigraphicUnit: item-collection "
-                "relation. Return the index of the relation; if the two "
-                "components are already related, log a warning and return the "
-                "index of the existing relation, left unchanged" );
+                DOC( WellBuilder, add_line_in_stratigraphic_unit ) );
     }
 } // namespace geode

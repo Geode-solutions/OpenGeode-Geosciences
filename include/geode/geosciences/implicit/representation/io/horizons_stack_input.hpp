@@ -39,11 +39,14 @@ namespace geode
 namespace geode
 {
     /*!
-     * API function for loading a HorizonsStack.
+     * Load the HorizonsStack objects of the file, with the default data
+     * structure, and return them
+     *
      * The adequate loader is called depending on the filename extension.
      * @param[in] filename Path to the file to load.
-     * @return All the objects held by the file (geode::load_one extracts
-     * the only one).
+     * @return All the objects held by the file (load_one extracts the only
+     * one).
+     * @exception OpenGeodeException if the file cannot be read
      */
     template < index_t dimension >
     [[nodiscard]] std::vector< HorizonsStack< dimension > > load_horizons_stack(
@@ -59,14 +62,28 @@ namespace geode
         }
     };
 
+    /*!
+     * Return the AdditionalFiles (mandatory and optional) used when loading the
+     * file
+     * @exception OpenGeodeException if no loader handles the file
+     */
     template < index_t dimension >
     [[nodiscard]] AdditionalFiles horizons_stack_additional_files(
         std::string_view filename );
 
+    /*!
+     * Return a Percentage of how well the file can be loaded as a
+     * HorizonsStack, 0 if it cannot
+     */
     template < index_t dimension >
     [[nodiscard]] Percentage is_horizons_stack_loadable(
         std::string_view filename );
 
+    /*!
+     * Return the priority of the loader chosen for the file, used to select the
+     * geode object type when several can load it
+     * @exception OpenGeodeException if no loader handles the file
+     */
     template < index_t dimension >
     [[nodiscard]] index_t horizons_stack_object_priority(
         std::string_view filename );

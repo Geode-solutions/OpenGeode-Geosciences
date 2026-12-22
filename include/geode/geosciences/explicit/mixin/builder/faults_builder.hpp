@@ -40,6 +40,10 @@ namespace geode::detail
 
 namespace geode
 {
+    /*!
+     * Builder of the Fault components of a model, inherited by the model
+     * builders
+     */
     template < index_t dimension >
     class FaultsBuilder
     {
@@ -48,12 +52,22 @@ namespace geode
 
         void load_faults( const detail::InputFiles& files );
 
+        /*!
+         * Set the FAULT_TYPE of the Fault
+         */
         void set_fault_type( const Fault< dimension >& fault,
             typename Fault< dimension >::FAULT_TYPE type );
 
+        /*!
+         * Set the name of the Fault
+         */
         void set_fault_name(
             const Fault< dimension >& fault, std::string_view name );
 
+        /*!
+         * Activate or deactivate the Fault; inactive Faults are not returned by
+         * active_faults
+         */
         void set_fault_active( const Fault< dimension >& fault, bool active );
 
     protected:

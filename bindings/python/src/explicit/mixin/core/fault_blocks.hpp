@@ -23,6 +23,9 @@
 
 #pragma once
 
+#include "../../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <geode/geosciences/explicit/mixin/core/fault_block.hpp>
 #include <geode/geosciences/explicit/mixin/core/fault_blocks.hpp>
 
@@ -30,23 +33,18 @@
     const auto name##dimension =                                               \
         "FaultBlocks" + std::to_string( dimension ) + "D";                     \
     pybind11::class_< FaultBlocks##dimension##D, pybind11::smart_holder >(     \
-        module, name##dimension.c_str(),                                       \
-        "Storage of the FaultBlock components of a model, read through the "   \
-        "model class" )                                                        \
+        module, name##dimension.c_str(), DOC( FaultBlocks ) )                  \
         .def( "nb_fault_blocks", &FaultBlocks##dimension##D::nb_fault_blocks,  \
-            "Return the number of FaultBlock components of the model" )        \
+            DOC( FaultBlocks, nb_fault_blocks ) )                              \
         .def( "nb_active_fault_blocks",                                        \
             &FaultBlocks##dimension##D::nb_active_fault_blocks,                \
-            "Return the number of active FaultBlock components of the model" ) \
+            DOC( FaultBlocks, nb_active_fault_blocks ) )                       \
         .def( "has_fault_block", &FaultBlocks##dimension##D::has_fault_block,  \
-            pybind11::arg( "id" ),                                             \
-            "Return True if the model has a FaultBlock with the given uuid" )  \
+            pybind11::arg( "id" ), DOC( FaultBlocks, has_fault_block ) )       \
         .def( "fault_block", &FaultBlocks##dimension##D::fault_block,          \
             pybind11::arg( "id" ),                                             \
             pybind11::return_value_policy::reference_internal,                 \
-            "Return the FaultBlock with the given uuid; raise an error if "    \
-            "the "                                                             \
-            "model has none" )                                                 \
+            DOC( FaultBlocks, fault_block ) )                                  \
         .def(                                                                  \
             "fault_blocks",                                                    \
             []( const FaultBlocks##dimension##D& self ) {                      \

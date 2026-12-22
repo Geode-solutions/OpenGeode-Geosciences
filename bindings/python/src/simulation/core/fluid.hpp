@@ -23,6 +23,9 @@
 
 #pragma once
 
+#include "../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <pybind11/native_enum.h>
 
 #include <geode/geosciences/simulation/core/fluid.hpp>
@@ -32,16 +35,16 @@ namespace geode
     void define_fluid( pybind11::module& module )
     {
         pybind11::native_enum< PHASE >(
-            module, "Phase", "enum.Enum", "Phase of a fluid" )
+            module, "Phase", "enum.Enum", DOC( PHASE ) )
             .value( "oil", PHASE::oil )
             .value( "gas", PHASE::gas )
             .value( "water", PHASE::water )
             .finalize();
         module.def( "phase_name", &phase_name, pybind11::arg( "phase" ),
-            "Return the name of the Phase: oil, gas or water" );
+            DOC( phase_name ) );
 
-        pybind11::class_< FluidComponent > component_class( module,
-            "FluidComponent", "Component of a fluid, with its molar weight" );
+        pybind11::class_< FluidComponent > component_class(
+            module, "FluidComponent", DOC( FluidComponent ) );
         component_class
             .def( pybind11::init<>(),
                 "Build a component with an empty name and a null molar "
@@ -63,12 +66,13 @@ namespace geode
                 "Return an unambiguous description of the component, which "
                 "can be evaluated" );
         def_readwrite_named( component_class, "name", &FluidComponent::name,
-            "Name of the component" );
+            DOC( FluidComponent, name ) );
         def_readwrite_named( component_class, "molar_weight",
-            &FluidComponent::molar_weight, "Molar weight in kg/mol" );
+            &FluidComponent::molar_weight,
+            DOC( FluidComponent, molar_weight ) );
 
         pybind11::class_< FluidThermalProperties > thermal_class(
-            module, "FluidThermalProperties", "Thermal properties of a fluid" );
+            module, "FluidThermalProperties", DOC( FluidThermalProperties ) );
         thermal_class
             .def( pybind11::init<>(), "Build properties with null values" )
             .def(
@@ -86,24 +90,19 @@ namespace geode
                 "Return an unambiguous description of the properties" );
         def_readwrite_named( thermal_class, "specific_heat_capacity",
             &FluidThermalProperties::specific_heat_capacity,
-            "Specific heat capacity in J/(kg.K)" );
+            DOC( FluidThermalProperties, specific_heat_capacity ) );
         def_readwrite_named( thermal_class, "thermal_expansion",
             &FluidThermalProperties::thermal_expansion,
-            "Thermal expansion in 1/K" );
+            DOC( FluidThermalProperties, thermal_expansion ) );
         def_readwrite_named( thermal_class, "viscosity_temperature_coefficient",
             &FluidThermalProperties::viscosity_temperature_coefficient,
-            "Viscosity temperature coefficient in 1/K" );
+            DOC( FluidThermalProperties, viscosity_temperature_coefficient ) );
 
-        pybind11::class_< FluidModel, pybind11::smart_holder >( module,
-            "FluidModel",
-            "Fluid description shared by every simulator. The leaf classes "
-            "are SinglePhaseFluid, DeadOilFluid and Co2BrineFluid" )
+        pybind11::class_< FluidModel, pybind11::smart_holder >(
+            module, "FluidModel", DOC( FluidModel ) )
             .def( "type_name", &FluidModel::type_name,
-                "Return the name of the type of the fluid, written in the "
-                "saved files" )
-            .def( "phases", &FluidModel::phases,
-                "Return the list of the Phases, whose order gives the phase "
-                "index of every per-phase vector" )
+                DOC( FluidModel, type_name ) )
+            .def( "phases", &FluidModel::phases, DOC( FluidModel, phases ) )
             .def(
                 "components",
                 []( const FluidModel& fluid ) {
@@ -115,16 +114,13 @@ namespace geode
                 "the component index of every composition vector" );
         module.def( "phase_component", &phase_component,
             pybind11::arg( "fluid" ), pybind11::arg( "phase" ),
-            "Return the index of the component carried by the Phase, or None "
-            "if the fluid has not one component per phase. The component "
-            "index is the phase index: simulator writers use it to translate "
-            "phase based data into component indices" );
+            DOC( phase_component ) );
 
         pybind11::class_< SinglePhaseFluid, FluidModel,
-            pybind11::smart_holder >( module, "SinglePhaseFluid",
-            "Fluid with a single phase, described by a reference density and "
-            "viscosity and its compressibility" )
-            .def( pybind11::init<>(), "Build an empty fluid" )
+            pybind11::smart_holder >(
+            module, "SinglePhaseFluid", DOC( SinglePhaseFluid ) )
+            .def( pybind11::init<>(),
+                DOC( SinglePhaseFluid, SinglePhaseFluid__ ) )
             .def(
                 pybind11::init< std::vector< PHASE >,
                     std::vector< FluidComponent >, double, double, double,
@@ -136,32 +132,26 @@ namespace geode
                 pybind11::arg( "viscosibility" ),
                 pybind11::arg( "reference_pressure" ),
                 pybind11::arg( "thermal" ) = pybind11::none(),
-                "Build a fluid from its phases and components, its reference "
-                "density in kg/m3, reference viscosity in Pa.s, "
-                "compressibility and viscosibility in 1/Pa, reference "
-                "pressure in Pa and optional thermal properties. The values "
-                "are not validated (see BRepSimulator.check)" )
+                DOC( SinglePhaseFluid,
+                    SinglePhaseFluid__phases_components_reference_density_reference_viscosity_compressibility_viscosibility_reference_pressure_thermal ) )
             .def_static( "type_name_static",
                 &SinglePhaseFluid::type_name_static,
-                "Return the name of the type (SinglePhaseFluid)" )
+                DOC( SinglePhaseFluid, type_name_static ) )
             .def( "reference_density", &SinglePhaseFluid::reference_density,
-                "Return the reference density in kg/m3" )
+                DOC( SinglePhaseFluid, reference_density ) )
             .def( "reference_viscosity", &SinglePhaseFluid::reference_viscosity,
-                "Return the reference viscosity in Pa.s" )
+                DOC( SinglePhaseFluid, reference_viscosity ) )
             .def( "compressibility", &SinglePhaseFluid::compressibility,
-                "Return the compressibility in 1/Pa" )
+                DOC( SinglePhaseFluid, compressibility ) )
             .def( "viscosibility", &SinglePhaseFluid::viscosibility,
-                "Return the viscosibility in 1/Pa" )
+                DOC( SinglePhaseFluid, viscosibility ) )
             .def( "reference_pressure", &SinglePhaseFluid::reference_pressure,
-                "Return the reference pressure in Pa" )
+                DOC( SinglePhaseFluid, reference_pressure ) )
             .def( "thermal", &SinglePhaseFluid::thermal,
-                "Return the FluidThermalProperties, or None if there are "
-                "none" );
+                DOC( SinglePhaseFluid, thermal ) );
 
-        pybind11::class_< HydrocarbonPvtTable > hydrocarbon_class( module,
-            "HydrocarbonPvtTable",
-            "Formation volume factor and viscosity of a hydrocarbon phase "
-            "versus pressure (PVDO or PVDG like table)" );
+        pybind11::class_< HydrocarbonPvtTable > hydrocarbon_class(
+            module, "HydrocarbonPvtTable", DOC( HydrocarbonPvtTable ) );
         hydrocarbon_class
             .def( pybind11::init<>(), "Build an empty table of the oil" )
             .def(
@@ -174,19 +164,19 @@ namespace geode
                 "Return an unambiguous description of the table: its phase "
                 "and its number of pressures" );
         def_readwrite_named( hydrocarbon_class, "phase",
-            &HydrocarbonPvtTable::phase, "Phase of the table (oil or gas)" );
+            &HydrocarbonPvtTable::phase, DOC( HydrocarbonPvtTable, phase ) );
         def_readwrite_named( hydrocarbon_class, "pressures",
             &HydrocarbonPvtTable::pressures,
-            "Pressures in Pa, strictly increasing" );
+            DOC( HydrocarbonPvtTable, pressures ) );
         def_readwrite_named( hydrocarbon_class, "formation_volume_factors",
             &HydrocarbonPvtTable::formation_volume_factors,
-            "Formation volume factor for each pressure" );
+            DOC( HydrocarbonPvtTable, formation_volume_factors ) );
         def_readwrite_named( hydrocarbon_class, "viscosities",
             &HydrocarbonPvtTable::viscosities,
-            "Viscosity in Pa.s for each pressure" );
+            DOC( HydrocarbonPvtTable, viscosities ) );
 
         pybind11::class_< WaterPvt > water_class(
-            module, "WaterPvt", "Water properties (PVTW like)" );
+            module, "WaterPvt", DOC( WaterPvt ) );
         water_class
             .def( pybind11::init<>(),
                 "Build properties with a formation volume factor of 1 and "
@@ -205,20 +195,19 @@ namespace geode
                 },
                 "Return an unambiguous description of the properties" );
         def_readwrite_named( water_class, "reference_pressure",
-            &WaterPvt::reference_pressure, "Reference pressure in Pa" );
+            &WaterPvt::reference_pressure,
+            DOC( WaterPvt, reference_pressure ) );
         def_readwrite_named( water_class, "formation_volume_factor",
             &WaterPvt::formation_volume_factor,
-            "Formation volume factor at the reference pressure" );
+            DOC( WaterPvt, formation_volume_factor ) );
         def_readwrite_named( water_class, "compressibility",
-            &WaterPvt::compressibility, "Compressibility in 1/Pa" );
+            &WaterPvt::compressibility, DOC( WaterPvt, compressibility ) );
         def_readwrite_named( water_class, "viscosity", &WaterPvt::viscosity,
-            "Viscosity in Pa.s" );
+            DOC( WaterPvt, viscosity ) );
 
         pybind11::class_< DeadOilFluid, FluidModel, pybind11::smart_holder >(
-            module, "DeadOilFluid",
-            "Black oil fluid without dissolved gas: oil, gas and water "
-            "described by PVT tables" )
-            .def( pybind11::init<>(), "Build an empty fluid" )
+            module, "DeadOilFluid", DOC( DeadOilFluid ) )
+            .def( pybind11::init<>(), DOC( DeadOilFluid, DeadOilFluid__ ) )
             .def( pybind11::init< std::vector< PHASE >,
                       std::vector< FluidComponent >, std::vector< double >,
                       std::vector< HydrocarbonPvtTable >,
@@ -227,15 +216,12 @@ namespace geode
                 pybind11::arg( "surface_densities" ),
                 pybind11::arg( "hydrocarbon_pvt" ),
                 pybind11::arg( "water_pvt" ) = pybind11::none(),
-                "Build a fluid from its phases and components, its surface "
-                "densities in kg/m3 (one per phase), one HydrocarbonPvtTable "
-                "per oil or gas phase, and the WaterPvt, required if and only "
-                "if water is a phase. The values are not validated (see "
-                "BRepSimulator.check)" )
+                DOC( DeadOilFluid,
+                    DeadOilFluid__phases_components_surface_densities_hydrocarbon_pvt_water_pvt ) )
             .def_static( "type_name_static", &DeadOilFluid::type_name_static,
-                "Return the name of the type (DeadOilFluid)" )
+                DOC( DeadOilFluid, type_name_static ) )
             .def( "surface_densities", &DeadOilFluid::surface_densities,
-                "Return the surface densities in kg/m3, one per phase" )
+                DOC( DeadOilFluid, surface_densities ) )
             .def(
                 "hydrocarbon_pvt",
                 []( const DeadOilFluid& fluid ) {
@@ -245,16 +231,15 @@ namespace geode
                 },
                 "Return the HydrocarbonPvtTables, one per oil or gas phase" )
             .def( "water_pvt", &DeadOilFluid::water_pvt,
-                "Return the WaterPvt, or None if water is not a phase" );
+                DOC( DeadOilFluid, water_pvt ) );
 
         pybind11::native_enum< CO2_BRINE_CORRELATION >( module,
-            "Co2BrineCorrelation", "enum.Enum",
-            "Correlation computing the properties of a CO2-brine fluid" )
+            "Co2BrineCorrelation", "enum.Enum", DOC( CO2_BRINE_CORRELATION ) )
             .value( "phillips", CO2_BRINE_CORRELATION::phillips )
             .value( "ezrokhi", CO2_BRINE_CORRELATION::ezrokhi )
             .finalize();
-        pybind11::class_< ValidityRange > range_class( module, "ValidityRange",
-            "Range of validity of a correlation, with the step of its table" );
+        pybind11::class_< ValidityRange > range_class(
+            module, "ValidityRange", DOC( ValidityRange ) );
         range_class.def( pybind11::init<>(), "Build a range with null values" )
             .def( pybind11::init( []( double min, double max, double step ) {
                 return ValidityRange{ min, max, step };
@@ -272,19 +257,16 @@ namespace geode
                 },
                 "Return an unambiguous description of the range, which can be "
                 "evaluated" );
-        def_readwrite_named(
-            range_class, "min", &ValidityRange::min, "Lower bound" );
-        def_readwrite_named(
-            range_class, "max", &ValidityRange::max, "Upper bound" );
-        def_readwrite_named(
-            range_class, "step", &ValidityRange::step, "Step of the table" );
+        def_readwrite_named( range_class, "min", &ValidityRange::min,
+            DOC( ValidityRange, min ) );
+        def_readwrite_named( range_class, "max", &ValidityRange::max,
+            DOC( ValidityRange, max ) );
+        def_readwrite_named( range_class, "step", &ValidityRange::step,
+            DOC( ValidityRange, step ) );
 
         pybind11::class_< Co2BrineFluid, FluidModel, pybind11::smart_holder >(
-            module, "Co2BrineFluid",
-            "CO2-brine fluid computed from correlations. The thermal "
-            "behavior is part of the correlation: the simulator writers "
-            "select the thermal variant for a thermal problem" )
-            .def( pybind11::init<>(), "Build an empty fluid" )
+            module, "Co2BrineFluid", DOC( Co2BrineFluid ) )
+            .def( pybind11::init<>(), DOC( Co2BrineFluid, Co2BrineFluid__ ) )
             .def( pybind11::init< std::vector< PHASE >,
                       std::vector< FluidComponent >, CO2_BRINE_CORRELATION,
                       double, ValidityRange, ValidityRange,
@@ -297,27 +279,23 @@ namespace geode
                     std::vector< double >{},
                 pybind11::arg( "ezrokhi_viscosity_coefficients" ) =
                     std::vector< double >{},
-                "Build a fluid from its phases and components, the "
-                "Co2BrineCorrelation, the salinity in mol/kg, the validity "
-                "ranges of the pressure (Pa) and of the temperature (K) and "
-                "the coefficients of the ezrokhi correlation. The values are "
-                "not validated (see BRepSimulator.check)" )
+                DOC( Co2BrineFluid,
+                    Co2BrineFluid__phases_components_correlation_salinity_pressure_range_temperature_range_ezrokhi_density_coefficients_ezrokhi_viscosity_coefficients ) )
             .def_static( "type_name_static", &Co2BrineFluid::type_name_static,
-                "Return the name of the type (Co2BrineFluid)" )
+                DOC( Co2BrineFluid, type_name_static ) )
             .def( "correlation", &Co2BrineFluid::correlation,
-                "Return the Co2BrineCorrelation" )
+                DOC( Co2BrineFluid, correlation ) )
             .def( "salinity", &Co2BrineFluid::salinity,
-                "Return the salinity in mol/kg" )
+                DOC( Co2BrineFluid, salinity ) )
             .def( "pressure_range", &Co2BrineFluid::pressure_range,
-                "Return the ValidityRange of the pressure in Pa" )
+                DOC( Co2BrineFluid, pressure_range ) )
             .def( "temperature_range", &Co2BrineFluid::temperature_range,
-                "Return the ValidityRange of the temperature in K" )
+                DOC( Co2BrineFluid, temperature_range ) )
             .def( "ezrokhi_density_coefficients",
                 &Co2BrineFluid::ezrokhi_density_coefficients,
-                "Return the coefficients of the ezrokhi density correlation" )
+                DOC( Co2BrineFluid, ezrokhi_density_coefficients ) )
             .def( "ezrokhi_viscosity_coefficients",
                 &Co2BrineFluid::ezrokhi_viscosity_coefficients,
-                "Return the coefficients of the ezrokhi viscosity "
-                "correlation" );
+                DOC( Co2BrineFluid, ezrokhi_viscosity_coefficients ) );
     }
 } // namespace geode

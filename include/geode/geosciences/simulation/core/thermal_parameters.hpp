@@ -32,10 +32,14 @@ namespace bitsery
 
 namespace geode
 {
-    /// Set when the problem solves the energy equation
+    /*!
+     * Set when a PhysicalProblem solves the energy equation
+     */
     struct opengeode_geosciences_simulation_api ThermalParameters
     {
-        /// K
+        /*!
+         * Reference temperature in K
+         */
         double reference_temperature{ 0 };
 
     private:

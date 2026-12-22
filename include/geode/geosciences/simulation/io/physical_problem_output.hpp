@@ -40,10 +40,12 @@ namespace geode
 namespace geode
 {
     /*!
-     * API function for saving a PhysicalProblem.
-     * The adequate saver is called depending on the given filename extension.
+     * Save the PhysicalProblem in the file, whose extension selects the format,
+     * and return the list of the written files
      * @param[in] problem PhysicalProblem to save.
      * @param[in] filename Path to the file where save the PhysicalProblem.
+     * @exception OpenGeodeException if the format is not supported or the file
+     * cannot be written
      */
     std::vector< std::string >
         opengeode_geosciences_simulation_api save_physical_problem(
@@ -59,6 +61,10 @@ namespace geode
         }
     };
 
+    /*!
+     * Return true if the PhysicalProblem can be saved in the file format given
+     * by the filename
+     */
     [[nodiscard]] bool opengeode_geosciences_simulation_api
         is_physical_problem_saveable(
             const PhysicalProblem& problem, std::string_view filename );

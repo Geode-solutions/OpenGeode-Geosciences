@@ -39,6 +39,26 @@ namespace bitsery
 namespace geode
 {
     /*!
+     * Power of a HeatSource at a given time
+     */
+    struct opengeode_geosciences_simulation_api TimedPower
+    {
+        /*!
+         * Time in s
+         */
+        double time{ 0 };
+        /*!
+         * Power in W; positive heats, negative cools
+         */
+        double power{ 0 };
+
+    private:
+        friend class bitsery::Access;
+        template < typename Archive >
+        void serialize( Archive& archive );
+    };
+
+    /*!
      * Heat released in the rock, in W (positive heats, negative cools), for
      * thermal problems. It is located either in a Block, where it is spread
      * uniformly over the Block volume, or at a named set of points given to
@@ -48,13 +68,17 @@ namespace geode
     {
         /// Unique name; the exporters locate a point heat source by this name
         std::string name;
-        /// Block releasing the heat; empty for a point heat source
+        /*!
+         * Block releasing the heat, or std::nullopt for a point heat source
+         */
         std::optional< uuid > block;
-        /// s, strictly increasing; empty for a constant power
-        std::vector< double > times;
-        /// W; one value if times is empty, otherwise one per time: linear
-        /// between times, held before the first and after the last
-        std::vector< double > powers;
+        /*!
+         * List of TimedPower: at least one, with strictly increasing times. The
+         * power is linear between times (unlike SourceTerm::rates, which are
+         * held) and held before the first and after the last. A single one is a
+         * constant power
+         */
+        std::vector< TimedPower > powers;
 
     private:
         friend class bitsery::Access;

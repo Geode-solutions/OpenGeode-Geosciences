@@ -23,6 +23,9 @@
 
 #pragma once
 
+#include "../../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <geode/bindings/python/basic/factory.hpp>
 
 #include <geode/geosciences/implicit/representation/io/horizons_stack_input.hpp>
@@ -35,81 +38,59 @@ namespace geode
         module.def( "save_horizons_stack2D", &save_horizons_stack< 2 >,
             pybind11::arg( "horizons_stack" ), pybind11::arg( "filename" ),
             pybind11::call_guard< pybind11::gil_scoped_release >(),
-            "Save the HorizonsStack2D in the file, whose extension selects the "
-            "format, "
-            "and return the list of the written files; raise an error if the "
-            "format is not supported" );
+            DOC( save_horizons_stack ) );
         module.def( "load_horizons_stack2D", &load_horizons_stack< 2 >,
             pybind11::arg( "filename" ),
             pybind11::call_guard< pybind11::gil_scoped_release >(),
-            "Load the HorizonsStack2D objects of the file, with the default "
-            "data structure, and return them as a list; raise an error if the "
-            "file cannot be read. A file can hold several objects: "
-            "opengeode.load_one(objects, filename) returns the only one" );
+            DOC( load_horizons_stack ) "\n\nopengeode.load(HorizonsStack2D, "
+                                       "filename) loads the only object of the "
+                                       "file directly" );
         module.def( "horizons_stack_object_priority2D",
             &horizons_stack_object_priority< 2 >, pybind11::arg( "filename" ),
             pybind11::call_guard< pybind11::gil_scoped_release >(),
-            "Return the object priority of the input selected from the "
-            "extension of the file; raise an error if no input handles the "
-            "file" );
+            DOC( horizons_stack_object_priority ) );
         module.def( "is_horizons_stack_loadable2D",
             &is_horizons_stack_loadable< 2 >, pybind11::arg( "filename" ),
             pybind11::call_guard< pybind11::gil_scoped_release >(),
-            "Return a Percentage of how well the file can be loaded as a "
-            "HorizonsStack2D, "
-            "0 if it cannot" );
+            DOC( is_horizons_stack_loadable ) );
         module.def( "is_horizons_stack_saveable2D",
             &is_horizons_stack_saveable< 2 >, pybind11::arg( "horizons_stack" ),
             pybind11::arg( "filename" ),
             pybind11::call_guard< pybind11::gil_scoped_release >(),
-            "Return True if the HorizonsStack2D can be saved in the file "
-            "format given by "
-            "the filename" );
+            DOC( is_horizons_stack_saveable ) );
         module.def( "horizons_stack_additional_files2D",
             &horizons_stack_additional_files< 2 >, pybind11::arg( "filename" ),
             pybind11::call_guard< pybind11::gil_scoped_release >(),
-            "Return the AdditionalFiles (mandatory and optional) used when "
-            "loading the file; raise an error if no loader handles the file" );
+            DOC( horizons_stack_additional_files ) );
         PYTHON_FACTORY_CLASS( HorizonsStackInputFactory2D );
         PYTHON_FACTORY_CLASS( HorizonsStackOutputFactory2D );
         module.def( "save_horizons_stack3D", &save_horizons_stack< 3 >,
             pybind11::arg( "horizons_stack" ), pybind11::arg( "filename" ),
             pybind11::call_guard< pybind11::gil_scoped_release >(),
-            "Save the HorizonsStack3D in the file, whose extension selects the "
-            "format, "
-            "and return the list of the written files; raise an error if the "
-            "format is not supported" );
+            DOC( save_horizons_stack ) );
         module.def( "load_horizons_stack3D", &load_horizons_stack< 3 >,
             pybind11::arg( "filename" ),
             pybind11::call_guard< pybind11::gil_scoped_release >(),
-            "Load the HorizonsStack3D objects of the file, with the default "
-            "data structure, and return them as a list; raise an error if the "
-            "file cannot be read. A file can hold several objects: "
-            "opengeode.load_one(objects, filename) returns the only one" );
+            DOC( load_horizons_stack ) "\n\nopengeode.load(HorizonsStack3D, "
+                                       "filename) loads the only object of the "
+                                       "file directly" );
         module.def( "horizons_stack_object_priority3D",
             &horizons_stack_object_priority< 3 >, pybind11::arg( "filename" ),
             pybind11::call_guard< pybind11::gil_scoped_release >(),
-            "Return the object priority of the input selected from the "
-            "extension of the file; raise an error if no input handles the "
-            "file" );
+            DOC( horizons_stack_object_priority ) );
         module.def( "is_horizons_stack_loadable3D",
             &is_horizons_stack_loadable< 3 >, pybind11::arg( "filename" ),
             pybind11::call_guard< pybind11::gil_scoped_release >(),
-            "Return a Percentage of how well the file can be loaded as a "
-            "HorizonsStack3D, "
-            "0 if it cannot" );
+            DOC( is_horizons_stack_loadable ) );
         module.def( "is_horizons_stack_saveable3D",
             &is_horizons_stack_saveable< 3 >, pybind11::arg( "horizons_stack" ),
             pybind11::arg( "filename" ),
             pybind11::call_guard< pybind11::gil_scoped_release >(),
-            "Return True if the HorizonsStack3D can be saved in the file "
-            "format given by "
-            "the filename" );
+            DOC( is_horizons_stack_saveable ) );
         module.def( "horizons_stack_additional_files3D",
             &horizons_stack_additional_files< 3 >, pybind11::arg( "filename" ),
             pybind11::call_guard< pybind11::gil_scoped_release >(),
-            "Return the AdditionalFiles (mandatory and optional) used when "
-            "loading the file; raise an error if no loader handles the file" );
+            DOC( horizons_stack_additional_files ) );
         PYTHON_FACTORY_CLASS( HorizonsStackInputFactory3D );
         PYTHON_FACTORY_CLASS( HorizonsStackOutputFactory3D );
     }

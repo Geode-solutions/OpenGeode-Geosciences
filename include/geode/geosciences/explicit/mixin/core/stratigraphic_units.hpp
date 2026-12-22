@@ -43,6 +43,10 @@ namespace geode::detail
 
 namespace geode
 {
+    /*!
+     * Storage of the StratigraphicUnit components of a model, read through the
+     * model class
+     */
     template < index_t dimension >
     class opengeode_geosciences_explicit_api StratigraphicUnits
     {
@@ -102,12 +106,26 @@ namespace geode
     public:
         ~StratigraphicUnits();
 
+        /*!
+         * Return the number of StratigraphicUnit components of the model
+         */
         [[nodiscard]] index_t nb_stratigraphic_units() const;
 
+        /*!
+         * Return the number of active StratigraphicUnit components of the model
+         */
         [[nodiscard]] index_t nb_active_stratigraphic_units() const;
 
+        /*!
+         * Return true if the model has a StratigraphicUnit with the given uuid
+         */
         [[nodiscard]] bool has_stratigraphic_unit( const uuid& id ) const;
 
+        /*!
+         * Return the StratigraphicUnit with the given uuid
+         * @exception OpenGeodeException if the model has no StratigraphicUnit
+         * with this uuid (data error)
+         */
         [[nodiscard]] const StratigraphicUnit< dimension >& stratigraphic_unit(
             const uuid& id ) const;
 

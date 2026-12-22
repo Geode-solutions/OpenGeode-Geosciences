@@ -23,6 +23,9 @@
 
 #pragma once
 
+#include "../../../docstrings.hpp"
+#include <geode/bindings/python/doc.hpp>
+
 #include <geode/geosciences/explicit/mixin/core/horizon.hpp>
 #include <geode/geosciences/explicit/mixin/core/horizons.hpp>
 
@@ -30,22 +33,18 @@
     const auto name##dimension =                                               \
         "Horizons" + std::to_string( dimension ) + "D";                        \
     pybind11::class_< Horizons##dimension##D, pybind11::smart_holder >(        \
-        module, name##dimension.c_str(),                                       \
-        "Storage of the Horizon components of a model, read through the "      \
-        "model class" )                                                        \
+        module, name##dimension.c_str(), DOC( Horizons ) )                     \
         .def( "nb_horizons", &Horizons##dimension##D::nb_horizons,             \
-            "Return the number of Horizon components of the model" )           \
+            DOC( Horizons, nb_horizons ) )                                     \
         .def( "nb_active_horizons",                                            \
             &Horizons##dimension##D::nb_active_horizons,                       \
-            "Return the number of active Horizon components of the model" )    \
+            DOC( Horizons, nb_active_horizons ) )                              \
         .def( "has_horizon", &Horizons##dimension##D::has_horizon,             \
-            pybind11::arg( "id" ),                                             \
-            "Return True if the model has a Horizon with the given uuid" )     \
+            pybind11::arg( "id" ), DOC( Horizons, has_horizon ) )              \
         .def( "horizon", &Horizons##dimension##D::horizon,                     \
             pybind11::arg( "id" ),                                             \
             pybind11::return_value_policy::reference_internal,                 \
-            "Return the Horizon with the given uuid; raise an error if the "   \
-            "model has none" )                                                 \
+            DOC( Horizons, horizon ) )                                         \
         .def(                                                                  \
             "horizons",                                                        \
             []( const Horizons##dimension##D& self ) {                         \

@@ -38,17 +38,35 @@ namespace geode
 namespace geode
 {
     /*!
-     * Class managing modifications of a ImplicitStructuralModel
+     * Builder of an ImplicitStructuralModel: the only way to modify it. It also
+     * inherits the methods of StructuralModelBuilder
      */
     class opengeode_geosciences_implicit_api ImplicitStructuralModelBuilder
         : public StructuralModelBuilder
     {
     public:
+        /*!
+         * Build a builder of the model
+         */
         explicit ImplicitStructuralModelBuilder(
             ImplicitStructuralModel& implicit_model );
 
+        /*!
+         * Copy the components, relationships, unique vertices, geometry,
+         * geological components and physical properties of the given
+         * ImplicitStructuralModel, its implicit information and values into the
+         * empty ImplicitStructuralModel, and return the ModelCopyMapping from
+         * its uuids to the new ones. Its name is copied too if it has one
+         * @exception OpenGeodeException if the ImplicitStructuralModel is not
+         * empty (data error)
+         */
         ModelCopyMapping copy( const ImplicitStructuralModel& implicit_model );
 
+        /*!
+         * In each Block having the implicit attribute, copy the values of the
+         * first attribute whose name matches into the implicit attribute, then
+         * delete the old attribute
+         */
         void import_old_implicit_attribute_values_from_attribute_name(
             std::string_view old_implicit_attribute_name );
 
@@ -58,18 +76,37 @@ namespace geode
         void copy_implicit_attribute_values( ModelCopyMapping& mapping,
             const ImplicitStructuralModel& other_model );
 
+        /*!
+         * Rebuild the query trees on the implicit values
+         */
         void reinitialize_implicit_query_trees();
 
+        /*!
+         * Create the implicit attribute, if it does not exist, on the vertices
+         * of the meshes of the tetrahedral Blocks; the other Blocks are ignored
+         */
         void instantiate_implicit_attribute_on_blocks();
 
+        /*!
+         * Set the implicit value of the vertex of the Block; the vertex must be
+         * in its mesh
+         */
         void set_implicit_value(
             const Block3D& block, index_t vertex_id, double value );
 
         void set_horizons_stack( HorizonsStack3D&& stack );
 
+        /*!
+         * Set the implicit value (isovalue) of the Horizon
+         * @exception OpenGeodeException if the Horizon is not in the
+         * HorizonsStack (data error)
+         */
         void set_horizon_implicit_value(
             const Horizon3D& horizon, double isovalue );
 
+        /*!
+         * Return the builder of the HorizonsStack of the model
+         */
         [[nodiscard]] HorizonsStackBuilder3D horizons_stack_builder();
 
     private:

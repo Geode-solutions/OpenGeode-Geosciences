@@ -31,28 +31,32 @@
 namespace geode
 {
     /*!
-     * Class managing modification of StratigraphicRelationships
+     * Builder of the StratigraphicRelationships, inherited by the builders of
+     * the stacks
      */
     class opengeode_geosciences_implicit_api StratigraphicRelationshipsBuilder
     {
     public:
+        /*!
+         * Build a builder of the relationships
+         */
         explicit StratigraphicRelationshipsBuilder(
             StratigraphicRelationships& relationships );
 
         /*!
-         * Remove a component from the set of components registered by the
-         * StratigraphicRelationships, and its above/under relationships
+         * Remove the component from the registered ones, with its above-under
+         * relations
          * @param[in] id Unique index of the component to remove
          */
         void unregister_component( const uuid& id );
 
         /*!
-         * Remove a relationship between two components
+         * Remove the relations between the two components
          */
         void remove_relation( const uuid& id1, const uuid& id2 );
 
         /*!
-         * Remove a relationship of type above/under between two components
+         * Remove the above-under relation between the two components
          */
         void remove_above_relation( const uuid& id1, const uuid& id2 );
 
