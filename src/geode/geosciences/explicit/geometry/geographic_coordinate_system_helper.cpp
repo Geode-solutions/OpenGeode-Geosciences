@@ -24,9 +24,11 @@
 #include <geode/geosciences/explicit/geometry/geographic_coordinate_system_helper.hpp>
 
 #include <absl/container/flat_hash_map.h>
+#include <absl/strings/str_cat.h>
 
 #include <geode/basic/attribute_manager.hpp>
-#include <geode/basic/cancellation.hpp>
+#include <geode/basic/logger.hpp>
+#include <geode/basic/progress_logger.hpp>
 
 #include <geode/geometry/coordinate_system.hpp>
 #include <geode/geometry/vector.hpp>
@@ -231,19 +233,25 @@ namespace
         typename Range >
     std::vector< Coordinates< dimension > > components_converted_coordinates(
         Range range,
+        geode::index_t nb_components,
         std::string_view crs_name,
         TransformationCache& transformations )
     {
+        using Component = std::decay_t< decltype( *range.begin() ) >;
+        geode::ProgressLogger logger{ geode::Logger::LEVEL::debug,
+            absl::StrCat( "Converting ",
+                Component::component_type_static().get(), " coordinates" ),
+            nb_components };
         std::vector< Coordinates< dimension > > coordinates;
         for( const auto& component : range )
         {
-            geode::Cancellation::check();
             const auto& mesh = component.mesh();
             if( has_active_crs< CRS >( mesh ) )
             {
                 coordinates.emplace_back( converted_coordinates< CRS >(
                     mesh, crs_name, transformations ) );
             }
+            logger.increment();
         }
         return coordinates;
     }
@@ -583,15 +591,23 @@ namespace geode
         std::string_view crs_name,
         const GeographicCoordinateSystemInfo& info )
     {
+        // One step per component type. Applying the coordinates is not a
+        // step: the last cancellation point must precede any model change.
+        ProgressLogger progress{ Logger::LEVEL::debug,
+            "Converting model coordinates", 4 };
         TransformationCache transformations{ info };
         auto corners = components_converted_coordinates< MainCRS, 3 >(
-            brep.corners(), crs_name, transformations );
+            brep.corners(), brep.nb_corners(), crs_name, transformations );
+        progress.increment();
         auto lines = components_converted_coordinates< MainCRS, 3 >(
-            brep.lines(), crs_name, transformations );
+            brep.lines(), brep.nb_lines(), crs_name, transformations );
+        progress.increment();
         auto surfaces = components_converted_coordinates< MainCRS, 3 >(
-            brep.surfaces(), crs_name, transformations );
+            brep.surfaces(), brep.nb_surfaces(), crs_name, transformations );
+        progress.increment();
         auto blocks = components_converted_coordinates< MainCRS, 3 >(
-            brep.blocks(), crs_name, transformations );
+            brep.blocks(), brep.nb_blocks(), crs_name, transformations );
+        progress.increment();
         apply_components_coordinate_reference_system< MainCRS, 3 >(
             info, crs_name, brep.corners(),
             [&builder]( const Corner3D& corner ) {
@@ -623,13 +639,22 @@ namespace geode
         std::string_view crs_name,
         const GeographicCoordinateSystemInfo& info )
     {
+        // One step per component type. Applying the coordinates is not a
+        // step: the last cancellation point must precede any model change.
+        ProgressLogger progress{ Logger::LEVEL::debug,
+            "Converting model coordinates", 3 };
         TransformationCache transformations{ info };
-        auto corners = components_converted_coordinates< MainCRS, 2 >(
-            section.corners(), crs_name, transformations );
+        auto corners =
+            components_converted_coordinates< MainCRS, 2 >( section.corners(),
+                section.nb_corners(), crs_name, transformations );
+        progress.increment();
         auto lines = components_converted_coordinates< MainCRS, 2 >(
-            section.lines(), crs_name, transformations );
-        auto surfaces = components_converted_coordinates< MainCRS, 2 >(
-            section.surfaces(), crs_name, transformations );
+            section.lines(), section.nb_lines(), crs_name, transformations );
+        progress.increment();
+        auto surfaces =
+            components_converted_coordinates< MainCRS, 2 >( section.surfaces(),
+                section.nb_surfaces(), crs_name, transformations );
+        progress.increment();
         apply_components_coordinate_reference_system< MainCRS, 2 >(
             info, crs_name, section.corners(),
             [&builder]( const Corner2D& corner ) {
@@ -657,11 +682,17 @@ namespace geode
     {
         check_wire_has_active_crs3D(
             wire, "convert_wire_coordinate_reference_system" );
+        // One step per component type. Applying the coordinates is not a
+        // step: the last cancellation point must precede any model change.
+        ProgressLogger progress{ Logger::LEVEL::debug,
+            "Converting model coordinates", 2 };
         TransformationCache transformations{ info };
         auto corners = components_converted_coordinates< CRS3D, 3 >(
-            wire.corners(), crs_name, transformations );
+            wire.corners(), wire.nb_corners(), crs_name, transformations );
+        progress.increment();
         auto lines = components_converted_coordinates< CRS3D, 3 >(
-            wire.lines(), crs_name, transformations );
+            wire.lines(), wire.nb_lines(), crs_name, transformations );
+        progress.increment();
         apply_components_coordinate_reference_system< CRS3D, 3 >(
             info, crs_name, wire.corners(),
             [&builder]( const Corner1D& corner ) {
