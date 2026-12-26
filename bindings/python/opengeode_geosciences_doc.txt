@@ -12,8 +12,9 @@ opengeode package (load, save, builder...), after importing this package:
 Modules
 =======
 
-- explicit: StructuralModel (a BRep with Faults, Horizons, FaultBlocks and
-  StratigraphicUnits) and CrossSection (the 2D equivalent on a Section), Well (the 1D equivalent on a Wire, with Horizons as Corners and StratigraphicUnits as Lines),
+- explicit: StructuralModel (a BRep with Faults, Horizons, FaultBlocks,
+  StratigraphicUnits and EmbeddedWells, the Lines of a well inserted in the
+  model) and CrossSection (the 2D equivalent on a Section), Well (the 1D equivalent on a Wire, with Horizons as Corners and StratigraphicUnits as Lines),
   build_structural_model_fault_blocks (grouping the Blocks of a StructuralModel
   into new FaultBlocks), the geographic coordinate systems (GeographicCoordinateSystemInfo, and the
   functions assigning or converting them on meshes, models and grids), and the

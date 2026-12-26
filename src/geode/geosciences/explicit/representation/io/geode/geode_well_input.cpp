@@ -25,6 +25,9 @@
 
 #include <geode/basic/detail/input_files.hpp>
 
+#include <geode/model/mixin/core/corner_collection.hpp>
+#include <geode/model/mixin/core/line_collection.hpp>
+#include <geode/model/mixin/core/model_boundary.hpp>
 #include <geode/model/representation/io/geode/geode_wire_input.hpp>
 
 #include <geode/geosciences/explicit/representation/builder/well_builder.hpp>

@@ -580,6 +580,21 @@ def test_stratigraphic_surfaces_are_saved(directory):
     check(os.path.exists(prefix + "0.og_tsf2d"), "save_stratigraphic_surfaces")
 
 
+def test_representations_count_the_embedded_wells():
+    model = explicit.StructuralModel()
+    explicit.StructuralModelBuilder(model).add_embedded_well()
+    section = explicit.CrossSection()
+    explicit.CrossSectionBuilder(section).add_embedded_well()
+    for implicit_model in [
+        implicit.ImplicitStructuralModel(model),
+        implicit.StratigraphicModel(model),
+        implicit.ImplicitCrossSection(section),
+        implicit.StratigraphicSection(section),
+    ]:
+        text = repr(implicit_model)
+        check("nb_embedded_wells=1" in text, f"repr {text}")
+
+
 if __name__ == "__main__":
     import tempfile
 
@@ -595,5 +610,6 @@ if __name__ == "__main__":
     test_helpers()
     test_implicit_helpers()
     test_scalar_field_helpers()
+    test_representations_count_the_embedded_wells()
     with tempfile.TemporaryDirectory() as directory:
         test_stratigraphic_surfaces_are_saved(directory)

@@ -38,6 +38,7 @@
 #include <geode/model/representation/core/brep.hpp>
 #include <geode/model/representation/core/mapping.hpp>
 
+#include <geode/geosciences/explicit/mixin/core/embedded_wells.hpp>
 #include <geode/geosciences/explicit/mixin/core/fault_blocks.hpp>
 #include <geode/geosciences/explicit/mixin/core/faults.hpp>
 #include <geode/geosciences/explicit/mixin/core/horizons.hpp>
@@ -51,17 +52,19 @@ namespace geode
 namespace geode
 {
     /*!
-     * BRep composed of Faults and Horizons (as Surfaces) and FaultBlocks and
-     * StratigraphicUnits (as Blocks). It is modified through
-     * StructuralModelBuilder; besides its own methods it inherits those of
-     * BRep, Faults3D, Horizons3D, FaultBlocks3D and StratigraphicUnits3D
+     * BRep composed of Faults and Horizons (as Surfaces), FaultBlocks and
+     * StratigraphicUnits (as Blocks) and EmbeddedWells (as Lines). It is
+     * modified through StructuralModelBuilder; besides its own methods it
+     * inherits those of BRep, Faults3D, Horizons3D, FaultBlocks3D,
+     * StratigraphicUnits3D and EmbeddedWells3D
      */
     class opengeode_geosciences_explicit_api StructuralModel
         : public BRep,
           public Faults3D,
           public Horizons3D,
           public FaultBlocks3D,
-          public StratigraphicUnits3D
+          public StratigraphicUnits3D,
+          public EmbeddedWells3D
     {
     public:
         class opengeode_geosciences_explicit_api HorizonItemRange
@@ -149,6 +152,27 @@ namespace geode
             const StructuralModel& structural_model_;
         };
 
+        class opengeode_geosciences_explicit_api EmbeddedWellItemRange
+            : public Relationships::ItemRangeIterator
+        {
+        public:
+            EmbeddedWellItemRange( const StructuralModel& structural_model,
+                const EmbeddedWell3D& embedded_well );
+            EmbeddedWellItemRange( const EmbeddedWellItemRange& range );
+            ~EmbeddedWellItemRange();
+
+            [[nodiscard]] const EmbeddedWellItemRange& begin() const;
+
+            [[nodiscard]] const EmbeddedWellItemRange& end() const;
+
+            void operator++();
+
+            [[nodiscard]] const Line3D& operator*() const;
+
+        private:
+            const StructuralModel& structural_model_;
+        };
+
     public:
         static constexpr index_t dim{ 3 };
         using Builder = StructuralModelBuilder;
@@ -156,7 +180,8 @@ namespace geode
             std::tuple< Faults3D,
                 Horizons3D,
                 FaultBlocks3D,
-                StratigraphicUnits3D > >;
+                StratigraphicUnits3D,
+                EmbeddedWells3D > >;
         using Components = tuple_cat< MeshComponents, CollectionComponents >;
 
         /*!
@@ -208,5 +233,11 @@ namespace geode
 
         [[nodiscard]] StratigraphicUnitItemRange stratigraphic_unit_items(
             const StratigraphicUnit3D& stratigraphic_unit ) const;
+
+        /*!
+         * Return the range of the Lines of the EmbeddedWell
+         */
+        [[nodiscard]] EmbeddedWellItemRange embedded_well_items(
+            const EmbeddedWell3D& embedded_well ) const;
     };
 } // namespace geode

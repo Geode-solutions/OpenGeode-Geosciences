@@ -18,7 +18,7 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-"""OpenGeode-Geosciences explicit models: StructuralModel, CrossSection and Well (a BRep, a Section and a Wire with Faults, Horizons, FaultBlocks and StratigraphicUnits), their builders and file formats, and the geographic coordinate systems. Importing this module initializes the library."""
+"""OpenGeode-Geosciences explicit models: StructuralModel and CrossSection (a BRep and a Section with Faults, Horizons, FaultBlocks, StratigraphicUnits and EmbeddedWells) and Well (a Wire with Horizons and StratigraphicUnits), their builders and file formats, and the geographic coordinate systems. Importing this module initializes the library."""
 
 import opengeode
 
