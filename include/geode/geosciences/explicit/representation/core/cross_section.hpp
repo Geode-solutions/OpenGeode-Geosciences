@@ -36,6 +36,7 @@
 #include <geode/model/representation/core/mapping.hpp>
 #include <geode/model/representation/core/section.hpp>
 
+#include <geode/geosciences/explicit/mixin/core/embedded_wells.hpp>
 #include <geode/geosciences/explicit/mixin/core/fault_blocks.hpp>
 #include <geode/geosciences/explicit/mixin/core/faults.hpp>
 #include <geode/geosciences/explicit/mixin/core/horizons.hpp>
@@ -49,17 +50,19 @@ namespace geode
 namespace geode
 {
     /*!
-     * Section composed of Faults and Horizons (as Lines) and FaultBlocks and
-     * StratigraphicUnits (as Surfaces). It is modified through
-     * CrossSectionBuilder; besides its own methods it inherits those of
-     * Section, Faults2D, Horizons2D, FaultBlocks2D and StratigraphicUnits2D
+     * Section composed of Faults and Horizons (as Lines), FaultBlocks and
+     * StratigraphicUnits (as Surfaces) and EmbeddedWells (as Lines). It is
+     * modified through CrossSectionBuilder; besides its own methods it inherits
+     * those of Section, Faults2D, Horizons2D, FaultBlocks2D,
+     * StratigraphicUnits2D and EmbeddedWells2D
      */
     class opengeode_geosciences_explicit_api CrossSection
         : public Section,
           public Faults2D,
           public Horizons2D,
           public FaultBlocks2D,
-          public StratigraphicUnits2D
+          public StratigraphicUnits2D,
+          public EmbeddedWells2D
     {
     public:
         class opengeode_geosciences_explicit_api HorizonItemRange
@@ -147,6 +150,27 @@ namespace geode
             const CrossSection& cross_section_;
         };
 
+        class opengeode_geosciences_explicit_api EmbeddedWellItemRange
+            : public Relationships::ItemRangeIterator
+        {
+        public:
+            EmbeddedWellItemRange( const CrossSection& cross_section,
+                const EmbeddedWell2D& embedded_well );
+            EmbeddedWellItemRange( const EmbeddedWellItemRange& range );
+            ~EmbeddedWellItemRange();
+
+            [[nodiscard]] const EmbeddedWellItemRange& begin() const;
+
+            [[nodiscard]] const EmbeddedWellItemRange& end() const;
+
+            void operator++();
+
+            [[nodiscard]] const Line2D& operator*() const;
+
+        private:
+            const CrossSection& cross_section_;
+        };
+
     public:
         static constexpr index_t dim{ 2 };
         using Builder = CrossSectionBuilder;
@@ -154,7 +178,8 @@ namespace geode
             std::tuple< Faults2D,
                 Horizons2D,
                 FaultBlocks2D,
-                StratigraphicUnits2D > >;
+                StratigraphicUnits2D,
+                EmbeddedWells2D > >;
         using Components = tuple_cat< MeshComponents, CollectionComponents >;
 
         /*!
@@ -208,5 +233,11 @@ namespace geode
 
         [[nodiscard]] StratigraphicUnitItemRange stratigraphic_unit_items(
             const StratigraphicUnit2D& stratigraphic_unit ) const;
+
+        /*!
+         * Return the range of the Lines of the EmbeddedWell
+         */
+        [[nodiscard]] EmbeddedWellItemRange embedded_well_items(
+            const EmbeddedWell2D& embedded_well ) const;
     };
 } // namespace geode

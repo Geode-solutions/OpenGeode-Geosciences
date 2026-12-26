@@ -198,6 +198,47 @@ namespace geode
             }
         }
 
+        template < typename ModelFrom, typename ModelTo >
+        void copy_embedded_wells( const ModelFrom& from,
+            const ModelTo& model_to,
+            typename ModelTo::Builder& builder_to,
+            Mapping& mapping )
+        {
+            for( const auto& embedded_well : from.embedded_wells() )
+            {
+                if( mapping.has_mapping_input( embedded_well.id() ) )
+                {
+                    const auto& embedded_well_id =
+                        mapping.in2out( embedded_well.id() );
+                    builder_to.add_embedded_well( embedded_well_id );
+                    if( const auto name = embedded_well.name() )
+                    {
+                        builder_to.set_embedded_well_name(
+                            model_to.embedded_well( embedded_well_id ),
+                            name.value() );
+                    }
+                    builder_to.set_embedded_well_active(
+                        model_to.embedded_well( embedded_well_id ),
+                        embedded_well.is_active() );
+                }
+                else
+                {
+                    const auto& embedded_well_id =
+                        builder_to.add_embedded_well();
+                    if( const auto name = embedded_well.name() )
+                    {
+                        builder_to.set_embedded_well_name(
+                            model_to.embedded_well( embedded_well_id ),
+                            name.value() );
+                    }
+                    builder_to.set_embedded_well_active(
+                        model_to.embedded_well( embedded_well_id ),
+                        embedded_well.is_active() );
+                    mapping.map( embedded_well.id(), embedded_well_id );
+                }
+            }
+        }
+
         template < typename ModelFrom,
             typename CollectionRangeFrom,
             typename BuilderTo >

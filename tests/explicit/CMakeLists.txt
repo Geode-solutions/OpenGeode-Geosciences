@@ -35,6 +35,14 @@ add_geode_test(
 )
 
 add_geode_test(
+    SOURCE "test-embedded-well.cpp"
+    DEPENDENCIES
+        OpenGeode::basic
+        OpenGeode::model
+        ${PROJECT_NAME}::explicit
+)
+
+add_geode_test(
     SOURCE "test-geographic-coordinate-system.cpp"
     DEPENDENCIES
         OpenGeode::basic

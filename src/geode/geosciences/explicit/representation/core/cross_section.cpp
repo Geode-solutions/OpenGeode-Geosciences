@@ -223,6 +223,53 @@ namespace geode
         return { *this, stratigraphic_unit };
     }
 
+    CrossSection::EmbeddedWellItemRange::EmbeddedWellItemRange(
+        const CrossSection& cross_section, const EmbeddedWell2D& embedded_well )
+        : Relationships::ItemRangeIterator( cross_section, embedded_well.id() ),
+          cross_section_( cross_section )
+    {
+        detail::skip_other_type_items( *this, Line2D::component_type_static() );
+    }
+
+    CrossSection::EmbeddedWellItemRange::EmbeddedWellItemRange(
+        const EmbeddedWellItemRange& range )
+        : Relationships::ItemRangeIterator{ range },
+          cross_section_( range.cross_section_ )
+    {
+    }
+
+    CrossSection::EmbeddedWellItemRange::~EmbeddedWellItemRange() = default;
+
+    auto CrossSection::EmbeddedWellItemRange::begin() const
+        -> const EmbeddedWellItemRange&
+    {
+        return *this;
+    }
+
+    auto CrossSection::EmbeddedWellItemRange::end() const
+        -> const EmbeddedWellItemRange&
+    {
+        return *this;
+    }
+
+    const Line2D& CrossSection::EmbeddedWellItemRange::operator*() const
+    {
+        return cross_section_.line(
+            Relationships::ItemRangeIterator::operator*().id );
+    }
+
+    void CrossSection::EmbeddedWellItemRange::operator++()
+    {
+        Relationships::ItemRangeIterator::operator++();
+        detail::skip_other_type_items( *this, Line2D::component_type_static() );
+    }
+
+    CrossSection::EmbeddedWellItemRange CrossSection::embedded_well_items(
+        const EmbeddedWell2D& embedded_well ) const
+    {
+        return { *this, embedded_well };
+    }
+
     CrossSection::CrossSection( BITSERY bitsery ) : Section{ bitsery } {}
 
     CrossSection::CrossSection( Section&& section ) noexcept

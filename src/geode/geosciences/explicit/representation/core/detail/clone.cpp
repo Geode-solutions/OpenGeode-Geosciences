@@ -23,6 +23,7 @@
 
 #include <geode/geosciences/explicit/representation/core/detail/clone.hpp>
 
+#include <geode/geosciences/explicit/mixin/core/embedded_well.hpp>
 #include <geode/geosciences/explicit/mixin/core/fault.hpp>
 #include <geode/geosciences/explicit/mixin/core/fault_block.hpp>
 #include <geode/geosciences/explicit/mixin/core/horizon.hpp>
@@ -55,6 +56,19 @@ namespace
             if( !mapping.has_mapping_input( fault_block.id() ) )
             {
                 mapping.map( fault_block.id(), fault_block.id() );
+            }
+        }
+    }
+
+    template < typename Model >
+    void add_embedded_wells_clone_mapping(
+        const Model& model, geode::BijectiveMapping< geode::uuid >& mapping )
+    {
+        for( const auto& embedded_well : model.embedded_wells() )
+        {
+            if( !mapping.has_mapping_input( embedded_well.id() ) )
+            {
+                mapping.map( embedded_well.id(), embedded_well.id() );
             }
         }
     }
@@ -96,6 +110,9 @@ namespace geode
             if constexpr( Model::dim > 1 )
             {
                 add_faults_geology_clone_mapping( clone_mapping, model );
+                add_embedded_wells_clone_mapping( model,
+                    clone_mapping
+                        [EmbeddedWell< Model::dim >::component_type_static()] );
             }
         }
 
