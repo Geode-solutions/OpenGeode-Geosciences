@@ -41,7 +41,7 @@ namespace geode
     {
         pybind11::class_< StructuralModelBuilder, BRepBuilder, FaultsBuilder3D,
             HorizonsBuilder3D, FaultBlocksBuilder3D,
-            StratigraphicUnitsBuilder3D >(
+            StratigraphicUnitsBuilder3D, EmbeddedWellsBuilder3D >(
             module, "StructuralModelBuilder", DOC( StructuralModelBuilder ) )
             .def( pybind11::init< StructuralModel& >(),
                 pybind11::arg( "model" ), pybind11::keep_alive< 1, 2 >(),
@@ -116,6 +116,17 @@ namespace geode
                 pybind11::arg( "stratigraphic_unit_id" ),
                 DOC( StructuralModelBuilder,
                     add_stratigraphic_unit__stratigraphic_unit_id ) )
+            .def( "add_embedded_well",
+                static_cast< const uuid& (StructuralModelBuilder::*) () >(
+                    &StructuralModelBuilder::add_embedded_well ),
+                DOC( StructuralModelBuilder, add_embedded_well__ ) )
+            .def( "add_embedded_well",
+                static_cast< void ( StructuralModelBuilder::* )(
+                    const uuid& ) >(
+                    &StructuralModelBuilder::add_embedded_well ),
+                pybind11::arg( "embedded_well_id" ),
+                DOC( StructuralModelBuilder,
+                    add_embedded_well__embedded_well_id ) )
             .def( "remove_fault", &StructuralModelBuilder::remove_fault,
                 pybind11::arg( "fault" ),
                 DOC( StructuralModelBuilder,
@@ -157,6 +168,19 @@ namespace geode
                                                 "afterwards and must not be "
                                                 "used: keep its uuid instead "
                                                 "(has_stratigraphic_unit)" )
+            .def( "remove_embedded_well",
+                &StructuralModelBuilder::remove_embedded_well,
+                pybind11::arg( "embedded_well" ),
+                DOC( StructuralModelBuilder,
+                    remove_embedded_well ) ". The object passed, and every "
+                                           "other Python object of this "
+                                           "EmbeddedWell (from "
+                                           "embedded_well(), "
+                                           "embedded_wells()...), refer to "
+                                           "freed memory afterwards and must "
+                                           "not be used: keep its uuid "
+                                           "instead "
+                                           "(has_embedded_well)" )
             .def( "add_surface_in_fault",
                 &StructuralModelBuilder::add_surface_in_fault,
                 pybind11::arg( "surface" ), pybind11::arg( "fault" ),
@@ -172,7 +196,10 @@ namespace geode
             .def( "add_block_in_stratigraphic_unit",
                 &StructuralModelBuilder::add_block_in_stratigraphic_unit,
                 pybind11::arg( "block" ), pybind11::arg( "stratigraphic_unit" ),
-                DOC(
-                    StructuralModelBuilder, add_block_in_stratigraphic_unit ) );
+                DOC( StructuralModelBuilder, add_block_in_stratigraphic_unit ) )
+            .def( "add_line_in_embedded_well",
+                &StructuralModelBuilder::add_line_in_embedded_well,
+                pybind11::arg( "line" ), pybind11::arg( "embedded_well" ),
+                DOC( StructuralModelBuilder, add_line_in_embedded_well ) );
     }
 } // namespace geode

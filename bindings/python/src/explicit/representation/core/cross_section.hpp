@@ -35,7 +35,8 @@ namespace geode
     void define_cross_section( pybind11::module& module )
     {
         pybind11::class_< CrossSection, Section, Faults2D, Horizons2D,
-            FaultBlocks2D, StratigraphicUnits2D, pybind11::smart_holder >(
+            FaultBlocks2D, StratigraphicUnits2D, EmbeddedWells2D,
+            pybind11::smart_holder >(
             module, "CrossSection", DOC( CrossSection ) )
             .def( pybind11::init<>(), DOC( CrossSection, CrossSection ) )
             .def( pybind11::init( []( const CrossSection& cross_section ) {
@@ -65,8 +66,9 @@ namespace geode
                             { "nb_fault_blocks",
                                 python_repr( model.nb_fault_blocks() ) },
                             { "nb_stratigraphic_units",
-                                python_repr(
-                                    model.nb_stratigraphic_units() ) } } );
+                                python_repr( model.nb_stratigraphic_units() ) },
+                            { "nb_embedded_wells",
+                                python_repr( model.nb_embedded_wells() ) } } );
                 },
                 "Return an unambiguous description of the cross section: its "
                 "type, its id, its name if it has one and its numbers of "
@@ -132,6 +134,21 @@ namespace geode
                 pybind11::arg( "stratigraphic_unit" ),
                 pybind11::return_value_policy::reference_internal,
                 "Return the Surfaces of the StratigraphicUnit" )
+            .def(
+                "embedded_well_items",
+                []( const CrossSection& cross_section,
+                    const EmbeddedWell2D& embedded_well ) {
+                    std::vector< const Line2D* > components;
+                    for( const auto& component :
+                        cross_section.embedded_well_items( embedded_well ) )
+                    {
+                        components.push_back( &component );
+                    }
+                    return components;
+                },
+                pybind11::arg( "embedded_well" ),
+                pybind11::return_value_policy::reference_internal,
+                "Return the Lines of the EmbeddedWell" )
             .def( "native_extension", &CrossSection::native_extension,
                 DOC( CrossSection, native_extension ) )
             .def( "cross_section_component", &CrossSection::component,

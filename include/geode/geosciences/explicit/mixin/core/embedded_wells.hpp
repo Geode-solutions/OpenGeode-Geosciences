@@ -111,7 +111,7 @@ namespace geode
         [[nodiscard]] index_t nb_active_embedded_wells() const;
 
         /*!
-         * Return true if the model has a EmbeddedWell with the given uuid
+         * Return true if the model has an EmbeddedWell with the given uuid
          */
         [[nodiscard]] bool has_embedded_well( const uuid& id ) const;
 

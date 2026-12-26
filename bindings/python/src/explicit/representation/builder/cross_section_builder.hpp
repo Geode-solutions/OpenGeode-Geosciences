@@ -40,7 +40,7 @@ namespace geode
     {
         pybind11::class_< CrossSectionBuilder, SectionBuilder, FaultsBuilder2D,
             HorizonsBuilder2D, FaultBlocksBuilder2D,
-            StratigraphicUnitsBuilder2D >(
+            StratigraphicUnitsBuilder2D, EmbeddedWellsBuilder2D >(
             module, "CrossSectionBuilder", DOC( CrossSectionBuilder ) )
             .def( pybind11::init< CrossSection& >(),
                 pybind11::arg( "cross_section" ),
@@ -113,6 +113,16 @@ namespace geode
                 pybind11::arg( "stratigraphic_unit_id" ),
                 DOC( CrossSectionBuilder,
                     add_stratigraphic_unit__stratigraphic_unit_id ) )
+            .def( "add_embedded_well",
+                static_cast< const uuid& (CrossSectionBuilder::*) () >(
+                    &CrossSectionBuilder::add_embedded_well ),
+                DOC( CrossSectionBuilder, add_embedded_well__ ) )
+            .def( "add_embedded_well",
+                static_cast< void ( CrossSectionBuilder::* )( const uuid& ) >(
+                    &CrossSectionBuilder::add_embedded_well ),
+                pybind11::arg( "embedded_well_id" ),
+                DOC(
+                    CrossSectionBuilder, add_embedded_well__embedded_well_id ) )
             .def( "remove_fault", &CrossSectionBuilder::remove_fault,
                 pybind11::arg( "fault" ),
                 DOC( CrossSectionBuilder,
@@ -154,6 +164,19 @@ namespace geode
                                                 "afterwards and must not be "
                                                 "used: keep its uuid instead "
                                                 "(has_stratigraphic_unit)" )
+            .def( "remove_embedded_well",
+                &CrossSectionBuilder::remove_embedded_well,
+                pybind11::arg( "embedded_well" ),
+                DOC( CrossSectionBuilder,
+                    remove_embedded_well ) ". The object passed, and every "
+                                           "other Python object of this "
+                                           "EmbeddedWell (from "
+                                           "embedded_well(), "
+                                           "embedded_wells()...), refer to "
+                                           "freed memory afterwards and must "
+                                           "not be used: keep its uuid "
+                                           "instead "
+                                           "(has_embedded_well)" )
             .def( "add_line_in_fault", &CrossSectionBuilder::add_line_in_fault,
                 pybind11::arg( "line" ), pybind11::arg( "fault" ),
                 DOC( CrossSectionBuilder, add_line_in_fault ) )
@@ -169,6 +192,10 @@ namespace geode
                 &CrossSectionBuilder::add_surface_in_stratigraphic_unit,
                 pybind11::arg( "surface" ),
                 pybind11::arg( "stratigraphic_unit" ),
-                DOC( CrossSectionBuilder, add_surface_in_stratigraphic_unit ) );
+                DOC( CrossSectionBuilder, add_surface_in_stratigraphic_unit ) )
+            .def( "add_line_in_embedded_well",
+                &CrossSectionBuilder::add_line_in_embedded_well,
+                pybind11::arg( "line" ), pybind11::arg( "embedded_well" ),
+                DOC( CrossSectionBuilder, add_line_in_embedded_well ) );
     }
 } // namespace geode
