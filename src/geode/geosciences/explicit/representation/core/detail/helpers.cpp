@@ -25,6 +25,7 @@
 
 #include <absl/container/flat_hash_set.h>
 
+#include <geode/geosciences/explicit/mixin/core/embedded_well.hpp>
 #include <geode/geosciences/explicit/mixin/core/fault.hpp>
 #include <geode/geosciences/explicit/mixin/core/fault_block.hpp>
 #include <geode/geosciences/explicit/mixin/core/horizon.hpp>
@@ -225,6 +226,48 @@ namespace
             } );
     }
 
+    void copy_embedded_well_item_relations(
+        const geode::CrossSection& initial_model,
+        const geode::CrossSection& modified_model,
+        geode::CrossSectionBuilder& builder,
+        const geode::BijectiveMapping< geode::uuid >& embedded_well_mapping,
+        const geode::GenericMapping< geode::uuid >& items_mapping )
+    {
+        copy_item_relations(
+            initial_model.embedded_wells(), embedded_well_mapping,
+            items_mapping,
+            [&initial_model]( const auto& collection ) {
+                return initial_model.embedded_well_items( collection );
+            },
+            [&modified_model, &builder](
+                const geode::uuid& item_id, const geode::uuid& collection_id ) {
+                builder.add_line_in_embedded_well(
+                    modified_model.line( item_id ),
+                    modified_model.embedded_well( collection_id ) );
+            } );
+    }
+
+    void copy_embedded_well_item_relations(
+        const geode::StructuralModel& initial_model,
+        const geode::StructuralModel& modified_model,
+        geode::StructuralModelBuilder& builder,
+        const geode::BijectiveMapping< geode::uuid >& embedded_well_mapping,
+        const geode::GenericMapping< geode::uuid >& items_mapping )
+    {
+        copy_item_relations(
+            initial_model.embedded_wells(), embedded_well_mapping,
+            items_mapping,
+            [&initial_model]( const auto& collection ) {
+                return initial_model.embedded_well_items( collection );
+            },
+            [&modified_model, &builder](
+                const geode::uuid& item_id, const geode::uuid& collection_id ) {
+                builder.add_line_in_embedded_well(
+                    modified_model.line( item_id ),
+                    modified_model.embedded_well( collection_id ) );
+            } );
+    }
+
     void copy_horizon_item_relations( const geode::Well& initial_model,
         const geode::Well& modified_model,
         geode::WellBuilder& builder,
@@ -292,6 +335,11 @@ namespace
                 geological_mappings.at(
                     geode::Fault2D::component_type_static() ),
                 lines_mapping );
+            copy_embedded_well_item_relations( initial_model, modified_model,
+                builder,
+                geological_mappings.at(
+                    geode::EmbeddedWell2D::component_type_static() ),
+                lines_mapping );
         }
         if( component_mappings.has_mapping_type(
                 geode::Surface2D::component_type_static() ) )
@@ -318,6 +366,16 @@ namespace
         const geode::ModelGenericMapping& component_mappings,
         const geode::ModelCopyMapping& geological_mappings )
     {
+        if( component_mappings.has_mapping_type(
+                geode::Line3D::component_type_static() ) )
+        {
+            copy_embedded_well_item_relations( initial_model, modified_model,
+                builder,
+                geological_mappings.at(
+                    geode::EmbeddedWell3D::component_type_static() ),
+                component_mappings.at(
+                    geode::Line3D::component_type_static() ) );
+        }
         if( component_mappings.has_mapping_type(
                 geode::Surface3D::component_type_static() ) )
         {
@@ -431,6 +489,9 @@ namespace geode
                 add_geological_component_mapping( geological_mappings,
                     component_mappings,
                     FaultBlock< dimension >::component_type_static() );
+                add_geological_component_mapping( geological_mappings,
+                    component_mappings,
+                    EmbeddedWell< dimension >::component_type_static() );
             }
             add_geological_component_mapping( geological_mappings,
                 component_mappings,

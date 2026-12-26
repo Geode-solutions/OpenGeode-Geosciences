@@ -23,10 +23,13 @@
 
 #include <algorithm>
 #include <array>
+#include <exception>
 #include <memory>
 #include <mutex>
 #include <string>
 #include <string_view>
+#include <type_traits>
+#include <utility>
 #include <vector>
 
 #include <absl/strings/match.h>
@@ -46,6 +49,11 @@
 #include <geode/model/mixin/core/line.hpp>
 #include <geode/model/mixin/core/line_collection.hpp>
 #include <geode/model/mixin/core/surface.hpp>
+#include <geode/model/representation/builder/brep_builder.hpp>
+#include <geode/model/representation/builder/section_builder.hpp>
+#include <geode/model/representation/core/brep.hpp>
+#include <geode/model/representation/core/mapping.hpp>
+#include <geode/model/representation/core/section.hpp>
 
 #include <geode/tests_config.hpp>
 
@@ -57,6 +65,8 @@
 #include <geode/geosciences/explicit/representation/builder/cross_section_builder.hpp>
 #include <geode/geosciences/explicit/representation/builder/structural_model_builder.hpp>
 #include <geode/geosciences/explicit/representation/core/cross_section.hpp>
+#include <geode/geosciences/explicit/representation/core/detail/clone.hpp>
+#include <geode/geosciences/explicit/representation/core/detail/helpers.hpp>
 #include <geode/geosciences/explicit/representation/core/structural_model.hpp>
 #include <geode/geosciences/explicit/representation/io/cross_section_input.hpp>
 #include <geode/geosciences/explicit/representation/io/cross_section_output.hpp>
@@ -377,6 +387,144 @@ namespace
     }
 
     template < typename Model >
+    using BaseModel =
+        std::conditional_t< Model::dim == 3, geode::BRep, geode::Section >;
+
+    template < typename Model >
+    ModelIds build_model_with_inactive_sidetrack( Model& model )
+    {
+        const auto ids = build_model( model );
+        typename Model::Builder builder{ model };
+        builder.set_embedded_well_active(
+            model.embedded_well( ids.sidetrack ), false );
+        return ids;
+    }
+
+    template < typename Model >
+    void check_transferred_wells( const Model& model, const ModelIds& ids )
+    {
+        geode::OpenGeodeGeosciencesExplicitException::test(
+            model.nb_embedded_wells() == 2,
+            "Number of transferred EmbeddedWells should be 2" );
+        check_name_and_active( model, ids.main, "main", true );
+        check_name_and_active( model, ids.sidetrack, "sidetrack", false );
+    }
+
+    template < typename Model >
+    void test_transfer_split_line()
+    {
+        Model model;
+        const auto ids = build_model_with_inactive_sidetrack( model );
+        BaseModel< Model > new_model;
+        typename BaseModel< Model >::Builder new_builder{ new_model };
+        std::array< geode::uuid, 5 > new_lines;
+        for( auto& line_id : new_lines )
+        {
+            line_id = new_builder.add_line();
+        }
+        geode::ModelGenericMapping mappings;
+        auto& lines_mapping =
+            mappings[geode::Line< Model::dim >::component_type_static()];
+        lines_mapping.map( ids.lines[0], new_lines[0] );
+        lines_mapping.map( ids.lines[0], new_lines[1] );
+        lines_mapping.map( ids.lines[1], new_lines[2] );
+        lines_mapping.map( ids.lines[2], new_lines[3] );
+        lines_mapping.map( ids.lines[3], new_lines[4] );
+
+        const Model transferred{ model, std::move( new_model ), mappings };
+        check_transferred_wells( transferred, ids );
+        check_items( transferred, ids.main,
+            { new_lines[0], new_lines[1], new_lines[2], new_lines[3] } );
+        check_items(
+            transferred, ids.sidetrack, { new_lines[2], new_lines[4] } );
+        geode::OpenGeodeGeosciencesExplicitException::test(
+            transferred.nb_collections( new_lines[2] ) == 2,
+            "Transferred shared Line should be in 2 collections" );
+    }
+
+    template < typename Model >
+    void test_transfer_dropped_line()
+    {
+        Model model;
+        const auto ids = build_model_with_inactive_sidetrack( model );
+        BaseModel< Model > new_model;
+        typename BaseModel< Model >::Builder new_builder{ new_model };
+        geode::ModelGenericMapping mappings;
+        auto& lines_mapping =
+            mappings[geode::Line< Model::dim >::component_type_static()];
+        std::array< geode::uuid, 3 > new_lines;
+        for( const auto index : geode::Indices{ new_lines } )
+        {
+            new_lines[index] = new_builder.add_line();
+            lines_mapping.map( ids.lines[index], new_lines[index] );
+        }
+
+        const Model transferred{ model, std::move( new_model ), mappings };
+        check_transferred_wells( transferred, ids );
+        check_items( transferred, ids.main,
+            { new_lines[0], new_lines[1], new_lines[2] } );
+        check_items( transferred, ids.sidetrack, { new_lines[1] } );
+    }
+
+    template < typename Model >
+    void test_transfer_without_lines()
+    {
+        Model model;
+        const auto ids = build_model_with_inactive_sidetrack( model );
+        const Model transferred{ model, BaseModel< Model >{},
+            geode::ModelGenericMapping{} };
+        check_transferred_wells( transferred, ids );
+        check_items( transferred, ids.main, {} );
+        check_items( transferred, ids.sidetrack, {} );
+    }
+
+    template < typename Model >
+    void test_transfer_with_stale_mapping()
+    {
+        Model model;
+        const auto ids = build_model( model );
+        geode::ModelGenericMapping mappings;
+        mappings[geode::Line< Model::dim >::component_type_static()].map(
+            ids.lines[0], geode::uuid{} );
+        bool thrown{ false };
+        try
+        {
+            const Model transferred{ model, BaseModel< Model >{}, mappings };
+        }
+        catch( const std::exception& /*unused*/ )
+        {
+            thrown = true;
+        }
+        geode::OpenGeodeGeosciencesExplicitException::test(
+            thrown, "Transfer with a stale Line mapping should throw" );
+    }
+
+    template < typename Model >
+    void test_geological_components_mappings()
+    {
+        Model model;
+        const auto ids = build_model( model );
+        geode::ModelCopyMapping geological_mappings;
+        geode::detail::add_geology_clone_mapping( geological_mappings, model );
+        geode::ModelGenericMapping component_mappings;
+        geode::detail::add_geological_components_mappings< Model::dim >(
+            geological_mappings, component_mappings );
+        const auto& type =
+            geode::EmbeddedWell< Model::dim >::component_type_static();
+        geode::OpenGeodeGeosciencesExplicitException::test(
+            component_mappings.has_mapping_type( type ),
+            "EmbeddedWells should be in the component mappings" );
+        const auto& wells_mapping = component_mappings.at( type );
+        for( const auto& well_id : { ids.main, ids.sidetrack } )
+        {
+            const auto& new_wells = wells_mapping.in2out( well_id );
+            geode::OpenGeodeGeosciencesExplicitException::test(
+                new_wells.size() == 1 && new_wells.front() == well_id,
+                "Wrong component mapping of EmbeddedWell ", well_id.string() );
+        }
+    }
+
+    template < typename Model >
     void test_io()
     {
         Model model;
@@ -593,6 +741,11 @@ namespace
         test_copy< Model >();
         test_copy_in_non_empty_model< Model >();
         test_clone< Model >();
+        test_transfer_split_line< Model >();
+        test_transfer_dropped_line< Model >();
+        test_transfer_without_lines< Model >();
+        test_transfer_with_stale_mapping< Model >();
+        test_geological_components_mappings< Model >();
         test_io< Model >();
         test_files_from_before_embedded_wells< Model >();
     }
