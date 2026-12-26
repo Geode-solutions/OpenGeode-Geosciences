@@ -76,7 +76,7 @@
 #define GEODE_DOC_DeadOilFluid__surface_densities "Return the surface densities in kg/m3, one per phase"
 #define GEODE_DOC_DeadOilFluid__type_name_static "Return the name of the type (DeadOilFluid)"
 #define GEODE_DOC_DeadOilFluid__water_pvt "Return the WaterPvt, or None if water is not a phase"
-#define GEODE_DOC_EmbeddedWell "Geological component gathering the Lines which belong to a well inserted in a model. The Lines are neither ordered nor necessarily connected, and a Line can be in several EmbeddedWells. It is unrelated to Relationships::embeddings(). Measured depth, logs and markers stay in the Well, which can be linked by using the same uuid and name."
+#define GEODE_DOC_EmbeddedWell "Geological component gathering the Lines which belong to a well inserted in a model. The Lines are neither ordered nor necessarily connected, and a Line can be in several EmbeddedWells. It is unrelated to Relationships::embeddings(). Measured depth, logs and markers stay in the Well, which can be linked by using the same uuid and name. The uuid is kept by a clone, by the native files and by the transfer of the geology to a modified model, but not by the copy function of a model builder, whose returned mapping gives the new uuid."
 #define GEODE_DOC_EmbeddedWells "Storage of the EmbeddedWell components of a model, read through the model class"
 #define GEODE_DOC_EmbeddedWellsBuilder "Builder of the EmbeddedWell components of a model, inherited by the model builders"
 #define GEODE_DOC_EmbeddedWellsBuilder__load_embedded_wells__directory "Load the EmbeddedWell components from the given directory; do nothing if it has no EmbeddedWell file"

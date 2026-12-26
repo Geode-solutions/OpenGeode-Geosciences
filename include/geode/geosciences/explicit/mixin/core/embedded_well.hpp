@@ -42,7 +42,10 @@ namespace geode
      * in a model. The Lines are neither ordered nor necessarily connected, and
      * a Line can be in several EmbeddedWells. It is unrelated to
      * Relationships::embeddings(). Measured depth, logs and markers stay in the
-     * Well, which can be linked by using the same uuid and name.
+     * Well, which can be linked by using the same uuid and name. The uuid is
+     * kept by a clone, by the native files and by the transfer of the geology
+     * to a modified model, but not by the copy function of a model builder,
+     * whose returned mapping gives the new uuid.
      */
     template < index_t dimension >
     class EmbeddedWell final : public Component< dimension >
