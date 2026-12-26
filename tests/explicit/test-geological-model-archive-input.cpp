@@ -55,6 +55,7 @@
 
 #include <geode/tests_config.hpp>
 
+#include <geode/geosciences/explicit/mixin/core/embedded_well.hpp>
 #include <geode/geosciences/explicit/mixin/core/fault.hpp>
 #include <geode/geosciences/explicit/mixin/core/fault_block.hpp>
 #include <geode/geosciences/explicit/mixin/core/horizon.hpp>
@@ -154,6 +155,19 @@ namespace
                     == sorted_ids( reference.stratigraphic_unit_items( unit ) ),
                 where, "wrong stratigraphic unit items" );
         }
+        check( model.nb_embedded_wells() == reference.nb_embedded_wells(),
+            where, "wrong number of embedded wells" );
+        for( const auto& well : reference.embedded_wells() )
+        {
+            check( model.has_embedded_well( well.id() ), where,
+                "missing embedded well" );
+            const auto& loaded = model.embedded_well( well.id() );
+            check( loaded.name() == well.name(), where,
+                "wrong embedded well name" );
+            check( sorted_ids( model.embedded_well_items( loaded ) )
+                       == sorted_ids( reference.embedded_well_items( well ) ),
+                where, "wrong embedded well items" );
+        }
     }
 
     template < typename Model, typename Component >
@@ -215,6 +229,18 @@ namespace
                        == surface.mesh().nb_polygons(),
                 where, "wrong number of surface polygons" );
         }
+    }
+
+    template < typename Model >
+    void add_embedded_well( Model& model )
+    {
+        typename Model::Builder builder{ model };
+        const auto& well = model.embedded_well( builder.add_embedded_well() );
+        builder.set_embedded_well_name( well, "well" );
+        auto line = model.lines().begin();
+        builder.add_line_in_embedded_well( *line, well );
+        ++line;
+        builder.add_line_in_embedded_well( *line, well );
     }
 
     void check_same_structural_model( const geode::StructuralModel& model,
@@ -340,10 +366,12 @@ namespace
             builder.set_horizon_contact_type(
                 horizon, geode::Horizon3D::CONTACT_TYPE::erosion );
         }
+        add_embedded_well( model );
         geode::OpenGeodeGeosciencesExplicitException::test(
             model.nb_faults() > 0 && model.nb_horizons() > 0
                 && model.nb_fault_blocks() > 0
-                && model.nb_stratigraphic_units() > 0,
+                && model.nb_stratigraphic_units() > 0
+                && model.nb_embedded_wells() > 0,
             "The model to save should have every geological component" );
         return model;
     }
@@ -394,6 +422,7 @@ namespace
         const auto& unit_id = builder.add_stratigraphic_unit();
         builder.add_surface_in_stratigraphic_unit(
             *model.surfaces().begin(), model.stratigraphic_unit( unit_id ) );
+        add_embedded_well( model );
         const auto filename = "archive_round_trip.og_xsctn";
         geode::save_cross_section( model, filename );
         {

@@ -23,23 +23,129 @@
 
 #include <algorithm>
 #include <array>
+#include <memory>
+#include <mutex>
+#include <string>
 #include <string_view>
 #include <vector>
 
+#include <absl/strings/match.h>
+#include <absl/strings/str_cat.h>
+
 #include <geode/basic/assert.hpp>
 #include <geode/basic/logger.hpp>
+#include <geode/basic/logger_client.hpp>
+#include <geode/basic/logger_manager.hpp>
+#include <geode/basic/range.hpp>
 #include <geode/basic/uuid.hpp>
 
+#include <geode/mesh/core/edged_curve.hpp>
+
+#include <geode/model/mixin/core/block.hpp>
+#include <geode/model/mixin/core/corner.hpp>
 #include <geode/model/mixin/core/line.hpp>
+#include <geode/model/mixin/core/line_collection.hpp>
+#include <geode/model/mixin/core/surface.hpp>
+
+#include <geode/tests_config.hpp>
 
 #include <geode/geosciences/explicit/mixin/core/embedded_well.hpp>
+#include <geode/geosciences/explicit/mixin/core/fault.hpp>
+#include <geode/geosciences/explicit/mixin/core/fault_block.hpp>
+#include <geode/geosciences/explicit/mixin/core/horizon.hpp>
+#include <geode/geosciences/explicit/mixin/core/stratigraphic_unit.hpp>
 #include <geode/geosciences/explicit/representation/builder/cross_section_builder.hpp>
 #include <geode/geosciences/explicit/representation/builder/structural_model_builder.hpp>
 #include <geode/geosciences/explicit/representation/core/cross_section.hpp>
 #include <geode/geosciences/explicit/representation/core/structural_model.hpp>
+#include <geode/geosciences/explicit/representation/io/cross_section_input.hpp>
+#include <geode/geosciences/explicit/representation/io/cross_section_output.hpp>
+#include <geode/geosciences/explicit/representation/io/structural_model_input.hpp>
+#include <geode/geosciences/explicit/representation/io/structural_model_output.hpp>
 
 namespace
 {
+    class WarningRecorder : public geode::LoggerClient
+    {
+    public:
+        void trace( const std::string& /*message*/ ) override {}
+        void debug( const std::string& /*message*/ ) override {}
+        void info( const std::string& /*message*/ ) override {}
+        void warning( const std::string& message ) override
+        {
+            const std::lock_guard< std::mutex > lock{ mutex() };
+            warnings().push_back( message );
+        }
+        void error( const std::string& /*message*/ ) override {}
+        void critical( const std::string& /*message*/ ) override {}
+
+        static void clear()
+        {
+            const std::lock_guard< std::mutex > lock{ mutex() };
+            warnings().clear();
+        }
+
+        static void check_no_warning_with( std::string_view text )
+        {
+            const std::lock_guard< std::mutex > lock{ mutex() };
+            for( const auto& warning : warnings() )
+            {
+                geode::OpenGeodeGeosciencesExplicitException::test(
+                    !absl::StrContains( warning, text ),
+                    "Unexpected warning: ", warning );
+            }
+        }
+
+        static void check_no_warning()
+        {
+            check_no_warning_with( "" );
+        }
+
+    private:
+        static std::mutex& mutex()
+        {
+            static std::mutex mutex;
+            return mutex;
+        }
+
+        static std::vector< std::string >& warnings()
+        {
+            static std::vector< std::string > warnings;
+            return warnings;
+        }
+    };
+
+    template < typename Model >
+    Model load_model( std::string_view filename )
+    {
+        if constexpr( Model::dim == 3 )
+        {
+            return geode::load_one(
+                geode::load_structural_model( filename ), filename );
+        }
+        else
+        {
+            return geode::load_one(
+                geode::load_cross_section( filename ), filename );
+        }
+    }
+
+    template < typename Model >
+    Model save_and_reload( const Model& model, std::string_view name )
+    {
+        const auto filename =
+            absl::StrCat( name, ".", Model::native_extension_static() );
+        if constexpr( Model::dim == 3 )
+        {
+            geode::save_structural_model( model, filename );
+        }
+        else
+        {
+            geode::save_cross_section( model, filename );
+        }
+        return load_model< Model >( filename );
+    }
+
     struct ModelIds
     {
         std::array< geode::uuid, 4 > lines;
@@ -73,18 +179,25 @@ namespace
         return ids;
     }
 
+    template < typename Range >
+    std::vector< geode::uuid > sorted_ids( const Range& range )
+    {
+        std::vector< geode::uuid > ids;
+        for( const auto& component : range )
+        {
+            ids.push_back( component.id() );
+        }
+        std::sort( ids.begin(), ids.end() );
+        return ids;
+    }
+
     template < typename Model >
     void check_items( const Model& model,
         const geode::uuid& well_id,
         std::vector< geode::uuid > expected_items )
     {
-        std::vector< geode::uuid > items;
-        for( const auto& line :
-            model.embedded_well_items( model.embedded_well( well_id ) ) )
-        {
-            items.push_back( line.id() );
-        }
-        std::sort( items.begin(), items.end() );
+        const auto items = sorted_ids(
+            model.embedded_well_items( model.embedded_well( well_id ) ) );
         std::sort( expected_items.begin(), expected_items.end() );
         geode::OpenGeodeGeosciencesExplicitException::test(
             items == expected_items, "Wrong items in EmbeddedWell ",
@@ -264,6 +377,214 @@ namespace
     }
 
     template < typename Model >
+    void test_io()
+    {
+        Model model;
+        const auto ids = build_model( model );
+        typename Model::Builder builder{ model };
+        builder.set_embedded_well_active(
+            model.embedded_well( ids.sidetrack ), false );
+
+        const auto reloaded = save_and_reload( model, "test_embedded_well" );
+        geode::OpenGeodeGeosciencesExplicitException::test(
+            reloaded.nb_embedded_wells() == 2,
+            "Number of reloaded EmbeddedWells should be 2, not ",
+            reloaded.nb_embedded_wells() );
+        check_name_and_active( reloaded, ids.main, "main", true );
+        check_name_and_active( reloaded, ids.sidetrack, "sidetrack", false );
+        check_items(
+            reloaded, ids.main, { ids.lines[0], ids.lines[1], ids.lines[2] } );
+        check_items( reloaded, ids.sidetrack, { ids.lines[1], ids.lines[3] } );
+        geode::OpenGeodeGeosciencesExplicitException::test(
+            reloaded.nb_collections( ids.lines[1] ) == 2,
+            "Reloaded shared Line should be in 2 collections" );
+    }
+
+    template < typename Range >
+    geode::uuid id_from_name( const Range& range, std::string_view name )
+    {
+        for( const auto& component : range )
+        {
+            if( component.name() == name )
+            {
+                return component.id();
+            }
+        }
+        throw geode::OpenGeodeGeosciencesExplicitException{ nullptr,
+            geode::OpenGeodeException::TYPE::data, "No component named ",
+            name };
+    }
+
+    template < typename Range >
+    void check_components( const Range& range,
+        std::vector< geode::uuid > expected_ids,
+        std::string_view what )
+    {
+        std::sort( expected_ids.begin(), expected_ids.end() );
+        geode::OpenGeodeGeosciencesExplicitException::test(
+            sorted_ids( range ) == expected_ids, "Wrong ", what );
+    }
+
+    template < typename Model >
+    std::array< geode::uuid, 4 > check_boundary_loop( const Model& model )
+    {
+        geode::OpenGeodeGeosciencesExplicitException::test(
+            model.nb_corners() == 4 && model.nb_lines() == 4,
+            "Wrong number of Corners or Lines" );
+        std::array< geode::uuid, 4 > corners;
+        std::array< geode::uuid, 4 > lines;
+        for( const auto index : geode::Indices{ lines } )
+        {
+            corners[index] = id_from_name(
+                model.corners(), absl::StrCat( "corner", index ) );
+            lines[index] =
+                id_from_name( model.lines(), absl::StrCat( "line", index ) );
+        }
+        for( const auto index : geode::Indices{ lines } )
+        {
+            const auto& line = model.line( lines[index] );
+            const auto& first = model.corner( corners[index] );
+            const auto& last = model.corner( corners[( index + 1 ) % 4] );
+            check_components( model.boundaries( line ),
+                { first.id(), last.id() }, "Line boundaries" );
+            geode::OpenGeodeGeosciencesExplicitException::test(
+                model.unique_vertex( { line.component_id(), 0 } )
+                        == model.unique_vertex( { first.component_id(), 0 } )
+                    && model.unique_vertex( { line.component_id(),
+                           line.mesh().nb_vertices() - 1 } )
+                           == model.unique_vertex( { last.component_id(), 0 } ),
+                "Wrong extremities of ", line.name().value() );
+        }
+        return lines;
+    }
+
+    template < typename Model >
+    void check_geology( const Model& model,
+        const geode::uuid& fault_item,
+        const geode::uuid& horizon_item,
+        const geode::uuid& unit_item )
+    {
+        geode::OpenGeodeGeosciencesExplicitException::test(
+            model.nb_faults() == 1 && model.nb_horizons() == 1
+                && model.nb_fault_blocks() == 1
+                && model.nb_stratigraphic_units() == 1,
+            "Wrong number of geological components" );
+        const auto& fault =
+            model.fault( id_from_name( model.faults(), "fault" ) );
+        geode::OpenGeodeGeosciencesExplicitException::test(
+            fault.type() == geode::Fault< Model::dim >::FAULT_TYPE::normal,
+            "Wrong Fault type" );
+        check_components(
+            model.fault_items( fault ), { fault_item }, "Fault items" );
+        const auto& horizon =
+            model.horizon( id_from_name( model.horizons(), "horizon" ) );
+        geode::OpenGeodeGeosciencesExplicitException::test(
+            horizon.contact_type()
+                == geode::Horizon< Model::dim >::CONTACT_TYPE::erosion,
+            "Wrong Horizon contact type" );
+        check_components(
+            model.horizon_items( horizon ), { horizon_item }, "Horizon items" );
+        const auto& fault_block = model.fault_block(
+            id_from_name( model.fault_blocks(), "fault_block" ) );
+        check_components( model.fault_block_items( fault_block ), { unit_item },
+            "FaultBlock items" );
+        const auto& unit = model.stratigraphic_unit(
+            id_from_name( model.stratigraphic_units(), "unit" ) );
+        check_components( model.stratigraphic_unit_items( unit ), { unit_item },
+            "StratigraphicUnit items" );
+    }
+
+    /*!
+     * Check everything stored in the before_embedded_wells files, and return
+     * the two Lines of the "trajectory" LineCollection.
+     */
+    template < typename Model >
+    std::vector< geode::uuid > check_content_from_before_embedded_wells(
+        const Model& model )
+    {
+        geode::OpenGeodeGeosciencesExplicitException::test(
+            model.name() == "before embedded wells", "Wrong model name" );
+        const auto lines = check_boundary_loop( model );
+        geode::OpenGeodeGeosciencesExplicitException::test(
+            model.nb_surfaces() == 1, "Number of Surfaces should be 1" );
+        const auto surface_id = id_from_name( model.surfaces(), "surface" );
+        check_components( model.boundaries( model.surface( surface_id ) ),
+            { lines.begin(), lines.end() }, "Surface boundaries" );
+        geode::OpenGeodeGeosciencesExplicitException::test(
+            model.nb_line_collections() == 1,
+            "Number of LineCollections should be 1" );
+        const std::vector< geode::uuid > trajectory_lines{ lines[0], lines[1] };
+        check_components(
+            model.line_collection_items( model.line_collection(
+                id_from_name( model.line_collections(), "trajectory" ) ) ),
+            trajectory_lines, "LineCollection items" );
+        if constexpr( Model::dim == 3 )
+        {
+            geode::OpenGeodeGeosciencesExplicitException::test(
+                model.nb_unique_vertices() == 5,
+                "Number of unique vertices should be 5" );
+            geode::OpenGeodeGeosciencesExplicitException::test(
+                model.nb_blocks() == 1, "Number of Blocks should be 1" );
+            const auto block_id = id_from_name( model.blocks(), "block" );
+            check_components( model.boundaries( model.block( block_id ) ),
+                { surface_id }, "Block boundaries" );
+            check_geology( model, surface_id, surface_id, block_id );
+        }
+        else
+        {
+            geode::OpenGeodeGeosciencesExplicitException::test(
+                model.nb_unique_vertices() == 4,
+                "Number of unique vertices should be 4" );
+            check_geology( model, lines[2], lines[3], surface_id );
+        }
+        return trajectory_lines;
+    }
+
+    template < typename Model >
+    void test_files_from_before_embedded_wells()
+    {
+        WarningRecorder::clear();
+        auto model = load_model< Model >( absl::StrCat( geode::DATA_PATH,
+            "before_embedded_wells.", Model::native_extension_static() ) );
+        WarningRecorder::check_no_warning();
+        geode::OpenGeodeGeosciencesExplicitException::test(
+            model.nb_embedded_wells() == 0,
+            "File from before EmbeddedWells should not have any" );
+        const auto trajectory_lines =
+            check_content_from_before_embedded_wells( model );
+
+        typename Model::Builder builder{ model };
+        const auto well_id = builder.add_embedded_well();
+        const auto& well = model.embedded_well( well_id );
+        builder.set_embedded_well_name( well, "well" );
+        for( const auto& line_id : trajectory_lines )
+        {
+            builder.add_line_in_embedded_well( model.line( line_id ), well );
+        }
+        const auto upgraded =
+            save_and_reload( model, "test_upgraded_with_embedded_well" );
+        check_content_from_before_embedded_wells( upgraded );
+        geode::OpenGeodeGeosciencesExplicitException::test(
+            upgraded.nb_embedded_wells() == 1,
+            "Upgraded file should have 1 EmbeddedWell, not ",
+            upgraded.nb_embedded_wells() );
+        check_name_and_active( upgraded, well_id, "well", true );
+        check_items( upgraded, well_id, trajectory_lines );
+    }
+
+    void test_older_file()
+    {
+        WarningRecorder::clear();
+        const auto model = load_model< geode::StructuralModel >(
+            absl::StrCat( geode::DATA_PATH,
+                "structural_model_without_fault_blocks_and_units.og_strm" ) );
+        WarningRecorder::check_no_warning_with( "embedded_wells" );
+        geode::OpenGeodeGeosciencesExplicitException::test(
+            model.nb_embedded_wells() == 0,
+            "Older file should not have any EmbeddedWell" );
+    }
+
+    template < typename Model >
     void test_model()
     {
         test_creation< Model >();
@@ -272,6 +593,8 @@ namespace
         test_copy< Model >();
         test_copy_in_non_empty_model< Model >();
         test_clone< Model >();
+        test_io< Model >();
+        test_files_from_before_embedded_wells< Model >();
     }
 } // namespace
 
@@ -280,9 +603,12 @@ int main()
     try
     {
         geode::OpenGeodeGeosciencesExplicitLibrary::initialize();
+        geode::LoggerManager::register_client(
+            std::make_unique< WarningRecorder >() );
 
         test_model< geode::StructuralModel >();
         test_model< geode::CrossSection >();
+        test_older_file();
 
         geode::Logger::info( "TEST SUCCESS" );
         return 0;
