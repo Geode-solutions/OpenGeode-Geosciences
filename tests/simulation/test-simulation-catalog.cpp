@@ -58,10 +58,12 @@
 namespace
 {
     using Exception = geode::OpenGeodeGeosciencesSimulationException;
+    using geode::SIMULATION;
     using geode::SIMULATION_FLOW;
 
     struct ExpectedSimulation
     {
+        SIMULATION type;
         std::string_view name;
         SIMULATION_FLOW flow;
         bool thermal;
@@ -70,24 +72,29 @@ namespace
 
     // The spec table, in its order
     constexpr std::array EXPECTED_SIMULATIONS{
-        ExpectedSimulation{
-            "single_phase_flow", SIMULATION_FLOW::single_phase, false, false },
-        ExpectedSimulation{ "thermal_single_phase_flow",
-            SIMULATION_FLOW::single_phase, true, false },
-        ExpectedSimulation{
-            "multiphase_flow", SIMULATION_FLOW::multiphase, false, false },
-        ExpectedSimulation{ "thermal_multiphase_flow",
-            SIMULATION_FLOW::multiphase, true, false },
-        ExpectedSimulation{
-            "solid_mechanics", SIMULATION_FLOW::none, false, true },
-        ExpectedSimulation{
-            "poromechanics", SIMULATION_FLOW::single_phase, false, true },
-        ExpectedSimulation{ "thermal_poromechanics",
-            SIMULATION_FLOW::single_phase, true, true },
-        ExpectedSimulation{ "multiphase_poromechanics",
-            SIMULATION_FLOW::multiphase, false, true },
-        ExpectedSimulation{ "thermal_multiphase_poromechanics",
-            SIMULATION_FLOW::multiphase, true, true },
+        ExpectedSimulation{ SIMULATION::single_phase_flow, "single_phase_flow",
+            SIMULATION_FLOW::single_phase, false, false },
+        ExpectedSimulation{ SIMULATION::thermal_single_phase_flow,
+            "thermal_single_phase_flow", SIMULATION_FLOW::single_phase, true,
+            false },
+        ExpectedSimulation{ SIMULATION::multiphase_flow, "multiphase_flow",
+            SIMULATION_FLOW::multiphase, false, false },
+        ExpectedSimulation{ SIMULATION::thermal_multiphase_flow,
+            "thermal_multiphase_flow", SIMULATION_FLOW::multiphase, true,
+            false },
+        ExpectedSimulation{ SIMULATION::solid_mechanics, "solid_mechanics",
+            SIMULATION_FLOW::none, false, true },
+        ExpectedSimulation{ SIMULATION::poromechanics, "poromechanics",
+            SIMULATION_FLOW::single_phase, false, true },
+        ExpectedSimulation{ SIMULATION::thermal_poromechanics,
+            "thermal_poromechanics", SIMULATION_FLOW::single_phase, true,
+            true },
+        ExpectedSimulation{ SIMULATION::multiphase_poromechanics,
+            "multiphase_poromechanics", SIMULATION_FLOW::multiphase, false,
+            true },
+        ExpectedSimulation{ SIMULATION::thermal_multiphase_poromechanics,
+            "thermal_multiphase_poromechanics", SIMULATION_FLOW::multiphase,
+            true, true },
     };
 
     void test_simulations()
@@ -100,15 +107,21 @@ namespace
         {
             const auto& simulation = simulations[position];
             const auto& expected = EXPECTED_SIMULATIONS[position];
-            Exception::test( simulation.name == expected.name,
+            Exception::test( simulation.type == expected.type
+                                 && geode::simulation_name( simulation.type )
+                                        == expected.name,
                 "[Test] Simulation ", position, " should be ", expected.name,
-                ", not ", simulation.name );
+                ", not ", geode::simulation_name( simulation.type ) );
             Exception::test( simulation.flow == expected.flow
                                  && simulation.thermal == expected.thermal
                                  && simulation.mechanics == expected.mechanics,
-                "[Test] Wrong physics for ", simulation.name );
-            Exception::test( names.insert( simulation.name ).second,
-                "[Test] Duplicated simulation ", simulation.name );
+                "[Test] Wrong physics for ",
+                geode::simulation_name( simulation.type ) );
+            Exception::test(
+                names.insert( geode::simulation_name( simulation.type ) )
+                    .second,
+                "[Test] Duplicated simulation ",
+                geode::simulation_name( simulation.type ) );
         }
     }
 
@@ -117,53 +130,43 @@ namespace
         for( const auto& expected : EXPECTED_SIMULATIONS )
         {
             const auto& simulation =
-                geode::simulation_description( expected.name );
-            Exception::test( simulation.name == expected.name
+                geode::simulation_description( expected.type );
+            Exception::test( simulation.type == expected.type
+                                 && geode::simulation_name( simulation.type )
+                                        == expected.name
                                  && simulation.flow == expected.flow
                                  && simulation.thermal == expected.thermal
                                  && simulation.mechanics == expected.mechanics,
                 "[Test] Wrong simulation found for ", expected.name );
         }
         Exception::test(
-            geode::simulation_description( "poromechanics" ).mechanics,
+            geode::simulation_description( SIMULATION::poromechanics )
+                .mechanics,
             "[Test] poromechanics should have mechanics" );
         const auto simulations = geode::simulations();
         const auto* listed = absl::c_find_if(
             simulations, []( const geode::SimulationDescription& simulation ) {
-                return simulation.name == "poromechanics";
+                return simulation.type == SIMULATION::poromechanics;
             } );
         Exception::test(
-            &geode::simulation_description( "poromechanics" ) == listed,
+            &geode::simulation_description( SIMULATION::poromechanics )
+                == listed,
             "[Test] simulation should refer to the listed simulation" );
 
-        for( const std::string_view unknown :
-            { "unknown_simulation", "", "Poromechanics" } )
+        bool has_thrown{ false };
+        try
         {
-            bool has_thrown{ false };
-            try
-            {
-                static_cast< void >( geode::simulation_description( unknown ) );
-            }
-            catch( const geode::OpenGeodeException& exception )
-            {
-                has_thrown = true;
-                Exception::test(
-                    exception.type() == geode::OpenGeodeException::TYPE::data,
-                    "[Test] Unknown simulation should be a data error" );
-                const std::string message = exception.what();
-                Exception::test(
-                    absl::StrContains(
-                        message, absl::StrCat( "\"", unknown, "\"" ) )
-                        && absl::StrContains( message, "single_phase_flow" )
-                        && absl::StrContains(
-                            message, "thermal_multiphase_poromechanics" ),
-                    "[Test] Unknown simulation message should name it and the "
-                    "valid ones: ",
-                    message );
-            }
-            Exception::test( has_thrown, "[Test] Unknown simulation \"",
-                unknown, "\" should throw" );
+            static_cast< void >( geode::simulation_description(
+                static_cast< SIMULATION >( EXPECTED_SIMULATIONS.size() ) ) );
         }
+        catch( const geode::OpenGeodeException& exception )
+        {
+            has_thrown = true;
+            Exception::test(
+                exception.type() == geode::OpenGeodeException::TYPE::internal,
+                "[Test] Unknown simulation should be an internal error" );
+        }
+        Exception::test( has_thrown, "[Test] Unknown simulation should throw" );
     }
 
     std::shared_ptr< geode::SinglePhaseFlow > water_flow()
@@ -212,7 +215,8 @@ namespace
     {
         const auto simulation = geode::simulation_of( problem );
         Exception::test( !simulation.has_value(), "[Test] ", what,
-            " should have no simulation, not ", simulation.value_or( "" ) );
+            " should have no simulation, not ",
+            simulation ? geode::simulation_name( *simulation ) : "" );
     }
 
     void test_simulation_of_each_kind()
@@ -221,9 +225,9 @@ namespace
         {
             const auto problem = problem_of( expected );
             const auto simulation = geode::simulation_of( problem );
-            Exception::test( simulation == expected.name,
+            Exception::test( simulation == expected.type,
                 "[Test] Problem should be ", expected.name, ", not ",
-                simulation.value_or( "none" ) );
+                simulation ? geode::simulation_name( *simulation ) : "none" );
         }
     }
 
@@ -479,14 +483,14 @@ namespace
         for( const auto* parameter : all )
         {
             Exception::test( names.insert( parameter->name ).second, "[Test] ",
-                simulation.name, " has parameter ", parameter->name,
-                " several times" );
+                geode::simulation_name( simulation.type ), " has parameter ",
+                parameter->name, " several times" );
             check_parameter( *parameter );
             if( absl::c_linear_search( OPTION_NAMES, parameter->name ) )
             {
                 Exception::test( !parameter->options.empty(), "[Test] ",
                     parameter->name, " should have options in ",
-                    simulation.name );
+                    geode::simulation_name( simulation.type ) );
             }
         }
     }
@@ -506,8 +510,8 @@ namespace
         bool expected )
     {
         Exception::test( has_name( all, name ) == expected, "[Test] ",
-            simulation.name, expected ? " should" : " should not", " have ",
-            name );
+            geode::simulation_name( simulation.type ),
+            expected ? " should" : " should not", " have ", name );
     }
 
     void check_fluid_options( const geode::SimulationDescription& simulation,
@@ -515,7 +519,8 @@ namespace
     {
         const auto* fluid = find( parameters, "fluid_type" );
         Exception::test( fluid != nullptr && fluid->mandatory, "[Test] ",
-            simulation.name, " should have a mandatory fluid.type" );
+            geode::simulation_name( simulation.type ),
+            " should have a mandatory fluid.type" );
         Exception::test(
             find( parameters, "fluid_reference_density" ) == nullptr,
             "[Test] fluid.reference_density should be nested" );
@@ -528,7 +533,7 @@ namespace
                                  && find( single_phase->parameters,
                                         "fluid_reference_density" )
                                         != nullptr,
-                "[Test] ", simulation.name,
+                "[Test] ", geode::simulation_name( simulation.type ),
                 " should only have the SinglePhaseFluid option, with its "
                 "reference density" );
             return;
@@ -536,7 +541,7 @@ namespace
         Exception::test(
             single_phase == nullptr && dead_oil != nullptr
                 && find_option( *fluid, "Co2BrineFluid" ) != nullptr,
-            "[Test] ", simulation.name,
+            "[Test] ", geode::simulation_name( simulation.type ),
             " should have the DeadOilFluid and Co2BrineFluid options" );
         for( const std::string_view column :
             { "pressures", "formation_volume_factors", "viscosities" } )
@@ -555,7 +560,7 @@ namespace
     class DefaultSimulator : public geode::BRepSimulator
     {
     public:
-        [[nodiscard]] absl::Span< const std::string_view >
+        [[nodiscard]] absl::Span< const geode::SIMULATION >
             supported_simulations() const override
         {
             return {};
@@ -593,7 +598,7 @@ namespace
                 simulation.flow == SIMULATION_FLOW::multiphase );
             check_presence( simulation, all, "material_porosity", has_flow );
             check_presence( simulation, all, "density",
-                simulation.name == "solid_mechanics" );
+                simulation.type == SIMULATION::solid_mechanics );
             check_presence(
                 simulation, all, "sign_convention", simulation.mechanics );
             check_presence( simulation, all, "end_time", true );
@@ -689,8 +694,9 @@ namespace
     // A few parameters of each named range the checker tests them with
     void test_parameter_ranges()
     {
-        const auto parameters = default_parameters(
-            geode::simulation_description( "thermal_multiphase_flow" ) );
+        const auto parameters =
+            default_parameters( geode::simulation_description(
+                SIMULATION::thermal_multiphase_flow ) );
         check_range( parameters, "relative_permeability_residual_saturations",
             geode::internal::RESIDUAL_SATURATION );
         check_range( parameters, "capillary_residual_saturations",
@@ -712,7 +718,7 @@ namespace
     void test_property_value_types()
     {
         const auto parameters = default_parameters(
-            geode::simulation_description( "poromechanics" ) );
+            geode::simulation_description( SIMULATION::poromechanics ) );
         for( const auto& [name, type] :
             { std::pair{ "porosity", PARAMETER_VALUE_TYPE::number },
                 std::pair{
@@ -730,7 +736,7 @@ namespace
     void test_gravity_default()
     {
         const auto parameters = default_parameters(
-            geode::simulation_description( "single_phase_flow" ) );
+            geode::simulation_description( SIMULATION::single_phase_flow ) );
         const auto gravity = geode::PhysicalProblem{}.gravity();
         const auto* parameter = find( parameters, "gravity" );
         Exception::test( parameter != nullptr
@@ -858,8 +864,8 @@ namespace
                 const auto* parameter = find( parameters, name );
                 Exception::test( ( parameter != nullptr )
                                      == is_read( expected.reader, simulation ),
-                    "[Test] ", simulation.name, " should list ", name,
-                    " only if it reads it" );
+                    "[Test] ", geode::simulation_name( simulation.type ),
+                    " should list ", name, " only if it reads it" );
                 if( parameter == nullptr )
                 {
                     continue;
@@ -874,7 +880,7 @@ namespace
                         && parameter->value_type == expected.value_type
                         && parameter->mandatory == expected.mandatory,
                     "[Test] Wrong target, type or requirement of ", name,
-                    " in ", simulation.name );
+                    " in ", geode::simulation_name( simulation.type ) );
                 check_range( parameters, name, *expected.range );
             }
             Exception::test( listed, "[Test] ",
@@ -889,11 +895,11 @@ namespace
         static constexpr std::string_view SOLVER_OPTION{ "max_iterations" };
         static constexpr std::string_view LIST_OPTION{ "tolerances" };
 
-        [[nodiscard]] absl::Span< const std::string_view >
+        [[nodiscard]] absl::Span< const geode::SIMULATION >
             supported_simulations() const override
         {
-            static constexpr std::array< std::string_view, 2 > SUPPORTED{
-                "single_phase_flow", "poromechanics"
+            static constexpr std::array SUPPORTED{
+                SIMULATION::single_phase_flow, SIMULATION::poromechanics
             };
             return SUPPORTED;
         }
@@ -961,9 +967,10 @@ namespace
     void test_simulator_parameters()
     {
         const auto parameters = DummySimulator{}.parameters(
-            geode::simulation_description( "poromechanics" ) );
+            geode::simulation_description( SIMULATION::poromechanics ) );
         const auto all = flatten( parameters );
-        check_tree( geode::simulation_description( "poromechanics" ), all );
+        check_tree(
+            geode::simulation_description( SIMULATION::poromechanics ), all );
         Exception::test( !has_name( all, "gravity" ),
             "[Test] dummy poromechanics should not have gravity" );
         Exception::test( has_name( all, "biot_coefficient" ),
@@ -980,17 +987,17 @@ namespace
             parameters.back().default_value
                 == ParameterValue{ std::vector< double >{ 1e-6, 1e-8 } },
             "[Test] A list default should be a list of numbers" );
-        Exception::test(
-            has_name( flatten( default_parameters(
-                          geode::simulation_description( "poromechanics" ) ) ),
-                "gravity" ),
+        Exception::test( has_name( flatten( default_parameters(
+                                       geode::simulation_description(
+                                           SIMULATION::poromechanics ) ) ),
+                             "gravity" ),
             "[Test] Default poromechanics parameters should have gravity" );
     }
 
     void test_find_parameter()
     {
         auto parameters = default_parameters(
-            geode::simulation_description( "single_phase_flow" ) );
+            geode::simulation_description( SIMULATION::single_phase_flow ) );
         auto& density =
             geode::find_parameter( parameters, "fluid_reference_density" );
         Exception::test( density.name == "fluid_reference_density",
@@ -1017,7 +1024,7 @@ namespace
     void test_remove_parameter()
     {
         auto parameters = default_parameters(
-            geode::simulation_description( "single_phase_flow" ) );
+            geode::simulation_description( SIMULATION::single_phase_flow ) );
         const auto size = parameters.size();
         geode::remove_parameter( parameters, "fluid_reference_density" );
         Exception::test(
@@ -1042,7 +1049,7 @@ namespace
     void test_remove_option()
     {
         auto parameters = default_parameters(
-            geode::simulation_description( "multiphase_flow" ) );
+            geode::simulation_description( SIMULATION::multiphase_flow ) );
         auto& fluid = geode::find_parameter( parameters, "fluid_type" );
         Exception::test( has_name( flatten( parameters ), "pvt_phase" ),
             "[Test] multiphase_flow should have the dead oil PVT" );
@@ -1141,7 +1148,8 @@ namespace
                 continue;
             }
             Exception::test( times != nullptr && rates != nullptr, "[Test] ",
-                simulation.name, " has source times and rates" );
+                geode::simulation_name( simulation.type ),
+                " has source times and rates" );
             Exception::test( times->is_list && rates->is_list,
                 "[Test] The source times and rates are lists" );
             Exception::test( times->mandatory && rates->mandatory,
@@ -1158,8 +1166,9 @@ namespace
             const auto parameters = default_parameters( simulation );
             check_names( flatten( parameters ) );
         }
-        const auto multiphase = default_parameters(
-            geode::simulation_description( "thermal_multiphase_flow" ) );
+        const auto multiphase =
+            default_parameters( geode::simulation_description(
+                SIMULATION::thermal_multiphase_flow ) );
         const auto all = flatten( multiphase );
         for( const auto* const name : { "fluid_type", "fluid_phases",
                  "flow_basis", "surface_densities", "water_viscosity",
@@ -1193,7 +1202,7 @@ namespace
         check_item(
             all, "heat_source_powers", geode::PARAMETER_ITEM::heat_source );
         const auto poromechanics_parameters = default_parameters(
-            geode::simulation_description( "poromechanics" ) );
+            geode::simulation_description( SIMULATION::poromechanics ) );
         const auto poromechanics = flatten( poromechanics_parameters );
         for( const auto name : { "porosity", "biot_coefficient",
                  "boundary_displacement", "sign_convention" } )

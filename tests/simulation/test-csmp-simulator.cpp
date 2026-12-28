@@ -168,9 +168,11 @@ namespace
     {
         const geode::BRepCsmpSimulator simulator;
         const auto supported = simulator.supported_simulations();
-        const std::vector< std::string_view > expected{ "single_phase_flow",
-            "solid_mechanics", "poromechanics" };
-        Exception::test( std::vector< std::string_view >(
+        const std::vector< geode::SIMULATION > expected{
+            geode::SIMULATION::single_phase_flow,
+            geode::SIMULATION::solid_mechanics, geode::SIMULATION::poromechanics
+        };
+        Exception::test( std::vector< geode::SIMULATION >(
                              supported.begin(), supported.end() )
                              == expected,
             "[Test] Wrong CSMP supported simulations" );
@@ -206,7 +208,8 @@ namespace
             {
                 Exception::test(
                     parameter.item != geode::PARAMETER_ITEM::source_term,
-                    "[Test] CSMP parameters of ", simulation.name,
+                    "[Test] CSMP parameters of ",
+                    geode::simulation_name( simulation.type ),
                     " should not have the source term parameter ",
                     parameter.name );
             }
@@ -225,10 +228,10 @@ namespace
                     == coupled,
                 "[Test] coupling should only be a parameter of coupled flow "
                 "and mechanics: ",
-                simulation.name );
+                geode::simulation_name( simulation.type ) );
         }
-        const auto single_phase_flow =
-            geode::simulation_description( "single_phase_flow" );
+        const auto single_phase_flow = geode::simulation_description(
+            geode::SIMULATION::single_phase_flow );
         const auto defaults =
             simulator.geode::BRepSimulator::parameters( single_phase_flow );
         Exception::test( search_parameter( defaults, "source_well" ) != nullptr,
@@ -247,7 +250,7 @@ namespace
             "[Test] CSMP single_phase_flow parameters should not have the "
             "source terms" );
         const auto poromechanics = simulator.parameters(
-            geode::simulation_description( "poromechanics" ) );
+            geode::simulation_description( geode::SIMULATION::poromechanics ) );
         check_solver_option(
             poromechanics, "coupling", geode::ParameterValue{ "monolithic" } );
         const auto* coupling = search_parameter( poromechanics, "coupling" );
@@ -351,8 +354,10 @@ namespace
         const auto unsupported =
             report.issues( geode::SIMULATION_CHECK_STAGE::simulator );
         Exception::test( report.simulator() == "CSMP" && unsupported.size() == 3
-                             && absl::StrContains(
-                                 report.string(), "thermal_single_phase_flow" ),
+                             && absl::StrContains( report.string(),
+                                 "thermal_single_phase_flow is not supported "
+                                 "by CSMP yet, only single_phase_flow, "
+                                 "solid_mechanics, poromechanics are" ),
             "[Test] The CSMP simulator check should report the thermal "
             "parameters, the source terms and the unsupported simulation: ",
             report.string() );

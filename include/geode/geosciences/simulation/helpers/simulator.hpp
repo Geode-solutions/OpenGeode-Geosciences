@@ -23,7 +23,6 @@
 
 #pragma once
 
-#include <string_view>
 #include <vector>
 
 #include <absl/types/span.h>
@@ -57,8 +56,8 @@ namespace geode
     public:
         virtual ~Simulator();
 
-        /// Names of the simulations it can run (see simulations())
-        [[nodiscard]] virtual absl::Span< const std::string_view >
+        /// Simulations it can run
+        [[nodiscard]] virtual absl::Span< const SIMULATION >
             supported_simulations() const = 0;
 
         /*!

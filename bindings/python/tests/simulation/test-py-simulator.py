@@ -36,7 +36,7 @@ SIMULATORS = {
     "StructuralModelSimulator": "StructuralModel",
 }
 METHODS = {
-    "supported_simulations": "(self: {cls}) -> list[str]",
+    "supported_simulations": "(self: {cls}) -> list[{module}.Simulation]",
     "parameters": "(self: {cls}, simulation: {module}.SimulationDescription) -> list[{module}.ParameterDescription]",
     "check": "(self: {cls}, model: {model}, problem: {module}.PhysicalProblem) -> {module}.SimulationReport",
 }
