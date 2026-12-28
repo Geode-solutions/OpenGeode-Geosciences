@@ -77,6 +77,9 @@ namespace geode
                 },
                 [&builder, &files] {
                     builder.load_stratigraphic_units( files );
+                },
+                [&builder, &files] {
+                    builder.load_embedded_wells( files );
                 } );
             load_brep_files( structural_model, files );
         }

@@ -63,6 +63,9 @@ namespace geode
             },
             [&directory, &structural_model] {
                 structural_model.save_stratigraphic_units( directory );
+            },
+            [&directory, &structural_model] {
+                structural_model.save_embedded_wells( directory );
             } );
     }
 

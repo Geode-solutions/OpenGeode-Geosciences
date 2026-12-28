@@ -62,6 +62,8 @@ namespace geode
                 detail::add_to_message( message,
                     cross_section.nb_fault_blocks(), " FaultBlocks, " );
                 detail::add_to_message( message,
+                    cross_section.nb_embedded_wells(), " EmbeddedWells, " );
+                detail::add_to_message( message,
                     cross_section.nb_stratigraphic_units(),
                     " StratigraphicUnits" );
                 Logger::info( message );

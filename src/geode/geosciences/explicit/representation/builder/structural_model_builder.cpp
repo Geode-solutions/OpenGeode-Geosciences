@@ -24,6 +24,7 @@
 #include <geode/geosciences/explicit/representation/builder/structural_model_builder.hpp>
 
 #include <geode/model/mixin/core/block.hpp>
+#include <geode/model/mixin/core/line.hpp>
 #include <geode/model/mixin/core/relationships.hpp>
 #include <geode/model/mixin/core/surface.hpp>
 #include <geode/model/representation/builder/detail/copy.hpp>
@@ -41,6 +42,7 @@ namespace geode
           HorizonsBuilder3D( structural_model ),
           FaultBlocksBuilder3D( structural_model ),
           StratigraphicUnitsBuilder3D( structural_model ),
+          EmbeddedWellsBuilder3D( structural_model ),
           structural_model_( structural_model )
     {
     }
@@ -59,6 +61,7 @@ namespace geode
             + structural_model_.nb_faults() + structural_model_.nb_horizons()
             + structural_model_.nb_fault_blocks()
             + structural_model_.nb_stratigraphic_units()
+            + structural_model_.nb_embedded_wells()
             + structural_model_.nb_unique_vertices()
             + structural_model_.nb_components_with_relations();
         OpenGeodeGeosciencesExplicitException::check_exception(
@@ -89,6 +92,8 @@ namespace geode
             mappings[FaultBlock3D::component_type_static()] );
         detail::copy_stratigraphic_units( structural_model, structural_model_,
             *this, mappings[StratigraphicUnit3D::component_type_static()] );
+        detail::copy_embedded_wells( structural_model, structural_model_, *this,
+            mappings[EmbeddedWell3D::component_type_static()] );
     }
 
     const uuid& StructuralModelBuilder::add_fault()
@@ -237,6 +242,36 @@ namespace geode
     {
         detail::remove_collection_component( *this, stratigraphic_unit );
         delete_stratigraphic_unit( stratigraphic_unit );
+    }
+
+    const uuid& StructuralModelBuilder::add_embedded_well()
+    {
+        const auto& id = create_embedded_well();
+        detail::add_collection_component(
+            *this, structural_model_.embedded_well( id ) );
+        return id;
+    }
+
+    void StructuralModelBuilder::add_embedded_well(
+        const uuid& embedded_well_id )
+    {
+        create_embedded_well( embedded_well_id );
+        detail::add_collection_component(
+            *this, structural_model_.embedded_well( embedded_well_id ) );
+    }
+
+    index_t StructuralModelBuilder::add_line_in_embedded_well(
+        const Line3D& line, const EmbeddedWell3D& embedded_well )
+    {
+        return add_item_in_collection(
+            line.component_id(), embedded_well.component_id() );
+    }
+
+    void StructuralModelBuilder::remove_embedded_well(
+        const EmbeddedWell3D& embedded_well )
+    {
+        detail::remove_collection_component( *this, embedded_well );
+        delete_embedded_well( embedded_well );
     }
 
 } // namespace geode

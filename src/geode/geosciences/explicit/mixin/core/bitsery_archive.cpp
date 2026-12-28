@@ -26,6 +26,7 @@
 #include <geode/model/mixin/core/bitsery_archive.hpp>
 
 #include <geode/geosciences/explicit/geometry/geographic_coordinate_system.hpp>
+#include <geode/geosciences/explicit/mixin/core/embedded_well.hpp>
 #include <geode/geosciences/explicit/mixin/core/fault.hpp>
 #include <geode/geosciences/explicit/mixin/core/fault_block.hpp>
 #include <geode/geosciences/explicit/mixin/core/horizon.hpp>
@@ -46,7 +47,8 @@ namespace bitsery
             : PolymorphicDerivedClasses< geode::Fault2D,
                   geode::Horizon2D,
                   geode::FaultBlock2D,
-                  geode::StratigraphicUnit2D >
+                  geode::StratigraphicUnit2D,
+                  geode::EmbeddedWell2D >
         {
         };
 
@@ -55,7 +57,8 @@ namespace bitsery
             : PolymorphicDerivedClasses< geode::Fault3D,
                   geode::Horizon3D,
                   geode::FaultBlock3D,
-                  geode::StratigraphicUnit3D >
+                  geode::StratigraphicUnit3D,
+                  geode::EmbeddedWell3D >
         {
         };
 
@@ -76,6 +79,8 @@ namespace bitsery
         BITSERY_CLASS_NAME( geode::StratigraphicUnit3D, "StratigraphicUnit3D" );
         BITSERY_CLASS_NAME( geode::Horizon1D, "Horizon1D" );
         BITSERY_CLASS_NAME( geode::StratigraphicUnit1D, "StratigraphicUnit1D" );
+        BITSERY_CLASS_NAME( geode::EmbeddedWell2D, "EmbeddedWell2D" );
+        BITSERY_CLASS_NAME( geode::EmbeddedWell3D, "EmbeddedWell3D" );
     } // namespace ext
 } // namespace bitsery
 

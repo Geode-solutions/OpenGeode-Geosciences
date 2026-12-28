@@ -29,6 +29,7 @@
 #include <geode/model/representation/builder/detail/copy.hpp>
 #include <geode/model/representation/builder/detail/register.hpp>
 
+#include <geode/geosciences/explicit/mixin/core/embedded_well.hpp>
 #include <geode/geosciences/explicit/mixin/core/fault.hpp>
 #include <geode/geosciences/explicit/mixin/core/fault_block.hpp>
 #include <geode/geosciences/explicit/mixin/core/horizon.hpp>
@@ -44,6 +45,7 @@ namespace geode
           HorizonsBuilder2D( cross_section ),
           FaultBlocksBuilder2D( cross_section ),
           StratigraphicUnitsBuilder2D( cross_section ),
+          EmbeddedWellsBuilder2D( cross_section ),
           cross_section_( cross_section )
     {
     }
@@ -61,6 +63,7 @@ namespace geode
             + cross_section_.nb_faults() + cross_section_.nb_horizons()
             + cross_section_.nb_fault_blocks()
             + cross_section_.nb_stratigraphic_units()
+            + cross_section_.nb_embedded_wells()
             + cross_section_.nb_unique_vertices()
             + cross_section_.nb_components_with_relations();
         OpenGeodeGeosciencesExplicitException::check_exception(
@@ -90,6 +93,8 @@ namespace geode
             mappings[FaultBlock2D::component_type_static()] );
         detail::copy_stratigraphic_units( cross_section, cross_section_, *this,
             mappings[StratigraphicUnit2D::component_type_static()] );
+        detail::copy_embedded_wells( cross_section, cross_section_, *this,
+            mappings[EmbeddedWell2D::component_type_static()] );
     }
 
     const uuid& CrossSectionBuilder::add_fault()
@@ -236,6 +241,35 @@ namespace geode
     {
         detail::remove_collection_component( *this, stratigraphic_unit );
         delete_stratigraphic_unit( stratigraphic_unit );
+    }
+
+    const uuid& CrossSectionBuilder::add_embedded_well()
+    {
+        const auto& id = create_embedded_well();
+        detail::add_collection_component(
+            *this, cross_section_.embedded_well( id ) );
+        return id;
+    }
+
+    void CrossSectionBuilder::add_embedded_well( const uuid& embedded_well_id )
+    {
+        create_embedded_well( embedded_well_id );
+        detail::add_collection_component(
+            *this, cross_section_.embedded_well( embedded_well_id ) );
+    }
+
+    index_t CrossSectionBuilder::add_line_in_embedded_well(
+        const Line2D& line, const EmbeddedWell2D& embedded_well )
+    {
+        return add_item_in_collection(
+            line.component_id(), embedded_well.component_id() );
+    }
+
+    void CrossSectionBuilder::remove_embedded_well(
+        const EmbeddedWell2D& embedded_well )
+    {
+        detail::remove_collection_component( *this, embedded_well );
+        delete_embedded_well( embedded_well );
     }
 
 } // namespace geode

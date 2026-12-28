@@ -31,11 +31,14 @@
 #include "geometry/crs_helper.hpp"
 #include "geometry/dip_and_azimuth.hpp"
 
+#include "mixin/builder/embedded_wells_builder.hpp"
 #include "mixin/builder/fault_blocks_builder.hpp"
 #include "mixin/builder/faults_builder.hpp"
 #include "mixin/builder/horizons_builder.hpp"
 #include "mixin/builder/stratigraphic_units_builder.hpp"
 
+#include "mixin/core/embedded_well.hpp"
+#include "mixin/core/embedded_wells.hpp"
 #include "mixin/core/fault.hpp"
 #include "mixin/core/fault_block.hpp"
 #include "mixin/core/fault_blocks.hpp"
@@ -62,7 +65,8 @@ PYBIND11_MODULE( opengeode_geosciences_py_explicit, module )
 {
     module.doc() =
         "Explicit geosciences models of OpenGeode-Geosciences: StructuralModel "
-        "(a BRep with Faults, Horizons, FaultBlocks and StratigraphicUnits), "
+        "(a BRep with Faults, Horizons, FaultBlocks, StratigraphicUnits and "
+        "EmbeddedWells), "
         "CrossSection (the 2D equivalent on a Section) and Well (the 1D "
         "equivalent on a Wire), their builders "
         "(StructuralModelBuilder, CrossSectionBuilder, WellBuilder, and "
@@ -90,15 +94,18 @@ PYBIND11_MODULE( opengeode_geosciences_py_explicit, module )
     geode::define_fault( module );
     geode::define_horizon( module );
     geode::define_stratigraphic_unit( module );
+    geode::define_embedded_well( module );
     geode::define_fault_blocks( module );
     geode::define_faults( module );
     geode::define_horizons( module );
     geode::define_stratigraphic_units( module );
+    geode::define_embedded_wells( module );
 
     geode::define_fault_blocks_builder( module );
     geode::define_faults_builder( module );
     geode::define_horizons_builder( module );
     geode::define_stratigraphic_units_builder( module );
+    geode::define_embedded_wells_builder( module );
 
     geode::define_structural_model( module );
     geode::define_cross_section( module );

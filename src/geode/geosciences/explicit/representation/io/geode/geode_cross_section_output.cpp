@@ -62,6 +62,9 @@ namespace geode
             },
             [&directory, &cross_section] {
                 cross_section.save_stratigraphic_units( directory );
+            },
+            [&directory, &cross_section] {
+                cross_section.save_embedded_wells( directory );
             } );
     }
 

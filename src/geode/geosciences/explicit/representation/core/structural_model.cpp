@@ -233,6 +233,55 @@ namespace geode
         return { *this, stratigraphic_unit };
     }
 
+    StructuralModel::EmbeddedWellItemRange::EmbeddedWellItemRange(
+        const StructuralModel& structural_model,
+        const EmbeddedWell3D& embedded_well )
+        : Relationships::ItemRangeIterator(
+              structural_model, embedded_well.id() ),
+          structural_model_( structural_model )
+    {
+        detail::skip_other_type_items( *this, Line3D::component_type_static() );
+    }
+
+    StructuralModel::EmbeddedWellItemRange::EmbeddedWellItemRange(
+        const EmbeddedWellItemRange& range )
+        : Relationships::ItemRangeIterator{ range },
+          structural_model_( range.structural_model_ )
+    {
+    }
+
+    StructuralModel::EmbeddedWellItemRange::~EmbeddedWellItemRange() = default;
+
+    auto StructuralModel::EmbeddedWellItemRange::begin() const
+        -> const EmbeddedWellItemRange&
+    {
+        return *this;
+    }
+
+    auto StructuralModel::EmbeddedWellItemRange::end() const
+        -> const EmbeddedWellItemRange&
+    {
+        return *this;
+    }
+
+    const Line3D& StructuralModel::EmbeddedWellItemRange::operator*() const
+    {
+        return structural_model_.line(
+            Relationships::ItemRangeIterator::operator*().id );
+    }
+
+    void StructuralModel::EmbeddedWellItemRange::operator++()
+    {
+        Relationships::ItemRangeIterator::operator++();
+        detail::skip_other_type_items( *this, Line3D::component_type_static() );
+    }
+
+    StructuralModel::EmbeddedWellItemRange StructuralModel::embedded_well_items(
+        const EmbeddedWell3D& embedded_well ) const
+    {
+        return { *this, embedded_well };
+    }
+
     StructuralModel::StructuralModel( BITSERY bitery ) : BRep{ bitery } {}
 
     StructuralModel::StructuralModel( BRep&& brep ) noexcept

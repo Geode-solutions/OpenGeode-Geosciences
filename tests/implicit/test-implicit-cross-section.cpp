@@ -21,6 +21,7 @@
  *
  */
 
+#include <array>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -46,8 +47,10 @@
 #include <geode/mesh/core/mesh_factory.hpp>
 #include <geode/mesh/core/triangulated_surface.hpp>
 
+#include <geode/model/mixin/core/line.hpp>
 #include <geode/model/mixin/core/surface.hpp>
 
+#include <geode/geosciences/explicit/mixin/core/embedded_well.hpp>
 #include <geode/geosciences/explicit/representation/builder/cross_section_builder.hpp>
 #include <geode/geosciences/implicit/representation/builder/horizons_stack_builder.hpp>
 #include <geode/geosciences/implicit/representation/builder/implicit_cross_section_builder.hpp>
@@ -60,10 +63,18 @@
 
 namespace
 {
+    constexpr std::string_view WELL_NAME{ "well" };
+
     struct StackIds
     {
         std::array< geode::uuid, 3 > horizons;
         std::array< geode::uuid, 4 > units;
+    };
+
+    struct WellIds
+    {
+        geode::uuid well;
+        std::array< geode::uuid, 2 > lines;
     };
 
     geode::uuid add_triangulated_surface( geode::CrossSectionBuilder& builder )
@@ -144,6 +155,49 @@ namespace
         }
         stack_builder.compute_top_and_bottom_horizons();
         return ids;
+    }
+
+    /*!
+     * Named well with two Lines.
+     */
+    WellIds add_embedded_well( geode::ImplicitCrossSection& model )
+    {
+        geode::CrossSectionBuilder builder{ model };
+        WellIds ids;
+        ids.well = builder.add_embedded_well();
+        const auto& well = model.embedded_well( ids.well );
+        builder.set_embedded_well_name( well, WELL_NAME );
+        for( auto& line : ids.lines )
+        {
+            line = builder.add_line();
+            builder.add_line_in_embedded_well( model.line( line ), well );
+        }
+        return ids;
+    }
+
+    void check_embedded_well( const geode::ImplicitCrossSection& model,
+        const WellIds& ids,
+        std::string_view label )
+    {
+        geode::OpenGeodeGeosciencesImplicitException::test(
+            model.nb_embedded_wells() == 1, "[", label,
+            "] There should be one embedded well, not ",
+            model.nb_embedded_wells() );
+        geode::OpenGeodeGeosciencesImplicitException::test(
+            model.has_embedded_well( ids.well ), "[", label,
+            "] The embedded well should keep its uuid" );
+        const auto& well = model.embedded_well( ids.well );
+        geode::OpenGeodeGeosciencesImplicitException::test(
+            well.name() == WELL_NAME, "[", label,
+            "] The embedded well should keep its name" );
+        std::vector< geode::uuid > lines;
+        for( const auto& line : model.embedded_well_items( well ) )
+        {
+            lines.push_back( line.id() );
+        }
+        geode::OpenGeodeGeosciencesImplicitException::test(
+            absl::c_is_permutation( lines, ids.lines ), "[", label,
+            "] The embedded well should keep its two Lines" );
     }
 
     geode::index_t nb_implicit_attributes(
@@ -566,7 +620,9 @@ void test_clone()
     geode::Logger::info( "Testing clone" );
     auto model = create_model();
     const auto ids = add_horizons_stack( model, { 0., 1., 2. } );
+    const auto well_ids = add_embedded_well( model );
     const auto clone = model.clone();
+    check_embedded_well( clone, well_ids, "clone" );
     for( const auto h : geode::LRange{ 3 } )
     {
         geode::OpenGeodeGeosciencesImplicitException::test(
@@ -681,10 +737,12 @@ void test_load_stale_horizon_isovalue()
         builder.horizons_stack_builder().remove_horizon(
             model.horizons_stack().horizon( ids.horizons[2] ) );
     }
+    const auto well_ids = add_embedded_well( model );
     const auto filename = "test_stale_horizon_isovalue.og_ixsctn";
     geode::save_implicit_cross_section( model, filename );
     auto reloaded = geode::load_one(
         geode::load_implicit_cross_section( filename ), filename );
+    check_embedded_well( reloaded, well_ids, "reload" );
     check_unit( reloaded, 3., ids.units[2] );
     geode::ImplicitCrossSectionBuilder builder{ reloaded };
     builder.horizons_stack_builder().add_horizon( ids.horizons[2] );

@@ -35,7 +35,8 @@ namespace geode
     void define_structural_model( pybind11::module& module )
     {
         pybind11::class_< StructuralModel, BRep, Faults3D, Horizons3D,
-            FaultBlocks3D, StratigraphicUnits3D, pybind11::smart_holder >(
+            FaultBlocks3D, StratigraphicUnits3D, EmbeddedWells3D,
+            pybind11::smart_holder >(
             module, "StructuralModel", DOC( StructuralModel ) )
             .def( pybind11::init<>(), DOC( StructuralModel, StructuralModel ) )
             .def( pybind11::init( []( const StructuralModel& model ) {
@@ -66,8 +67,9 @@ namespace geode
                             { "nb_fault_blocks",
                                 python_repr( model.nb_fault_blocks() ) },
                             { "nb_stratigraphic_units",
-                                python_repr(
-                                    model.nb_stratigraphic_units() ) } } );
+                                python_repr( model.nb_stratigraphic_units() ) },
+                            { "nb_embedded_wells",
+                                python_repr( model.nb_embedded_wells() ) } } );
                 },
                 "Return an unambiguous description of the model: its type, "
                 "its id, its name if it has one and its numbers of components "
@@ -135,6 +137,21 @@ namespace geode
                 pybind11::arg( "stratigraphic_unit" ),
                 pybind11::return_value_policy::reference_internal,
                 "Return the Blocks of the StratigraphicUnit" )
+            .def(
+                "embedded_well_items",
+                []( const StructuralModel& structural_model,
+                    const EmbeddedWell3D& embedded_well ) {
+                    std::vector< const Line3D* > components;
+                    for( const auto& component :
+                        structural_model.embedded_well_items( embedded_well ) )
+                    {
+                        components.push_back( &component );
+                    }
+                    return components;
+                },
+                pybind11::arg( "embedded_well" ),
+                pybind11::return_value_policy::reference_internal,
+                "Return the Lines of the EmbeddedWell" )
             .def( "native_extension", &StructuralModel::native_extension,
                 DOC( StructuralModel, native_extension ) )
             .def( "structural_model_component", &StructuralModel::component,

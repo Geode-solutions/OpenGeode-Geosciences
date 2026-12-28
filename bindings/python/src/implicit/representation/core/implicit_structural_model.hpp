@@ -70,8 +70,9 @@ namespace geode
                             { "nb_fault_blocks",
                                 python_repr( model.nb_fault_blocks() ) },
                             { "nb_stratigraphic_units",
-                                python_repr(
-                                    model.nb_stratigraphic_units() ) } } );
+                                python_repr( model.nb_stratigraphic_units() ) },
+                            { "nb_embedded_wells",
+                                python_repr( model.nb_embedded_wells() ) } } );
                 },
                 "Return an unambiguous description of the model: its type, "
                 "its id, its name if it has one and its numbers of components "

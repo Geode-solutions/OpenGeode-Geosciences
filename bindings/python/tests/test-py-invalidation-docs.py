@@ -60,7 +60,13 @@ def test_explicit_removals():
         names.append(name)
         check_doc(name, method, FREED, "keep its uuid", "(has_")
     for builder in ("StructuralModelBuilder", "CrossSectionBuilder"):
-        for kind in ("fault", "horizon", "fault_block", "stratigraphic_unit"):
+        for kind in (
+            "fault",
+            "horizon",
+            "fault_block",
+            "stratigraphic_unit",
+            "embedded_well",
+        ):
             if builder + ".remove_" + kind not in names:
                 raise ValueError("[Test] Missing " + builder + ".remove_" + kind)
     for kind in ("horizon", "stratigraphic_unit"):

@@ -25,10 +25,13 @@
 
 #include <geode/model/representation/builder/section_builder.hpp>
 
+#include <geode/geosciences/explicit/mixin/builder/embedded_wells_builder.hpp>
 #include <geode/geosciences/explicit/mixin/builder/fault_blocks_builder.hpp>
 #include <geode/geosciences/explicit/mixin/builder/faults_builder.hpp>
 #include <geode/geosciences/explicit/mixin/builder/horizons_builder.hpp>
 #include <geode/geosciences/explicit/mixin/builder/stratigraphic_units_builder.hpp>
+#include <geode/geosciences/explicit/mixin/core/embedded_well.hpp>
+#include <geode/geosciences/explicit/mixin/core/embedded_wells.hpp>
 #include <geode/geosciences/explicit/mixin/core/fault.hpp>
 #include <geode/geosciences/explicit/mixin/core/fault_block.hpp>
 #include <geode/geosciences/explicit/mixin/core/fault_blocks.hpp>
@@ -55,7 +58,8 @@ namespace geode
           public FaultsBuilder2D,
           public HorizonsBuilder2D,
           public FaultBlocksBuilder2D,
-          public StratigraphicUnitsBuilder2D
+          public StratigraphicUnitsBuilder2D,
+          public EmbeddedWellsBuilder2D
     {
         OPENGEODE_DISABLE_COPY_AND_MOVE( CrossSectionBuilder );
 
@@ -208,6 +212,32 @@ namespace geode
          */
         void remove_stratigraphic_unit(
             const StratigraphicUnit2D& stratigraphic_unit );
+
+        /*!
+         * Create an EmbeddedWell, add it to the cross section and return its
+         * uuid
+         */
+        [[nodiscard]] const uuid& add_embedded_well();
+
+        /*!
+         * Create an EmbeddedWell with the given uuid and add it to the cross
+         * section
+         */
+        void add_embedded_well( const uuid& embedded_well_id );
+
+        /*!
+         * Add the Line to the EmbeddedWell: item-collection relation. Return
+         * the index of the relation; if the two components are already related,
+         * log a warning and return the index of the existing relation, left
+         * unchanged
+         */
+        index_t add_line_in_embedded_well(
+            const Line2D& line, const EmbeddedWell2D& embedded_well );
+
+        /*!
+         * Remove the EmbeddedWell and its relationships; its items are kept
+         */
+        void remove_embedded_well( const EmbeddedWell2D& embedded_well );
 
     private:
         CrossSection& cross_section_;

@@ -246,6 +246,76 @@ def test_remove_with_keywords():
         )
 
 
+def test_embedded_wells():
+    for name, model_class, builder_class, fault_class, horizon_class in MODELS:
+        model = model_class()
+        builder = builder_class(model)
+        well_id = opengeode.uuid()
+        builder.add_embedded_well(embedded_well_id=well_id)
+        well = model.embedded_well(id=well_id)
+        check(well.id().string() == well_id.string(), f"{name}: given uuid")
+        check(
+            well.component_id().type.get() == "EmbeddedWell",
+            f"{name}: component type",
+        )
+        builder.set_embedded_well_name(embedded_well=well, name="trajectory")
+        check(well.name() == "trajectory", f"{name}: EmbeddedWell name")
+        sidetrack = model.embedded_well(builder.add_embedded_well())
+        check(model.nb_embedded_wells() == 2, f"{name}: nb_embedded_wells")
+        check(model.has_embedded_well(sidetrack.id()), f"{name}: has_embedded_well")
+        check_raises(
+            lambda: model.embedded_well(opengeode.uuid()),
+            opengeode.OpenGeodeError,
+            f"{name}: embedded_well of an unknown uuid",
+        )
+
+        builder.set_embedded_well_active(embedded_well=sidetrack, active=False)
+        check(not sidetrack.is_active(), f"{name}: inactive EmbeddedWell")
+        check(model.nb_active_embedded_wells() == 1, f"{name}: nb active")
+        check(
+            {component.id().string() for component in model.embedded_wells()}
+            == {well_id.string(), sidetrack.id().string()},
+            f"{name}: embedded_wells() lists the inactive ones",
+        )
+        check(
+            [component.id().string() for component in model.active_embedded_wells()]
+            == [well_id.string()],
+            f"{name}: active_embedded_wells",
+        )
+
+        lines = [model.line(builder.add_line()) for _ in range(2)]
+        for line in lines:
+            index = builder.add_line_in_embedded_well(line=line, embedded_well=well)
+            check(
+                builder.add_line_in_embedded_well(line, well) == index,
+                f"{name}: an existing relation returns its index",
+            )
+        builder.add_line_in_embedded_well(lines[0], sidetrack)
+        check(
+            {line.id().string() for line in model.embedded_well_items(well)}
+            == {line.id().string() for line in lines},
+            f"{name}: Lines of the EmbeddedWell",
+        )
+        check(
+            [
+                line.id().string()
+                for line in model.embedded_well_items(embedded_well=sidetrack)
+            ]
+            == [lines[0].id().string()],
+            f"{name}: a Line can be in several EmbeddedWells",
+        )
+        check("nb_embedded_wells=2" in repr(model), f"{name}: {repr(model)}")
+
+        builder.remove_embedded_well(embedded_well=well)
+        check(not model.has_embedded_well(well_id), f"{name}: EmbeddedWell removed")
+        check(model.nb_lines() == 2, f"{name}: the Lines are kept")
+        check(
+            len(model.embedded_well_items(sidetrack)) == 1,
+            f"{name}: the other EmbeddedWell is kept",
+        )
+        check("nb_embedded_wells=1" in repr(model), f"{name}: {repr(model)}")
+
+
 def test_representations():
     model = geosciences.StructuralModel()
     builder = geosciences.StructuralModelBuilder(model)
@@ -292,5 +362,6 @@ if __name__ == "__main__":
     test_creation_with_uuid()
     test_items_return_the_relation_index()
     test_remove_with_keywords()
+    test_embedded_wells()
     test_representations()
     test_constructors()
